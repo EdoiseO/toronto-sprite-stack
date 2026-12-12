@@ -1,0 +1,620 @@
+{
+  "layout": "Ground slice first, increasing left to right. +Y is front.",
+  "previewYawDegrees": -22.5,
+  "groundSquash": 0.72,
+  "pixelsPerHeightVoxel": 1,
+  "assets": {
+    "bathhouse": {
+      "label": "Tile-roof bathhouse",
+      "modelSizeXYZ": [
+        73,
+        51,
+        44
+      ],
+      "slices": 44,
+      "width": 73,
+      "height": 73,
+      "leftPadding": 0,
+      "topPadding": 11,
+      "cutoutGroundPivotXY": [
+        57,
+        67
+      ]
+    },
+    "theater": {
+      "label": "Deco theater",
+      "modelSizeXYZ": [
+        72,
+        52,
+        50
+      ],
+      "slices": 50,
+      "width": 72,
+      "height": 72,
+      "leftPadding": 0,
+      "topPadding": 10,
+      "cutoutGroundPivotXY": [
+        53,
+        62
+      ]
+    },
+    "apartments": {
+      "label": "Balcony apartments",
+      "modelSizeXYZ": [
+        73,
+        48,
+        44
+      ],
+      "slices": 44,
+      "width": 73,
+      "height": 73,
+      "leftPadding": 0,
+      "topPadding": 12,
+      "cutoutGroundPivotXY": [
+        53,
+        63
+      ]
+    },
+    "warehouse": {
+      "label": "Sawtooth warehouse",
+      "modelSizeXYZ": [
+        71,
+        50,
+        32
+      ],
+      "slices": 32,
+      "width": 71,
+      "height": 71,
+      "leftPadding": 0,
+      "topPadding": 10,
+      "cutoutGroundPivotXY": [
+        53,
+        55
+      ]
+    },
+    "rowhouse": {
+      "label": "Tiled rowhouse",
+      "modelSizeXYZ": [
+        65,
+        54,
+        42
+      ],
+      "slices": 42,
+      "width": 65,
+      "height": 65,
+      "leftPadding": 0,
+      "topPadding": 5,
+      "cutoutGroundPivotXY": [
+        52,
+        66
+      ]
+    },
+    "tankhouse": {
+      "label": "Tank house",
+      "modelSizeXYZ": [
+        69,
+        47,
+        49
+      ],
+      "slices": 49,
+      "width": 69,
+      "height": 69,
+      "leftPadding": 0,
+      "topPadding": 11,
+      "cutoutGroundPivotXY": [
+        49,
+        70
+      ]
+    },
+    "shop": {
+      "label": "Corner shop",
+      "modelSizeXYZ": [
+        68,
+        47,
+        32
+      ],
+      "slices": 32,
+      "width": 68,
+      "height": 68,
+      "leftPadding": 0,
+      "topPadding": 10,
+      "cutoutGroundPivotXY": [
+        48,
+        51
+      ]
+    },
+    "tree": {
+      "label": "Street tree",
+      "modelSizeXYZ": [
+        27,
+        27,
+        33
+      ],
+      "slices": 33,
+      "width": 27,
+      "height": 27,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        26,
+        45
+      ]
+    },
+    "blossom": {
+      "label": "Flowering cherry",
+      "modelSizeXYZ": [
+        27,
+        27,
+        33
+      ],
+      "slices": 33,
+      "width": 27,
+      "height": 27,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        27,
+        45
+      ]
+    },
+    "lantern": {
+      "label": "Streetlamp",
+      "modelSizeXYZ": [
+        13,
+        7,
+        25
+      ],
+      "slices": 25,
+      "width": 13,
+      "height": 13,
+      "leftPadding": 0,
+      "topPadding": 3,
+      "cutoutGroundPivotXY": [
+        19,
+        35
+      ]
+    },
+    "pole": {
+      "label": "Utility pole",
+      "modelSizeXYZ": [
+        16,
+        8,
+        28
+      ],
+      "slices": 28,
+      "width": 16,
+      "height": 16,
+      "leftPadding": 0,
+      "topPadding": 4,
+      "cutoutGroundPivotXY": [
+        21,
+        38
+      ]
+    },
+    "vending": {
+      "label": "Vending machine",
+      "modelSizeXYZ": [
+        13,
+        9,
+        22
+      ],
+      "slices": 22,
+      "width": 13,
+      "height": 13,
+      "leftPadding": 0,
+      "topPadding": 2,
+      "cutoutGroundPivotXY": [
+        21,
+        36
+      ]
+    },
+    "bike": {
+      "label": "City bicycle",
+      "modelSizeXYZ": [
+        27,
+        9,
+        16
+      ],
+      "slices": 16,
+      "width": 27,
+      "height": 27,
+      "leftPadding": 0,
+      "topPadding": 9,
+      "cutoutGroundPivotXY": [
+        23,
+        28
+      ]
+    },
+    "crates": {
+      "label": "Delivery crates",
+      "modelSizeXYZ": [
+        17,
+        14,
+        12
+      ],
+      "slices": 12,
+      "width": 17,
+      "height": 17,
+      "leftPadding": 0,
+      "topPadding": 1,
+      "cutoutGroundPivotXY": [
+        19,
+        25
+      ]
+    },
+    "ivory": {
+      "label": "Ivory sedan",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        26,
+        31
+      ]
+    },
+    "taxi": {
+      "label": "Taxi",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        26,
+        31
+      ]
+    },
+    "coupe": {
+      "label": "Red coupe",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        27,
+        30
+      ]
+    },
+    "wagon": {
+      "label": "Night-blue wagon",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        26,
+        32
+      ]
+    },
+    "delivery": {
+      "label": "Delivery van",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        27,
+        34
+      ]
+    },
+    "teal": {
+      "label": "Teal hatchback",
+      "modelSizeXYZ": [
+        20,
+        40,
+        16
+      ],
+      "slices": 16,
+      "width": 40,
+      "height": 40,
+      "leftPadding": 10,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        25,
+        28
+      ]
+    },
+    "cistern": {
+      "label": "Copper water tank",
+      "modelSizeXYZ": [
+        25,
+        25,
+        34
+      ],
+      "slices": 34,
+      "width": 25,
+      "height": 25,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        26,
+        46
+      ]
+    },
+    "condenser": {
+      "label": "Roof condenser",
+      "modelSizeXYZ": [
+        20,
+        14,
+        10
+      ],
+      "slices": 10,
+      "width": 20,
+      "height": 20,
+      "leftPadding": 0,
+      "topPadding": 3,
+      "cutoutGroundPivotXY": [
+        21,
+        24
+      ]
+    },
+    "skylight": {
+      "label": "Lit skylight",
+      "modelSizeXYZ": [
+        28,
+        17,
+        12
+      ],
+      "slices": 12,
+      "width": 28,
+      "height": 28,
+      "leftPadding": 0,
+      "topPadding": 5,
+      "cutoutGroundPivotXY": [
+        27,
+        23
+      ]
+    },
+    "vent": {
+      "label": "Steam vent",
+      "modelSizeXYZ": [
+        15,
+        15,
+        19
+      ],
+      "slices": 19,
+      "width": 15,
+      "height": 15,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        19,
+        31
+      ]
+    },
+    "bath-sign": {
+      "label": "Bathhouse sign",
+      "modelSizeXYZ": [
+        18,
+        8,
+        26
+      ],
+      "slices": 26,
+      "width": 18,
+      "height": 18,
+      "leftPadding": 0,
+      "topPadding": 5,
+      "cutoutGroundPivotXY": [
+        23,
+        38
+      ]
+    },
+    "wire": {
+      "label": "Wire span",
+      "modelSizeXYZ": [
+        46,
+        9,
+        12
+      ],
+      "slices": 12,
+      "width": 46,
+      "height": 46,
+      "leftPadding": 0,
+      "topPadding": 18,
+      "cutoutGroundPivotXY": [
+        34,
+        30
+      ]
+    },
+    "asphalt": {
+      "label": "Road marking",
+      "modelSizeXYZ": [
+        32,
+        32,
+        4
+      ],
+      "slices": 4,
+      "width": 32,
+      "height": 32,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        30,
+        27
+      ]
+    },
+    "sidewalk": {
+      "label": "Curb and drain",
+      "modelSizeXYZ": [
+        32,
+        32,
+        4
+      ],
+      "slices": 4,
+      "width": 32,
+      "height": 32,
+      "leftPadding": 0,
+      "topPadding": 0,
+      "cutoutGroundPivotXY": [
+        30,
+        28
+      ]
+    },
+    "courtyard": {
+      "label": "Garden stepping stones",
+      "modelSizeXYZ": [
+        27,
+        20,
+        7
+      ],
+      "slices": 7,
+      "width": 27,
+      "height": 27,
+      "leftPadding": 0,
+      "topPadding": 3,
+      "cutoutGroundPivotXY": [
+        24,
+        22
+      ]
+    },
+    "balcony": {
+      "label": "Balcony railing",
+      "modelSizeXYZ": [
+        26,
+        11,
+        15
+      ],
+      "slices": 15,
+      "width": 26,
+      "height": 26,
+      "leftPadding": 0,
+      "topPadding": 7,
+      "cutoutGroundPivotXY": [
+        26,
+        31
+      ]
+    },
+    "clock-tower": {
+      "label": "Clock tower",
+      "modelSizeXYZ": [
+        48,
+        44,
+        98
+      ],
+      "slices": 98,
+      "width": 48,
+      "height": 48,
+      "leftPadding": 0,
+      "topPadding": 2,
+      "cutoutGroundPivotXY": [
+        50,
+        108
+      ]
+    },
+    "glass-tower": {
+      "label": "Glass office tower",
+      "modelSizeXYZ": [
+        51,
+        45,
+        125
+      ],
+      "slices": 125,
+      "width": 51,
+      "height": 51,
+      "leftPadding": 0,
+      "topPadding": 3,
+      "cutoutGroundPivotXY": [
+        50,
+        144
+      ]
+    },
+    "mansion-tower": {
+      "label": "Mansion apartments",
+      "modelSizeXYZ": [
+        47,
+        45,
+        90
+      ],
+      "slices": 90,
+      "width": 47,
+      "height": 47,
+      "leftPadding": 0,
+      "topPadding": 1,
+      "cutoutGroundPivotXY": [
+        48,
+        102
+      ]
+    },
+    "market-hall": {
+      "label": "Market hall",
+      "modelSizeXYZ": [
+        86,
+        38,
+        31
+      ],
+      "slices": 31,
+      "width": 86,
+      "height": 86,
+      "leftPadding": 0,
+      "topPadding": 24,
+      "cutoutGroundPivotXY": [
+        58,
+        56
+      ]
+    },
+    "corner-hotel": {
+      "label": "Corner hotel",
+      "modelSizeXYZ": [
+        52,
+        43,
+        74
+      ],
+      "slices": 74,
+      "width": 52,
+      "height": 52,
+      "leftPadding": 0,
+      "topPadding": 4,
+      "cutoutGroundPivotXY": [
+        47,
+        88
+      ]
+    },
+    "balcony-flats": {
+      "label": "Balcony flats",
+      "modelSizeXYZ": [
+        80,
+        43,
+        60
+      ],
+      "slices": 60,
+      "width": 80,
+      "height": 80,
+      "leftPadding": 0,
+      "topPadding": 18,
+      "cutoutGroundPivotXY": [
+        61,
+        82
+      ]
+    }
+  }
+}

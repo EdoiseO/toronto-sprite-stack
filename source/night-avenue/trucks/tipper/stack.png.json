@@ -1,0 +1,76 @@
+{
+  "name": "Dump truck",
+  "modelSizeXYZ": [
+    24,
+    55,
+    27
+  ],
+  "forwardAxis": "+Y",
+  "verticalAxis": "+Z",
+  "groundSquash": 0.72,
+  "slices": 27,
+  "width": 55,
+  "height": 55,
+  "stack": {
+    "file": "stack.png",
+    "slices": 27,
+    "width": 55,
+    "height": 55,
+    "leftPadding": 15,
+    "topPadding": 0,
+    "sliceOrder": "left-to-right; ground slice first"
+  },
+  "cutout": {
+    "file": "cutout.png",
+    "yawDegrees": -58.0,
+    "groundPivotXY": [
+      29,
+      40
+    ]
+  },
+  "fourAngles": {
+    "file": "four-angles.png",
+    "cellGroundPivotXY": [
+      31,
+      42
+    ],
+    "frames": [
+      {
+        "yawDegrees": -58.0,
+        "rectXYWH": [
+          0,
+          0,
+          62,
+          59
+        ]
+      },
+      {
+        "yawDegrees": 58.0,
+        "rectXYWH": [
+          62,
+          0,
+          62,
+          59
+        ]
+      },
+      {
+        "yawDegrees": 122.0,
+        "rectXYWH": [
+          124,
+          0,
+          62,
+          59
+        ]
+      },
+      {
+        "yawDegrees": -122.0,
+        "rectXYWH": [
+          186,
+          0,
+          62,
+          59
+        ]
+      }
+    ]
+  }
+}

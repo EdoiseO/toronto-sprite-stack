@@ -1,0 +1,76 @@
+{
+  "name": "Recovery truck",
+  "modelSizeXYZ": [
+    26,
+    70,
+    29
+  ],
+  "forwardAxis": "+Y",
+  "verticalAxis": "+Z",
+  "groundSquash": 0.72,
+  "slices": 29,
+  "width": 70,
+  "height": 70,
+  "stack": {
+    "file": "stack.png",
+    "slices": 29,
+    "width": 70,
+    "height": 70,
+    "leftPadding": 22,
+    "topPadding": 0,
+    "sliceOrder": "left-to-right; ground slice first"
+  },
+  "cutout": {
+    "file": "cutout.png",
+    "yawDegrees": -58.0,
+    "groundPivotXY": [
+      36,
+      31
+    ]
+  },
+  "fourAngles": {
+    "file": "four-angles.png",
+    "cellGroundPivotXY": [
+      38,
+      43
+    ],
+    "frames": [
+      {
+        "yawDegrees": -58.0,
+        "rectXYWH": [
+          0,
+          0,
+          75,
+          64
+        ]
+      },
+      {
+        "yawDegrees": 58.0,
+        "rectXYWH": [
+          75,
+          0,
+          75,
+          64
+        ]
+      },
+      {
+        "yawDegrees": 122.0,
+        "rectXYWH": [
+          150,
+          0,
+          75,
+          64
+        ]
+      },
+      {
+        "yawDegrees": -122.0,
+        "rectXYWH": [
+          225,
+          0,
+          75,
+          64
+        ]
+      }
+    ]
+  }
+}

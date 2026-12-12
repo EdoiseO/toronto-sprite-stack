@@ -1,0 +1,76 @@
+{
+  "name": "Moving truck",
+  "modelSizeXYZ": [
+    26,
+    73,
+    34
+  ],
+  "forwardAxis": "+Y",
+  "verticalAxis": "+Z",
+  "groundSquash": 0.72,
+  "slices": 34,
+  "width": 73,
+  "height": 73,
+  "stack": {
+    "file": "stack.png",
+    "slices": 34,
+    "width": 73,
+    "height": 73,
+    "leftPadding": 23,
+    "topPadding": 0,
+    "sliceOrder": "left-to-right; ground slice first"
+  },
+  "cutout": {
+    "file": "cutout.png",
+    "yawDegrees": -58.0,
+    "groundPivotXY": [
+      37,
+      54
+    ]
+  },
+  "fourAngles": {
+    "file": "four-angles.png",
+    "cellGroundPivotXY": [
+      39,
+      56
+    ],
+    "frames": [
+      {
+        "yawDegrees": -58.0,
+        "rectXYWH": [
+          0,
+          0,
+          78,
+          78
+        ]
+      },
+      {
+        "yawDegrees": 58.0,
+        "rectXYWH": [
+          78,
+          0,
+          78,
+          78
+        ]
+      },
+      {
+        "yawDegrees": 122.0,
+        "rectXYWH": [
+          156,
+          0,
+          78,
+          78
+        ]
+      },
+      {
+        "yawDegrees": -122.0,
+        "rectXYWH": [
+          234,
+          0,
+          78,
+          78
+        ]
+      }
+    ]
+  }
+}

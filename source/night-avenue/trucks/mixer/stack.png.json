@@ -1,0 +1,76 @@
+{
+  "name": "Concrete mixer",
+  "modelSizeXYZ": [
+    24,
+    61,
+    33
+  ],
+  "forwardAxis": "+Y",
+  "verticalAxis": "+Z",
+  "groundSquash": 0.72,
+  "slices": 33,
+  "width": 61,
+  "height": 61,
+  "stack": {
+    "file": "stack.png",
+    "slices": 33,
+    "width": 61,
+    "height": 61,
+    "leftPadding": 18,
+    "topPadding": 0,
+    "sliceOrder": "left-to-right; ground slice first"
+  },
+  "cutout": {
+    "file": "cutout.png",
+    "yawDegrees": -58.0,
+    "groundPivotXY": [
+      31,
+      42
+    ]
+  },
+  "fourAngles": {
+    "file": "four-angles.png",
+    "cellGroundPivotXY": [
+      33,
+      44
+    ],
+    "frames": [
+      {
+        "yawDegrees": -58.0,
+        "rectXYWH": [
+          0,
+          0,
+          67,
+          63
+        ]
+      },
+      {
+        "yawDegrees": 58.0,
+        "rectXYWH": [
+          67,
+          0,
+          67,
+          63
+        ]
+      },
+      {
+        "yawDegrees": 122.0,
+        "rectXYWH": [
+          134,
+          0,
+          67,
+          63
+        ]
+      },
+      {
+        "yawDegrees": -122.0,
+        "rectXYWH": [
+          201,
+          0,
+          67,
+          63
+        ]
+      }
+    ]
+  }
+}

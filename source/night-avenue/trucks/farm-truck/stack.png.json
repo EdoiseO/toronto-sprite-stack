@@ -1,0 +1,76 @@
+{
+  "name": "Farm truck",
+  "modelSizeXYZ": [
+    24,
+    53,
+    27
+  ],
+  "forwardAxis": "+Y",
+  "verticalAxis": "+Z",
+  "groundSquash": 0.72,
+  "slices": 27,
+  "width": 53,
+  "height": 53,
+  "stack": {
+    "file": "stack.png",
+    "slices": 27,
+    "width": 53,
+    "height": 53,
+    "leftPadding": 14,
+    "topPadding": 0,
+    "sliceOrder": "left-to-right; ground slice first"
+  },
+  "cutout": {
+    "file": "cutout.png",
+    "yawDegrees": -58.0,
+    "groundPivotXY": [
+      28,
+      37
+    ]
+  },
+  "fourAngles": {
+    "file": "four-angles.png",
+    "cellGroundPivotXY": [
+      30,
+      39
+    ],
+    "frames": [
+      {
+        "yawDegrees": -58.0,
+        "rectXYWH": [
+          0,
+          0,
+          60,
+          56
+        ]
+      },
+      {
+        "yawDegrees": 58.0,
+        "rectXYWH": [
+          60,
+          0,
+          60,
+          56
+        ]
+      },
+      {
+        "yawDegrees": 122.0,
+        "rectXYWH": [
+          120,
+          0,
+          60,
+          56
+        ]
+      },
+      {
+        "yawDegrees": -122.0,
+        "rectXYWH": [
+          180,
+          0,
+          60,
+          56
+        ]
+      }
+    ]
+  }
+}
