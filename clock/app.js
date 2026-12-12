@@ -33,11 +33,11 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
   picker.value='clear';
   picker.disabled=!supported;
   if(supported)message.textContent='';
-  let moving=!reduce.matches && supported, failed=false;
+  let moving=!reduce.matches && supported;
+  let spriteFrame=null, buffering=true;
   const frameAt=!supported ? ()=>null : reel(packets,e=>{
-    console.error(e);moving=false;
-    message.textContent='Motion unavailable. The clock will keep updating the light.';
-    failed=true;controls();
+    console.error(e);
+    message.textContent='Traffic animation unavailable. Reload to retry. Time and weather controls still work.';
   },()=>{dirty=true});
   let mode='live', chosen=Date.now(), range, date, tour;
   let playhead=0, lastDraw=-Infinity, lastWall=Date.now(), previous=performance.now();
@@ -87,7 +87,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
     $('replay').textContent=replay?'End replay':'Roof replay';
     button('live',mode==='live'&&!replay);
     $('motion').textContent=moving?'Pause motion':'Play motion';
-    $('motion').disabled=!supported||failed;
+    $('motion').disabled=!supported;
     $('game').textContent=mode==='game'?'Stop game day':'Game day';
     $('cycle').textContent=mode==='cycle'?'Stop day':'Play 24 hours';
     $('dusk').textContent=mode==='dusk'?'Stop dusk':'Watch dusk';
@@ -162,7 +162,10 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
     if(mode==='live'&&Math.abs(now-lastWall)>60000){dirty=true;blend=true}
     lastWall=now;
     if(elapsed>=0&&elapsed<1000){
-      if(moving){playhead+=elapsed;weatherTime+=elapsed/1000}
+      if(moving){
+        if(!buffering)playhead+=elapsed;
+        weatherTime+=elapsed/1000;
+      }
       if(roofTravel)roofTravel.age+=elapsed;
       if(playing)tour.age+=elapsed;
       if(replay)replay.age+=elapsed;
@@ -189,6 +192,9 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       chosen=now;dirty=true;lastUpdate=now;
     }
     if(!moving&&!dirty)return;
+    const frame=frameAt(Math.floor(playhead*.016));
+    buffering=!frame;
+    if(frame)spriteFrame=frame;
     if(dirty){
       const old=model;
       model=Toronto.model(chosen);
@@ -219,18 +225,19 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       $('minute').value=Math.floor((chosen-range.start)/60000);
       $('minute').setAttribute('aria-valuetext',model.time+' '+model.zone);
       if(blend && old && !reduce.matches && supported && (Math.abs(old.alt-model.alt)>1 || old.roofFrame!==model.roofFrame || old.weather!==conditions)){
-        paint(old,false,frameAt(Math.floor(playhead*.016)),weatherTime,moving);
+        paint(old,false,spriteFrame,weatherTime,moving);
         cover.getContext('2d').drawImage(canvas,0,0);
         cover.style.transition='none';cover.style.opacity=1;
         void cover.offsetHeight;cover.style.transition='';cover.style.opacity=0;
       }
       blend=false;
     }
-    paint(model,false,frameAt(Math.floor(playhead*.016)),weatherTime,moving);
+    paint(model,false,spriteFrame,weatherTime,moving);
+    if(lastDraw===-Infinity)canvas.closest('main').setAttribute('aria-busy','false');
     lastDraw=t;dirty=false;
   }
   requestAnimationFrame(tick);
 }
 start(/*DATA*/).catch(e=>{
-  console.error(e);document.getElementById('message').textContent='The Toronto artwork could not load.';
+  console.error(e);document.getElementById('message').textContent='The Toronto artwork could not load. Reload to try again.';
 });

@@ -151,16 +151,44 @@ async function renderer(canvas, images, camera, source,weatherShaders) {
   };
 }
 
+// The hosted player keeps each compressed packet for the lifetime of this tab.
+// Sharing a pending read also handles a quick jump into and out of Game day.
+async function packetBytes(encoded){
+  if(typeof encoded==='string'){
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(encoded);
+    const binary=atob(encoded);
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return bytes;
+  }
+  if(!encoded.pending){
+    encoded.pending=fetchPacket(encoded).catch(error=>{
+      delete encoded.pending;
+      throw error;
+    });
+  }
+  return encoded.pending;
+}
+async function fetchPacket({url,size}){
+  for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),30000);
+    try{
+      const response=await fetch(url,{signal:controller.signal,mode:'same-origin',
+        credentials:'same-origin',redirect:'error'});
+      if(!response.ok)throw Error('Motion request failed ('+response.status+')');
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(bytes.length!==size||bytes[0]!==31||bytes[1]!==139)throw Error('Invalid motion data');
+      return bytes;
+    }catch(error){
+      if(attempt)throw error;
+    }finally{clearTimeout(timeout)}
+  }
+}
 // Each five-second packet contains 80 frames, split into ten byte planes.
 // Decode only the current and upcoming packets, even after a long suspension.
 async function decode(encoded) {
-  let bytes;
-  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
-  else{
-    const binary=atob(encoded);
-    bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  }
+  const bytes=await packetBytes(encoded);
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data=new Uint8Array(await new Response(stream).arrayBuffer());
   const view=new DataView(data.buffer);
@@ -191,13 +219,16 @@ async function decode(encoded) {
 }
 function reel(packets, failed, ready){
   const parts=new Map();
-  let disabled=false,last;
+  let disabled=false;
   function load(key){
     if(parts.has(key))return;
-    parts.set(key,null);
+    const entry={};
+    parts.set(key,entry);
     decode(packets[key]).then(result=>{
-      if(parts.has(key)){parts.set(key,result);ready()}
-    }).catch(e=>{disabled=true;failed(e)});
+      if(parts.get(key)===entry){entry.frames=result;ready()}
+    }).catch(e=>{
+      if(!disabled&&parts.get(key)===entry){disabled=true;failed(e)}
+    });
   }
   return index=>{
     if(disabled)return null;
@@ -205,8 +236,9 @@ function reel(packets, failed, ready){
     const next=(part+1)%packets.length;
     for(const k of parts.keys())if(k!==part && k!==next)parts.delete(k);
     load(part);
-    if(parts.get(part))load(next);
-    last=parts.get(part)?.[index%80]??last;
-    return last;
+    const frames=parts.get(part).frames;
+    if(frames)load(next);
+    return frames?.[index%80]??null;
   };
 }
+if(typeof module!=='undefined')module.exports={packetBytes,decode,reel};

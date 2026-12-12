@@ -41,13 +41,18 @@ button[aria-pressed=true]{color:#ffd3a8;border-color:#745539;background:#2a211a}
 #live[aria-pressed=true]{color:#baedcb;background:#14221e;border-color:#365448}
 .sun{background:none;border:0;padding-inline:4px;color:#f6c698}
 .controls{gap:8px;flex-wrap:wrap}
-#weather{background-color:#16232d;border-color:#354f64;color:#c9e6fd;min-width:152px}
+#weather{appearance:none;background:#16232d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23c9e6fd' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;border-color:#354f64;color:#c9e6fd;min-width:152px;padding-right:32px}
 #reading{margin-top:12px;color:#c9e6fd;line-height:1.45}
 #reading[hidden]{display:none}
 @media(min-width:721px) and (max-width:1100px){.controls .push{margin-left:0}}
 footer{margin-top:16px;font-size:12px;line-height:1.45;justify-content:space-between}
 a{color:inherit}
 #message:empty{display:none}
+main[aria-busy=true] #message{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);margin:0;color:#c9e6fd;text-align:center}
+main[aria-busy=true] :is(nav,.controls,.timeline,header .push,#live){visibility:hidden}
+main{position:relative}
+#minute{touch-action:pan-y}
+@media(max-width:370px){#weather{min-width:0;padding-right:23px;background-position:right 7px center}}
 @media(max-width:720px){
  main{width:94vw;padding:18px 0}
  h1{font-size:19px}.mark,#location{display:none}time{font-size:16px}header{gap:8px}
@@ -60,7 +65,7 @@ a{color:inherit}
 }
 @media(prefers-reduced-motion:reduce){#cover{transition:none}}
 </style>
-<main>
+<main aria-busy="true">
 <header>
   <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
   <h1>Railway Lands</h1><span class="meta" id="location">TORONTO, ON</span>

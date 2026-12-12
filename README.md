@@ -1,18 +1,22 @@
 # Toronto Sprite Stack
 
-[![Toronto’s Railway Lands cycle from dusk through rain and snow to sunrise. The Rogers Centre roof closes and reopens beside the CN Tower.](preview/Toronto-cycle.webp)](preview/README.md)
+[![Open the interactive Railway Lands player. The city cycles through dusk, rain, snow and sunrise as the Rogers Centre roof closes and reopens.](preview/Toronto-cycle.webp)](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)
 
-**Railway Lands, Toronto** · 20-second loop · [Watch all 18 weather presets](preview/README.md)
+**[Open the interactive player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Watch all 18 weather presets](preview/README.md)
+
+Click the animation to open the private preview in your browser. Drag the timeline to change Toronto time, then open **Clear skies** to choose the weather. Only the owner can access the player through ChatGPT sign-in.
 
 ## Toronto solar clock · Experimental
 
-The loop combines a game day with a few weather studies. In the player, the sun follows Toronto time and you can choose the weather independently.
+The 20-second loop combines a game day with a few weather studies. **Live** returns the player to the current time in Toronto.
 
 [Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [Full weather video](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
 
-Build the offline player from the repository root with `python3 clock/build.py`, then open `clock/Toronto.html`. **Live** follows Toronto time. **Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
+**Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
 
-Open **Clear skies** to try rain at sunset, watch a snowstorm move through the towers or choose another offline preset. **Toronto now** connects to [Open-Meteo](https://open-meteo.com/en/docs) for the current weather estimate at the Railway Lands. The roof and traffic are illustrative.
+**Toronto now** connects to [Open-Meteo](https://open-meteo.com/en/docs) for the current weather estimate at the Railway Lands. The roof and traffic are illustrative.
+
+For the offline version, run `python3 clock/build.py` from the repository root and open `clock/Toronto.html`.
 
 The solar clock uses the original camera, building survey and moving sprites. The portfolio window stays separate. The files below remain available for the approved Figma prototype.
 

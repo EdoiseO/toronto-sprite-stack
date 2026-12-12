@@ -1,5 +1,9 @@
 # Toronto solar clock
 
+[Open the owner-only browser player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site). It runs directly in the browser after ChatGPT sign-in. Drag the timeline and open **Clear skies** to set the weather. The animation in the experimental branch README links to this private preview.
+
+## Offline player
+
 Run `python3 clock/build.py` from the repository root. Open `clock/Toronto.html` in a browser with WebGL 2 and gzip DecompressionStream support. It runs from disk without a server, account or location permission. The clock and all 18 presets work offline. Only **Toronto now** requests weather data. The standalone file is about 77 MiB because it contains the full minute of motion. The build uses only the Python standard library.
 
 [Watch the 40-second game-day preview](../preview/Toronto-game-day.mp4). It compresses June 12, 2026 and slows down for the moving roof, dawn and dusk. The player uses the same timeline. Both show the artwork alone. Keep the Student Market window and its link on a separate layer.
@@ -44,6 +48,7 @@ The snapshot taken December 12, 2026 uses MLB regular-season [2026](https://stat
 
 ## Rebuild and check
 
+- `python3 clock/build.py --web PATH` creates a static player in a dedicated output directory. Serve the directory over HTTP with access restricted to the owner. The browser loads the city first, then requests five-second motion packets as needed and retains the compressed bytes in memory for repeat playback. The browser preview is a snapshot. Rebuild and republish it after changing the renderer or data.
 - `node --test clock/*.cjs` checks solar timing, DST, traffic, the stadium schedule, weather handling and all 960 motion frames.
 - `python3 source/toronto-railway-lands/solar_bake.py` rebuilds the plates, surface and height maps, roof atlases and motion packets from the voxel source. Use the [renderer dependencies](../source/README.md). Allow several minutes and a few GB of scratch space. Pass `--output PATH` to compare a new render separately. Refresh the schedule independently.
 - The hero runs at 2320 × 1316 and 16 fps. Each of twelve five-second gzip packets holds 80 frames. Each frame starts with a little-endian uint32 pixel count, followed by ten equal byte planes. The planes store a 24-bit index gap, a traffic threshold and two RGB differences from the clean plates. Red and blue are stored relative to green, modulo 256. The player decodes the current and next packets and draws only changed pixels over the cached light field.
