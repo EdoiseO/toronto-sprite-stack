@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Explore the skyline · Toronto Railway Lands</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --accent:#8bb6ff;
+  --blue:#418bff;
+  --ink:#f0f2f5;
+  --deep:#080c12;
+  --ease:cubic-bezier(.22,.84,.22,1);
+  font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:#0b0f14;
+  color:var(--ink)
+}
+body{margin:0;overflow:hidden}
+button,a{font:inherit;font-weight:500;letter-spacing:-.01em;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{appearance:none;border:none;padding:0;background:none}
+a{text-decoration:none}
+:focus-visible{outline:2px solid white;outline-offset:4px;box-shadow:0 0 0 5px #245395}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#stage{
+  --gutter:clamp(12px,2.1vw,36px);
+  --inset:clamp(10px,1.8vw,20px);
+  --art-ratio:1.76291793;
+  --edge:clamp(12px,1.6vw,16px);
+  position:fixed;inset:0;isolation:isolate;
+  overflow:hidden;font-size:14px;
+  background:#0b0f14;
+  transition:background 550ms ease;
+}
+#stage:fullscreen{width:100vw;height:100vh}
+#art{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(1160px,100vw - 2 * var(--gutter),(100dvh - 2 * var(--gutter)) * var(--art-ratio));
+  container-type:inline-size;
+  aspect-ratio:1160/658;border-radius:var(--edge);overflow:hidden;isolation:isolate;
+  background:#111c2d;
+  transition:width .66s var(--ease),border-radius .48s var(--ease);
+}
+#stage.viewing{background:#05080d}
+#stage.viewing #art{width:min(100vw,100dvh * var(--art-ratio));border-radius:0}
+#city{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:hidden;outline-offset:-4px}
+.viewing #city{cursor:default}
+.plate,.shade{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+#noon{opacity:0;transition:opacity .5s ease-in-out}
+#film{opacity:0;transition:opacity .75s ease-in-out}
+#film.playing{opacity:1}
+#stage.day #noon{opacity:1}
+.shade{background:linear-gradient(90deg,rgba(4,10,18,.025),rgba(4,10,18,0) 17%,rgba(4,10,18,.12) 27%,rgba(4,10,18,.22) 64%,rgba(4,10,18,.05));transition:opacity .4s}
+#market{
+  display:block;position:absolute;left:25.51724%;top:18.16945%;
+  width:48.96552%;aspect-ratio:568/418.89;border-radius:1%;
+  transition:opacity .3s .13s ease,transform .53s .09s var(--ease),visibility 0s .09s;
+}
+#shop-image{position:absolute;width:107.92254%;height:110.768%;left:-3.87324%;top:-2.14853%;pointer-events:none;user-select:none}
+.viewing .shade{opacity:0}
+.viewing #market{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.92);transition:opacity .22s ease,transform .36s var(--ease),visibility 0s .36s}
+/* The pointer target stays pinned to the right. The icon is the moving left edge. */
+#invite{
+  /* Size the artwork control against the 1160px Figma frame. Keep the
+     invisible tap area large when the artwork is scaled down. */
+  --d:clamp(22px,3.7931cqw,44px);
+  --open:clamp(120px,15.6897cqw,182px);
+  --offset:clamp(8px,1.7241cqw,20px);
+  position:absolute;top:var(--offset);right:var(--offset);
+  width:var(--d);height:var(--d);display:block;
+  border-radius:calc(var(--d)*.272727);isolation:isolate;
+  transition:width .34s cubic-bezier(.4,0,.2,1),opacity .25s .28s,visibility 0s .28s;
+}
+#invite.revealed{width:var(--open);transition:width .49s cubic-bezier(.2,.79,.2,1),opacity .18s}
+.viewing #invite{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .13s,visibility 0s .14s}
+#invite::after{
+  content:"";position:absolute;inset:calc((var(--d) - 44px)*.5);border-radius:inherit;
+}
+#invite::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-2;
+  background:linear-gradient(120deg,#10213a 0%,#0a111e 30%,#080e18 90%);
+  box-shadow:inset 0 0 0 1px rgba(139,182,255,.55),inset 0 1px 1px rgba(241,249,255,.18),0 4px 18px #02060d59;
+  transition:box-shadow .22s ease;
+}
+#invite:is(:focus-visible,:hover)::before{box-shadow:inset 0 0 0 1px #9caec5,0 5px 14px #02060d5e}
+#invite .type{
+  position:absolute;inset:0 0 0 calc(var(--d)*.90909);border-radius:inherit;overflow:hidden;
+  display:flex;align-items:center;text-align:left;pointer-events:none;
+}
+#invite .type span{
+  position:absolute;right:calc(var(--d)*.34);min-width:calc(var(--open) - var(--d)*1.25);text-align:center;white-space:nowrap;opacity:0;
+  transform:translateX(-9px);transition:opacity .11s,transform .19s ease;
+  font-size:clamp(10px,1.207cqw,14px);line-height:1.4;font-weight:500;letter-spacing:0;
+}
+#invite.revealed .type span{
+  opacity:1;transform:none;color:#fff;
+  transition:opacity .24s .108s ease,transform .36s .075s var(--ease);
+  text-shadow:0 0 .35em #8bb6ff66,0 0 .75em #448fff4d;
+  animation:label-glow 1.2s .12s ease-out both;
+}
+@keyframes label-glow{
+  0%{text-shadow:0 0 .12em #8bb6ff00,0 0 .3em #448fff00}
+  32%{text-shadow:0 0 .28em #8bb6ffbf,0 0 .68em #448fffa1}
+  100%{text-shadow:0 0 .35em #8bb6ff66,0 0 .75em #448fff4d}
+}
+.mark{
+  position:absolute;left:0;top:0;display:grid;place-items:center;
+  width:var(--d);height:var(--d);isolation:isolate;pointer-events:none;
+}
+.glyph{
+  display:block;width:clamp(12px,1.37931cqw,16px);height:auto;
+  color:#fff;stroke-width:1.5;transition:transform .42s var(--ease);
+}
+#invite:not(.revealed):active .glyph{transform:scale(.87);transition-duration:.09s}
+#invite.revealed .mark{transform:translateX(2.27%);transition:transform .4s var(--ease)}
+#invite.revealed:active{scale:.985}
+#viewer{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .13s,visibility 0s .15s}
+.viewing #viewer{opacity:1;visibility:visible;transition:opacity .38s .24s,visibility 0s}
+#viewer .row{position:absolute;display:flex;gap:9px;align-items:center;max-width:calc(100vw - 16px)}
+#back,#tools{top:max(var(--inset),env(safe-area-inset-top))}
+#back{left:max(var(--inset),env(safe-area-inset-left))}
+#tools,#transport{right:max(var(--inset),env(safe-area-inset-right))}
+#transport{bottom:max(var(--inset),env(safe-area-inset-bottom))}
+#viewer button,#viewer a,.segments{
+  background:rgba(8,13,22,.94);display:inline-flex;align-items:center;justify-content:center;
+  gap:9px;white-space:nowrap;min-height:44px;padding:0 15px;pointer-events:auto;
+  border:1px solid #536276;border-radius:12px;
+  box-shadow:0 4px 16px rgba(0,0,0,.22);transition:background .18s,border-color .18s;
+}
+#viewer button:hover,#viewer a:hover{background:#16283f;border-color:var(--accent)}
+#viewer svg{width:17px;height:17px}
+.segments{padding:3px;gap:2px}
+#viewer .segments button{box-shadow:none;background:transparent;border:none;border-radius:8px;min-height:36px;min-width:66px;justify-content:center}
+#viewer .segments button:hover{background:#122338}
+#viewer .segments button[aria-pressed="true"]{background:#172b47;color:#c7dfff}
+#toast{position:absolute;bottom:calc(var(--inset) + 62px);right:var(--inset);background:#0a111f;color:#d8e8ff;padding:11px 15px;border:1px solid #4d6d97;border-radius:10px;max-width:calc(100vw - 32px);font-size:13px}
+#toast:empty{display:none}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:650px){
+  #stage{--inset:9px;font-size:13px}
+  #art{--edge:12px}
+  #stage:not(.viewing) #art{aspect-ratio:346/208}
+  #stage:not(.viewing) .plate{width:105.98%;left:-1.295%}
+  #stage:not(.viewing) #market{left:25.4335%;width:49.133%;top:19.026%}
+  #viewer .row{gap:6px}
+  #viewer button,#viewer a{padding:0 12px}
+  .long-back{display:none}
+  #viewer .segments button{min-width:56px}
+}
+/* Two icon-only actions with descriptive names for keyboard and screen-reader users. */
+#viewer #tools{gap:8px}
+#viewer #tools>*{
+  --size:clamp(34px,3.65vw,44px);
+  position:relative;width:var(--size);height:var(--size);min-height:0;padding:0;
+  border-radius:calc(var(--size)*.27);
+}
+#viewer #tools>*::after{content:"";position:absolute;inset:calc((var(--size) - 44px)*.5) -3px}
+#viewer #tools svg{width:clamp(17px,1.65vw,20px);height:auto;aspect-ratio:1}
+#viewer #tools .github{stroke:none}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Student Market · Toronto Railway Lands">
+  <section id="art" aria-label="Toronto Railway Lands">
+    <button id="city" type="button" aria-label="Show Toronto by day">
+      <img class="plate" id="midnight" src="../assets/Toronto-midnight.png" alt="" draggable="false">
+      <video class="plate" id="film" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" src="../assets/Toronto-motion.mp4"></video>
+      <img class="plate" id="noon" src="../assets/Toronto-daylight.png" alt="" draggable="false">
+    </button>
+    <div class="shade"></div>
+    <a id="market" href="https://student-market-of-toronto.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Open Student Market in a new tab"><img id="shop-image" src="market-window.png" alt="Student Market of Toronto in a desktop browser" draggable="false"></a>
+    <button id="invite" type="button" aria-label="Reveal skyline viewer" aria-expanded="false" aria-controls="explore-label">
+      <span class="mark" aria-hidden="true"><svg class="glyph" viewBox="0 0 16 16"><path d="M6 2H2V6 M10 2H14V6 M2 10V14H6 M14 10V14H10"/></svg></span>
+      <span class="type" id="explore-label" aria-hidden="true"><span>Explore the skyline</span></span>
+    </button>
+  </section>
+  <section id="viewer" aria-label="Skyline viewer" inert>
+    <div class="row" id="back"><button id="exit" aria-label="Back to Student Market"><svg viewBox="0 0 20 20"><path d="M16 10H4M9 4.5 3.5 10 9 15.5"/></svg><span>Back<span class="long-back"> to Student Market</span></span></button></div>
+    <div class="row" id="tools">
+      <a aria-label="View the project on GitHub in a new tab" title="View project on GitHub" href="https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/toronto-solar-clock" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewBox="0 0 20 20" class="github"><path d="M10.0001 0.797363C4.78961 0.797363 0.564453 5.02158 0.564453 10.233C0.564453 14.4021 3.26805 17.9388 7.01711 19.1866C7.48852 19.2741 7.66164 18.9819 7.66164 18.7327C7.66164 18.5077 7.65289 17.7644 7.64883 16.976C5.02383 17.5467 4.46992 15.8627 4.46992 15.8627C4.0407 14.7721 3.42227 14.4821 3.42227 14.4821C2.56602 13.8964 3.4868 13.9086 3.4868 13.9086C4.43414 13.975 4.9332 14.881 4.9332 14.881C5.77477 16.3231 7.14055 15.9063 7.67898 15.6653C7.76367 15.0555 8.0082 14.6391 8.27805 14.4035C6.18227 14.1652 3.97898 13.356 3.97898 9.74049C3.97898 8.71033 4.34773 7.86861 4.95133 7.20768C4.8532 6.97018 4.53023 6.01049 5.04258 4.7108C5.04258 4.7108 5.83477 4.45721 7.63789 5.67799C8.3907 5.46877 9.19805 5.36361 10.0001 5.36002C10.8016 5.36361 11.6095 5.46846 12.3637 5.67768C14.1646 4.4569 14.9559 4.71049 14.9559 4.71049C15.4695 6.01002 15.1465 6.96986 15.0485 7.20736C15.6535 7.8683 16.0196 8.71002 16.0196 9.74018C16.0196 13.3642 13.8123 14.1621 11.7112 14.3958C12.0498 14.6886 12.3513 15.263 12.3513 16.1431C12.3513 17.4056 12.3404 18.4217 12.3404 18.7325C12.3404 18.9836 12.5104 19.2778 12.9885 19.1852C16.7354 17.9361 19.4359 14.4005 19.4359 10.233C19.4357 5.02189 15.211 0.797363 10.0001 0.797363Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/><path d="M4.13812 14.3448C4.11734 14.3917 4.04359 14.4057 3.9764 14.3737C3.90765 14.3431 3.86937 14.2792 3.89156 14.2321C3.91187 14.1837 3.98578 14.1704 4.05406 14.2028C4.12281 14.2335 4.16187 14.2981 4.13797 14.3449L4.13812 14.3448ZM4.52031 14.7712C4.47547 14.8129 4.3875 14.7935 4.32781 14.7274C4.26593 14.6618 4.25437 14.5738 4.30015 14.5315C4.34672 14.4899 4.43203 14.5096 4.4939 14.5753C4.55547 14.6418 4.56765 14.729 4.52047 14.7713L4.52031 14.7712ZM4.8925 15.3145C4.83468 15.3548 4.74 15.3171 4.68156 15.2332C4.62375 15.1492 4.62375 15.0484 4.68312 15.0082C4.7414 14.9679 4.83468 15.0043 4.89406 15.0874C4.95156 15.1726 4.95156 15.2735 4.8925 15.3145ZM5.40203 15.8396C5.35047 15.8967 5.24015 15.8813 5.15953 15.8037C5.07718 15.7276 5.05422 15.6193 5.10593 15.5624C5.15843 15.5053 5.26922 15.5212 5.35031 15.5984C5.43265 15.6743 5.4575 15.7828 5.40234 15.8395L5.40203 15.8396ZM6.10515 16.1445C6.08218 16.2184 5.97625 16.252 5.86922 16.2204C5.7625 16.1881 5.69265 16.1017 5.71453 16.027C5.7364 15.9524 5.84312 15.9176 5.95078 15.9512C6.0575 15.9834 6.12734 16.0693 6.10515 16.1445ZM6.8775 16.2009C6.88015 16.2787 6.78953 16.3431 6.6775 16.3446C6.56453 16.3473 6.47312 16.2842 6.47203 16.2076C6.47203 16.129 6.56078 16.0654 6.67359 16.0632C6.78562 16.0612 6.87765 16.1237 6.87765 16.2007L6.8775 16.2009ZM7.59593 16.0787C7.60937 16.1545 7.5314 16.2324 7.42 16.2532C7.31062 16.2735 7.20906 16.2263 7.195 16.1512C7.18156 16.0734 7.26093 15.9954 7.37031 15.9753C7.48187 15.956 7.58187 16.0017 7.59593 16.0787Z" fill="currentColor"/></svg></a>
+      <button id="save" aria-label="Save image of the skyline" title="Save the city without controls"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 6.5Q2 5 3.5 5H6L7.5 3H12.5L14 5H16.5Q18 5 18 6.5V15Q18 16.5 16.5 16.5H3.5Q2 16.5 2 15Z"/><circle cx="10" cy="10.5" r="3.4"/></svg></button>
+    </div>
+    <div class="row" id="transport">
+      <button id="motion">Pause motion</button>
+      <div class="segments" role="group" aria-label="Light">
+        <button id="day" aria-pressed="false">Day</button><button id="night" aria-pressed="true">Night</button>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+  </section>
+  <p id="feedback" role="status" class="visually-hidden"></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const stage=$('stage'),film=$('film'),invite=$('invite'),viewer=$('viewer');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let open=false,day=false,paused=reduce.matches,videoFailed=false,closing=false,toastTimer=0;
+function hint(text){$('feedback').textContent=text}
+function toast(s){
+  clearTimeout(toastTimer);$('toast').textContent=s;
+  toastTimer=setTimeout(()=>$('toast').textContent='',2600);
+}
+function label(reveal){
+  invite.classList.toggle('revealed',reveal);
+  invite.setAttribute('aria-expanded',String(reveal));
+  invite.setAttribute('aria-label',reveal?'Explore the skyline in full screen':'Reveal skyline viewer');
+  $('explore-label').setAttribute('aria-hidden',String(!reveal));
+  hint(reveal?'Explore the skyline. Activate again to open the full view.':'');
+}
+function syncMotion(){
+  $('motion').hidden=day||videoFailed;
+  $('motion').textContent=paused?'Play motion':'Pause motion';
+  if(day||paused||document.hidden||videoFailed){film.pause();return}
+  film.play().catch(e=>{
+    if(e.name==='AbortError'||document.hidden||day)return;
+    paused=true;$('motion').textContent='Play motion';
+  });
+}
+function light(showDay){
+  day=showDay;stage.classList.toggle('day',day);
+  $('day').setAttribute('aria-pressed',String(day));$('night').setAttribute('aria-pressed',String(!day));
+  $('city').setAttribute('aria-label',day?'Show Toronto at night':'Show Toronto by day');
+  syncMotion();
+}
+film.addEventListener('playing',()=>film.classList.add('playing'));
+film.addEventListener('error',()=>{videoFailed=true;film.classList.remove('playing');syncMotion()});
+// Crossfade to the identical still at the end of the motion pass before replaying.
+film.addEventListener('timeupdate',()=>{
+  if(!film.paused && film.currentTime>15.4)film.classList.remove('playing');
+});
+film.addEventListener('ended',()=>{film.currentTime=0;syncMotion()});
+function enter(){
+  open=true;hint('');stage.classList.add('viewing');
+  $('art').inert=true;viewer.inert=false;
+  $('exit').focus({preventScroll:true});syncMotion();
+  if(!document.fullscreenElement&&stage.requestFullscreen){
+    try{stage.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}
+  }
+}
+function leave(){
+  if(!open||closing)return;
+  closing=true;open=false;label(false);
+  stage.classList.remove('viewing');$('art').inert=false;viewer.inert=true;
+  if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});
+  clearTimeout(toastTimer);$('toast').textContent='';
+  setTimeout(()=>{closing=false;if(!open)invite.focus({preventScroll:true})},reduce.matches?0:320);
+}
+invite.addEventListener('click',()=>{
+  if(open||closing)return;
+  if(invite.classList.contains('revealed'))enter();else label(true);
+});
+document.addEventListener('pointerdown',e=>{
+  if(!open&&!invite.contains(e.target))label(false);
+});
+document.addEventListener('focusin',e=>{if(!open&&!invite.contains(e.target))label(false)});
+$('city').onclick=()=>{if(!open)light(!day)};
+$('exit').onclick=leave;
+$('day').onclick=()=>light(true);$('night').onclick=()=>light(false);
+$('motion').onclick=()=>{paused=!paused;syncMotion()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&open)leave()});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(open)leave();else if(invite.classList.contains('revealed')){label(false);invite.focus({preventScroll:true})}
+});
+document.addEventListener('visibilitychange',syncMotion);
+reduce.addEventListener('change',()=>{if(reduce.matches){paused=true;film.classList.remove('playing');syncMotion()}});
+$('save').onclick=async()=>{
+  const c=document.createElement('canvas'),p=c.getContext('2d');
+  const scene=day?'day':'night';
+  const names=['midnight','film','noon'];
+  const layers=names.map(id=>[$(id),Number(getComputedStyle($(id)).opacity)]);
+  c.width=2320;c.height=1316;
+  try{
+    // Capture the city layers synchronously at their current opacities, even mid-fade.
+    for(const [src,alpha] of layers){
+      if(!alpha||(src===film&&film.readyState<2))continue;
+      if(src!==film&&!src.naturalWidth)throw Error('Image is loading');
+      p.globalAlpha=alpha;p.drawImage(src,0,0,c.width,c.height);
+    }
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+    if(!blob)throw Error('No snapshot');
+    const file=URL.createObjectURL(blob),link=document.createElement('a');
+    link.download='Toronto-Railway-Lands-'+scene+'-'+Date.now()+'.png';
+    link.href=file;document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(file),60000);
+    toast('Skyline PNG · 2320 × 1316');
+  }catch{toast('Couldn’t save this frame. Try again in a moment.')}
+};
+film.muted=true;syncMotion();
+</script>
+</body>
+</html>

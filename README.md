@@ -20,6 +20,14 @@ For the offline version, run `python3 clock/build.py` from the repository root a
 
 The solar clock uses the original camera, building survey and moving sprites. The portfolio window stays separate. The files below remain available for the approved Figma prototype.
 
+## Explore the skyline · Desktop and mobile
+
+[![White corner icon and expanded Explore the skyline label](preview/Skyline-button.png)](skyline/README.md)
+
+Tap the white corners to reveal **Explore the skyline**. Tap again to hide the marketplace and see the city. Desktop shows the full scene. On a phone the CN Tower and Rogers Centre stay in view when you rotate. The camera saves a clean PNG of the current view.
+
+[Watch the transition](preview/Explore-the-skyline.mp4) · [Build both viewers](skyline/README.md) · [Mobile artwork](skyline/mobile) · [Rebuild the README loops](preview/tools/README.md)
+
 ## Student Market · v1.0.0
 
 This scene uses stacked sprites to show Toronto’s Railway Lands from above in Phillip Onofua’s portfolio. The fixed camera keeps the CN Tower and Rogers Centre in frame as the tower changes colour, trains pass and traffic moves through the city.
