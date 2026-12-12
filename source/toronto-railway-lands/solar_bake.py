@@ -122,6 +122,21 @@ def motion(root, out):
                 print(i//FPS, 's', len(idx), 'pixels', raw.tell(), 'bytes',flush=True)
 
 
+def pack_tower_height(packed, height, face):
+    """The antenna exceeds the 510 m limit of the ordinary surface map.
+    Tower pixels have no office zone, so use both bytes for 1/64 m units.
+    """
+    tower = packed[:, :, 0] == 186
+    # Code 189 marks horizontal, non-emissive faces on the observation deck.
+    ledge = tower & (face == 3) & (height >= 320) & (height <= 375)
+    packed[ledge, 0] = 189
+    units = np.rint(height[tower] * 64)
+    assert np.all((units >= 0) & (units <= 65535))
+    fixed = units.astype(np.uint16)
+    packed[tower, 1] = fixed >> 8
+    packed[tower, 2] = fixed & 255
+
+
 def masks(root, out):
     import city_shadows
     from reviewed_ground import planting_mask
@@ -169,6 +184,7 @@ def masks(root, out):
     # Large building groups, then smaller floor bands. Fixed in space and time.
     zone = (owner.astype(np.int32)*73 + np.floor(height/10)*17) % 256
     packed = np.stack((code,np.clip(np.rint(height/2),0,255),zone),axis=2).astype(np.uint8)
+    pack_tower_height(packed, height, face)
     Image.fromarray(packed).save(out/'surface.png')
     heights = city_shadows._canopy(scene)
     Image.fromarray(np.clip(np.rint(heights/2),0,255).astype(np.uint8)).save(out/'heights.png')

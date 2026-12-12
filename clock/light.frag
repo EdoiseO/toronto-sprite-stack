@@ -13,6 +13,7 @@ uniform vec4 season;           // winter, autumn, spring, snow study
 uniform float occupied,cloudiness;
 out vec4 color;
 
+/*SURFACE_HEIGHT*/
 float band(float a,float b,float c,float d,float x) {
     return smoothstep(a,b,x)*(1.-smoothstep(c,d,x));
 }
@@ -53,7 +54,7 @@ void main(){
     vec3 D=texelFetch(day,xy,0).rgb, N=texelFetch(night,xy,0).rgb;
     vec3 meta=texelFetch(surface,xy,0).rgb;
     int m=int(round(meta.r*255.));
-    float z=meta.g*510.;
+    float z=surfaceHeight(meta);
     float alt=sun.z;
     float lit=smoothstep(-9.,10.,alt);
     float dawn=smoothstep(.0,.4,sun.x);
@@ -82,6 +83,12 @@ void main(){
         D=mix(D,D.g*vec3(.91,1.12,.54),season.z*.48);
         D=mix(D,D.g*vec3(.86,.93,1.03),winter*.77);
     }
+    if(m==189){
+        // A light dusting on deck ledges. Keep the glass and moving ring clear.
+        float dust=season.w*(.30+.16*hash(floor(p*.5)));
+        D=mix(D,vec3(.78,.86,.96)*(.72+.28*exposure),dust);
+        N+=dust*vec3(.11,.16,.22)*(.48+1.6*N.b);
+    }
     if(roof||park||tree){
         float fall=season.w*(tree?.36:(park?.65:.73));
         float frost=fall*(.74+.26*hash(floor(p*.5)));
@@ -101,9 +108,7 @@ void main(){
     city+=dawn*(blue*.55+gold*.75)*haze*vec3(.088,.14,.173);
     // Separate threshold ranges. An illuminated voxel and its halo share
     // the same underlying city plate. Neighbouring floors wake in cohorts.
-    if(m==186){
-        city=mix(N,D,smoothstep(.4,7.,alt));
-    }else if(m==185||m==0||m==188){
+    if(m==185||m==0||m==188){
         float lamp=1.-smoothstep(-2.7,2.6,alt);
         city=mix(city,max(city,N),lamp*smoothstep(.19,.5,N.r));
     }else if(m==182 || wall || roof){

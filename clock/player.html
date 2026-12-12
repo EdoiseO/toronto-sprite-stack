@@ -49,7 +49,7 @@ footer{margin-top:16px;font-size:12px;line-height:1.45;justify-content:space-bet
 a{color:inherit}
 #message:empty{display:none}
 main[aria-busy=true] #message{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);margin:0;color:#c9e6fd;text-align:center}
-main[aria-busy=true] :is(nav,.controls,.timeline,header .push,#live){visibility:hidden}
+main[aria-busy=true] :is(nav,.controls,.timeline,header .push,#live,#bookmarks){visibility:hidden}
 main{position:relative}
 #minute{touch-action:pan-y}
 @media(max-width:370px){#weather{min-width:0;padding-right:23px;background-position:right 7px center}}
@@ -63,6 +63,25 @@ main{position:relative}
  footer{display:block}footer span{display:block}.sun{padding-inline:2px}
  #art{aspect-ratio:346/208}canvas,#cover{width:105.98%;left:-1.295%}
 }
+#bookmarks{display:flex;align-items:center;gap:7px;padding-inline:10px}
+#bookmarks svg{color:#f6be85}
+dialog{width:min(410px,94vw);max-height:84svh;padding:20px;color:inherit;background:#10161f;border:1px solid #394351;border-radius:15px;box-shadow:0 16px 70px #03050990}
+dialog::backdrop{background:#040910a6}
+dialog h2{margin:0;font-size:20px;font-weight:550;letter-spacing:-.5px}
+#closeMarks{background:none;border:0;font-size:24px;line-height:1;padding:4px 8px}
+#saveMark{width:100%;background:#f9bd87;border-color:#f9bd87;color:#21170d;font-weight:550;margin-top:10px}
+#saveMark:disabled{background:#14221e;color:#baedcb;border-color:#365448;opacity:1}
+#markNow{margin:15px 0 0;line-height:1.6;color:#c9e6fd}
+#markList{margin:15px 0 0;padding:0;list-style:none}
+#markList li{border-top:1px solid #2b3644;display:flex;gap:6px;align-items:center;padding:6px 0}
+#markList button{background:none;border-color:transparent;text-align:left;padding:8px;white-space:normal}
+#markList button:hover{background:#202c39}
+#markList button:first-child{flex:1;min-width:0}
+#markList .meta{display:block;margin-top:5px}
+#markList button:last-child{color:#aab3c0;font-size:12px}
+#markNote{font-size:12px;margin:10px 0 0;line-height:1.5}
+@media(max-width:720px){#bookmarks span{display:none}#bookmarks{padding-inline:9px}}
+@media(max-width:375px){header{gap:5px}h1{font-size:16px}#zone{margin-left:3px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){#cover{transition:none}}
 </style>
 <main aria-busy="true">
@@ -71,7 +90,18 @@ main{position:relative}
   <h1>Railway Lands</h1><span class="meta" id="location">TORONTO, ON</span>
   <div class="push"><time id="time"></time><span id="zone" class="meta"></span></div>
   <button id="live" aria-pressed="true" title="Return to the current time in Toronto">Live</button>
+  <button id="bookmarks" aria-label="Bookmarks" title="Bookmarks" aria-haspopup="dialog" aria-controls="marks">
+    <svg aria-hidden="true" width="15" height="18" viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 1.5H13V16L7.5 12.2 2 16Z"/></svg>
+    <span>Bookmarks</span>
+  </button>
 </header>
+<dialog id="marks" aria-labelledby="marksTitle">
+  <div class="row"><h2 id="marksTitle">Bookmarks</h2><button class="push" id="closeMarks" aria-label="Close bookmarks">×</button></div>
+  <p id="markNow"></p>
+  <button id="saveMark">Save this scene</button>
+  <ul id="markList" aria-label="Saved scenes"></ul>
+  <p id="markNote" class="muted" role="status"></p>
+</dialog>
 <div id="art">
   <canvas id="scene" width="2320" height="1316" aria-label="Toronto Railway Lands with the CN Tower, Rogers Centre, traffic and trains"></canvas>
   <canvas id="cover" width="2320" height="1316" aria-hidden="true"></canvas>
@@ -104,6 +134,7 @@ main{position:relative}
 /*FEED*/
 /*WEATHER*/
 /*RENDER*/
+/*BOOKMARKS*/
 /*APP*/
 </script>
 </html>

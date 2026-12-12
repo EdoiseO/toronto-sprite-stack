@@ -3,8 +3,9 @@ precision highp float;
 precision highp sampler2D;
 uniform vec4 motion; // seconds, projected wind, solar elevation, compact screen
 uniform float amount;
-uniform int kind,pose;
-uniform sampler2D surface,dome,city;
+uniform int kind;
+uniform sampler2D surface,city;
+flat out vec2 particle;
 out vec4 tint;
 out vec2 local;
 flat out int form;
@@ -58,15 +59,7 @@ void main(){
     // Wrap out of view. A flake's path and illumination persist across frames.
     vec2 p=mod(initial*(size+96.)+travel,size+96.)-48.;
     vec2 uv=clamp(p/size,vec2(.001),vec2(.999));
-    vec3 meta=textureLod(surface,uv,0.).rgb;
-    int m=int(round(meta.r*255.));
-    float z=meta.g*510.;
-    if(m==187){
-        ivec2 ij=ivec2(p)-ivec2(24,616)+336*ivec2(pose%12,pose/12);
-        z=max(z,texelFetch(dome,ij,0).b*255.);
-    }
-    opacity*=smoothstep(0.,10.,depth-z);
-    if(kind==3)opacity*=1.-smoothstep(0.,28.,z);
+    particle=vec2(p.y,depth);
     vec2 q=vec2(uv.x,1.-uv.y);
     vec3 light=textureLod(city,q,0.).rgb;
     light=max(light,textureLod(city,q+vec2(0.,.004),0.).rgb);
@@ -86,6 +79,6 @@ void main(){
     vec2 offset=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*d;
     vec2 pos=((p+offset)/size)*2.-1.;
     gl_Position=vec4(pos.x,-pos.y,0.,1.);
-    tint=vec4(ink,min(.94,opacity));
+    tint=vec4(ink,opacity);
     local=corner*2.;form=kind;
 }

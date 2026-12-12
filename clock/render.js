@@ -16,7 +16,7 @@ precision highp int;
 layout(location=0) in uvec4 address;
 layout(location=1) in uvec3 deltaDay;
 layout(location=2) in uvec3 deltaNight;
-uniform sampler2D day, night, surface, field;
+uniform sampler2D day, night, field;
 uniform float altitude, traffic, crowd;
 out vec3 ink;
 vec3 change(vec3 base,uvec3 delta){
@@ -30,8 +30,7 @@ void main(){
   vec3 plate=texelFetch(field,target,0).rgb;
   vec3 D=texelFetch(day,pos,0).rgb;
   vec3 N=texelFetch(night,pos,0).rgb;
-  float mat=round(texelFetch(surface,pos,0).r*255.);
-  float k=mat==186.?smoothstep(.4,7.,altitude):smoothstep(-9.,10.,altitude);
+  float k=smoothstep(-9.,10.,altitude);
   float grade=float(address.w)/255.;
   float nearPark=1.-smoothstep(230.,590.,distance(vec2(pos),vec2(189.,850.)));
   float volume=mix(traffic,1.,nearPark*crowd);
@@ -46,6 +45,13 @@ in vec3 ink;
 out vec4 color;
 void main(){color=vec4(ink,1.);}`;
 
+// Match solar_bake.pack_tower_height. Other materials keep their zone byte.
+const surfaceGLSL = `float surfaceHeight(vec3 meta){
+    int m=int(round(meta.r*255.));
+    if(m==186||m==189)
+        return dot(round(meta.gb*255.),vec2(4.,1./64.));
+    return meta.g*510.;
+}`;
 async function renderer(canvas, images, camera, source,weatherShaders) {
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
   if(!gl) throw Error('WebGL 2 is unavailable');
@@ -53,7 +59,7 @@ async function renderer(canvas, images, camera, source,weatherShaders) {
     const p=gl.createProgram();
     for(const [type,code] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
       const sh=gl.createShader(type);
-      gl.shaderSource(sh,code);
+      gl.shaderSource(sh,code.replace('/*SURFACE_HEIGHT*/',surfaceGLSL));
       gl.compileShader(sh);
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
       gl.attachShader(p,sh);
@@ -111,7 +117,7 @@ async function renderer(canvas, images, camera, source,weatherShaders) {
     gl.vertexAttribIPointer(i,i===0?4:3,gl.UNSIGNED_BYTE,10,offset);
   }
   gl.bindVertexArray(null);
-  const atmosphere=weatherPass(gl,program,screenVertex,names,...weatherShaders);
+  const atmosphere=weatherPass(gl,program,screenVertex,names,...weatherShaders,camera);
   let stamp;
   return function paint(model, snow, frame, seconds=0, moving=true){
     const m=model;

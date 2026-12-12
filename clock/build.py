@@ -35,7 +35,7 @@ def build(destination, web=False):
     data['roofMap'] = data.pop('dome-heights')
     data['day'] = data.pop('ambient')
     page = (ROOT/'player.html').read_text()
-    for name in ('solar','feed','weather','render','app'):
+    for name in ('solar','feed','weather','render','bookmarks','app'):
         page = page.replace('/*'+name.upper()+'*/',(ROOT/(name+'.js')).read_text())
     prelude,postlude = page.split('/*DATA*/')
     output = destination/'index.html' if web else destination

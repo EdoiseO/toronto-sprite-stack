@@ -3,7 +3,8 @@ precision highp float;
 precision highp sampler2D;
 uniform sampler2D city,surface,night;
 uniform vec4 sky,water,wind;
-uniform float squall;
+uniform float squall,depthSlope;
+/*SURFACE_HEIGHT*/
 out vec4 color;
 float hash(vec2 p) {
     vec3 b=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -22,7 +23,7 @@ void main(){
     vec3 rgb=texture(city,uv).rgb;
     vec3 meta=texture(surface,point).rgb;
     int mat=int(round(meta.r*255.));
-    float height=meta.g*510.;
+    float height=surfaceHeight(meta);
     float t=wind.x, w=wind.y, daylight=smoothstep(-8.,11.,wind.z);
     vec2 advect=vec2(t*w*74.,t*3.);
     vec2 air=(floor(p*.33)*3.-advect)*vec2(.0021,.0037);
@@ -65,7 +66,7 @@ void main(){
             rgb=mix(rgb,rgb*vec3(.74,.85,.96),.57*wet);
         }
         if(water.y>0. && (mat==181||mat==188||mat==184||mat==187||hard)){
-            float edge=abs(texture(surface,point+vec2(0.,2.)/size).g-meta.g);
+            float edge=abs(surfaceHeight(texture(surface,point+vec2(0.,2.)/size).rgb)-height)/510.;
             float sheen=.25+.75*pow(.5+.5*sin(p.x*.025+p.y*.011+t*.38),6.);
             rgb+=water.y*vec3(.29,.44,.55)*sheen*
                  (.135+.8*smoothstep(.003,.035,edge)+.47*step(.947,grain));
@@ -83,19 +84,46 @@ void main(){
     if(sky.y>0.){
         float drift=noise((p-advect*.61)*vec2(.0031,.011));
         float depth=mix(.62,1.,1.-point.y);
-        float veil=mix(.16+.84*ground,smoothstep(40.,244.,height),sky.z);
+        float veil=mix(.16+.84*ground,.12,sky.z);
         veil=mix(veil,.50+.5*depth,sky.w);
-        veil=mix(veil,depth,squall*.78);
+        // Snow fills the air between the viewer and every visible surface.
+        // Measure that path along the camera axis, including on tall facades.
+        float path=clamp(depth-.38*height/(size.y*depthSlope),.38,1.);
+        float airborne=smoothstep(0.,.95,squall);
+        veil=mix(veil,path,.36*squall+.61*airborne);
         float density=sky.y*veil*(.44+.41*cloud+.30*drift);
         vec3 fog=mix(vec3(.22,.29,.405),vec3(.765,.826,.88),daylight);
         fog=mix(fog,mix(vec3(.34,.22,.20),vec3(.94,.774,.607),daylight),sky.w);
-        // A snow squall sweeps across the distant blocks first. Leave
-        // room for the tower and the brightest street lamps to show through.
+        // The same moving bank crosses buildings, street lamps and antenna.
         float bank=noise((p-advect*1.8)*vec2(.0019,.006));
-        float squallMask=smoothstep(.55,.99,squall)*(mat==186?.25:1.);
-        fog+=vec3(.158,.169,.175)*squallMask*(1.-.84*daylight);
-        density+=squallMask*depth*(.15+.26*smoothstep(.24,.86,bank));
-        rgb=mix(rgb,fog,clamp(density*(1.-protect*.78),0.,.92));
+        float squallMask=smoothstep(.55,.99,squall);
+        fog+=vec3(.080,.070,.064)*squallMask*(1.-.78*daylight);
+        density+=squallMask*path*(.15+.26*smoothstep(.24,.86,bank));
+        // Low stratus drifts across the whole scene, enveloping high floors.
+        // Leave the lower streets open beneath its undulating base.
+        float stratus=0.;
+        if(sky.z>0.){
+            float base=174.+(drift-.5)*162.+(cloud-.5)*105.;
+            // Sight lines to the blocks behind the bank pass through it too.
+            float sheet=1.-smoothstep(.32,.74,point.y+.23*(drift-.5)+.19*(bank-.5));
+            float column=smoothstep(base-65.,base+98.,height);
+            stratus=sky.z*mix(.68*column,1.,sheet*(.61+.33*cloud));
+            density=mix(density,.72+.19*bank,stratus);
+            fog+=vec3(.110,.077,.049)*(1.-daylight)*sky.z*(.48+.52*drift);
+        }
+        // Scatter the local colour of lit windows and beacons through the bank.
+        float scatter=max(stratus,airborne);
+        if(scatter>.0 && daylight<1.){
+            vec3 lamps=vec3(0.);
+            for(int i=0;i<4;i++){
+                vec2 d=vec2((i&1)==0?-1.:1.,(i&2)==0?-1.:1.);
+                vec3 s=textureLod(city,uv+d*3.5/size,0.).rgb;
+                lamps+=max(s-vec3(.32),0.);
+            }
+            fog+=scatter*(1.-daylight)*lamps*.085;
+        }
+        float escape=mix(.78,.22,scatter);
+        rgb=mix(rgb,fog,clamp(density*(1.-protect*escape),0.,.94));
     }
     if(wind.w>0.){
         // One localized, slow cloud illumination per 19 seconds, no strobe.

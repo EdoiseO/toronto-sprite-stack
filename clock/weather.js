@@ -60,7 +60,7 @@ if(typeof module!=='undefined')module.exports=Weather;
 
 // A separate render pass sees the finished city, including moving lamps.
 // It never changes the motion packet timing or writes to the source plates.
-function weatherPass(gl,program,fullscreen,images,sky,vertex,fragment){
+function weatherPass(gl,program,fullscreen,images,sky,vertex,fragment,camera){
   const atmosphere=program(fullscreen,sky);
   const particles=program(vertex,fragment);
   const frame=gl.createFramebuffer(), city=gl.createTexture();
@@ -83,6 +83,9 @@ function weatherPass(gl,program,fullscreen,images,sky,vertex,fragment){
       if(name==='city')gl.uniform1i(u[name],7);
       else if(images.includes(name))gl.uniform1i(u[name],images.indexOf(name));
     }
+    // In this orthographic projection, z + pixelY * depthSlope increases
+    // towards the camera. The common origin cancels in depth differences.
+    gl.uniform1f(u.depthSlope,1/(camera.zoom*(1+camera.squash**2)));
     uniforms.set(p,u);
   }
   function draw(m,time,moving){

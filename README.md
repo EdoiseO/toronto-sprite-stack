@@ -4,7 +4,7 @@
 
 **[Open the interactive player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Watch all 18 weather presets](preview/README.md)
 
-Click the animation to open the private preview in your browser. Drag the timeline to change Toronto time, then open **Clear skies** to choose the weather. Only the owner can access the player through ChatGPT sign-in.
+Click the animation to open the private preview in your browser. Drag the timeline to change Toronto time, then open **Clear skies** to choose the weather. Use **Bookmarks** to save a favourite time and weather combination in this browser. Only the owner can access the player through ChatGPT sign-in.
 
 ## Toronto solar clock · Experimental
 

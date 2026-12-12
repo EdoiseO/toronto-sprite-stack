@@ -64,6 +64,52 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       setWeather(station.current());
     }else manualWeather(picker.value);
   };
+  const marks=sceneBookmarks(Weather.presets),dialog=$('marks'),save=$('saveMark');
+  let current;
+  const stamp=({time})=>{
+    const local=Toronto.civil(time);
+    return local.date+' · '+local.time+' '+local.zone;
+  };
+  function showMarks(){
+    const list=$('markList');
+    list.replaceChildren();
+    const saved=marks.has(current);
+    save.disabled=saved;
+    save.textContent=saved?'Saved':'Save this scene';
+    $('markNow').textContent=Weather.presets[current.kind].name+' · '+stamp(current);
+    $('markNote').textContent=(marks.persistent?'Saved in this browser.':'Storage unavailable. Saved in this tab only.')+
+      (picker.value==='now'?' Live weather saves as the nearest preset.':'');
+    for(const item of marks.items){
+      const row=document.createElement('li'),open=document.createElement('button');
+      const name=Weather.presets[item.kind].name;
+      open.textContent=name;
+      const when=document.createElement('span');
+      when.className='meta';when.textContent=stamp(item);open.append(when);
+      open.onclick=()=>{
+        manualWeather(item.kind);
+        choose(item.time);
+        dialog.close();
+      };
+      const remove=document.createElement('button');
+      remove.textContent='Remove';
+      remove.setAttribute('aria-label','Remove '+name+' '+stamp(item));
+      remove.onclick=()=>{
+        marks.remove(item);showMarks();
+        (save.disabled?$('closeMarks'):save).focus();
+      };
+      row.append(open,remove);list.append(row);
+    }
+  }
+  $('bookmarks').disabled=!supported;
+  $('bookmarks').onclick=()=>{
+    current={time:Math.floor(chosen/60000)*60000,kind:conditions.kind};
+    marks.refresh();showMarks();dialog.showModal();
+    (save.disabled?$('closeMarks'):save).focus();
+  };
+  save.onclick=()=>{
+    marks.save(current);showMarks();$('closeMarks').focus();
+  };
+  $('closeMarks').onclick=()=>dialog.close();
   const button=(id,active)=>$(id).setAttribute('aria-pressed',String(active));
   const clock=ms=>Toronto.civil(ms+30000).time;
   function updateDate(day) {
