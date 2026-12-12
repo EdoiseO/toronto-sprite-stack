@@ -1,8 +1,10 @@
 # Toronto Sprite Stack
 
-## Toronto solar clock
+## Toronto solar clock · Experimental
 
 [Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [See all 18 weather presets](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
+
+The weather preview ends with light snow at 0:42, steady snowfall at 0:45 and a snowstorm at 0:48. **Snow study** at 0:51 shows the city after the flakes stop falling.
 
 Build the offline player from the repository root with `python3 clock/build.py`, then open `clock/Toronto.html`. **Live** follows Toronto time. **Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
 
