@@ -46,7 +46,7 @@ in vec3 ink;
 out vec4 color;
 void main(){color=vec4(ink,1.);}`;
 
-async function renderer(canvas, images, camera, source) {
+async function renderer(canvas, images, camera, source,weatherShaders) {
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
   if(!gl) throw Error('WebGL 2 is unavailable');
   function program(vert,frag) {
@@ -111,16 +111,21 @@ async function renderer(canvas, images, camera, source) {
     gl.vertexAttribIPointer(i,i===0?4:3,gl.UNSIGNED_BYTE,10,offset);
   }
   gl.bindVertexArray(null);
+  const atmosphere=weatherPass(gl,program,screenVertex,names,...weatherShaders);
   let stamp;
-  return function paint(model, snow, frame){
+  return function paint(model, snow, frame, seconds=0, moving=true){
     const m=model;
-    const next=[m.alt,m.east,m.south,m.winter,m.spring,m.autumn,m.occupied,m.roofFrame,m.event,snow].join(',');
+    const weather=m.weather;
+    const effect=weather && (weather.kind!=='clear' || weather.cloud>0 || weather.cover>0);
+    const cover=weather?.cover??(snow?1:0);
+    const next=[m.alt,m.east,m.south,m.winter,m.spring,m.autumn,m.occupied,m.roofFrame,m.event,cover,weather?.cloud].join(',');
     if(stamp!==next){
       const u=uniforms.get(light);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target);
       gl.useProgram(light);
       gl.uniform3f(u.sun,m.east,m.south,m.alt);
-      gl.uniform4f(u.season,m.winter,m.autumn,m.spring,snow?1:0);
+      gl.uniform4f(u.season,m.winter,m.autumn,m.spring,cover);
+      gl.uniform1f(u.cloudiness,weather?.cloud||0);
       gl.uniform1f(u.occupied,m.occupied);
       gl.uniform1i(u.roofFrame,m.roofFrame);
       gl.uniform1f(u.eventGlow,m.event);
@@ -128,6 +133,7 @@ async function renderer(canvas, images, camera, source) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       stamp=next;
     }
+    if(effect)gl.bindFramebuffer(gl.FRAMEBUFFER,atmosphere.frame);
     gl.useProgram(copy);
     gl.drawArrays(gl.TRIANGLES,0,3);
     if(frame){
@@ -141,6 +147,7 @@ async function renderer(canvas, images, camera, source) {
       gl.drawArrays(gl.POINTS,0,frame.length/10);
       gl.bindVertexArray(null);
     }
+    if(effect)atmosphere.draw(m,seconds,moving);
   };
 }
 

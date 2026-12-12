@@ -2,9 +2,11 @@
 
 ## Toronto solar clock
 
-[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [Player and renderer notes](clock/README.md)
+[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [See all 18 weather presets](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
 
 Build the offline player from the repository root with `python3 clock/build.py`, then open `clock/Toronto.html`. **Live** follows Toronto time. **Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
+
+Open **Clear skies** to try rain at sunset, watch a snowstorm move through the towers or choose another offline preset. **Toronto now** connects to [Open-Meteo](https://open-meteo.com/en/docs) for the current weather estimate at the Railway Lands. The roof and traffic are illustrative.
 
 The solar clock uses the original camera, building survey and moving sprites. The portfolio window stays separate. The files below remain available for the approved Figma prototype.
 

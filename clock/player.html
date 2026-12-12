@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;background:#0b0e12;color:#f2f3f6;display:grid;place-items:center;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{width:min(1160px,94vw, max(690px, (100svh - 254px)*1.763));padding:20px 0}
+main{width:min(1160px,94vw, max(690px, (100svh - 265px)*1.763));padding:20px 0}
 header,nav,.row,.controls,footer{display:flex;align-items:center;gap:10px}
 header{margin-bottom:15px;gap:16px}
 .mark{width:27px;display:flex;gap:3px;align-items:flex-end;transform:skew(-18deg);margin-left:5px}
@@ -31,23 +31,27 @@ nav{margin:17px 0 10px;justify-content:space-between;flex-wrap:wrap}
 input[type=range]{appearance:none;position:relative;width:100%;height:32px;background:none;cursor:ew-resize;margin:0}
 input::-webkit-slider-thumb{appearance:none;background:white;box-shadow:0 0 0 3px #0c1118ac;width:5px;height:21px;border-radius:2px}
 input::-moz-range-thumb{background:white;width:5px;height:21px;border:0;border-radius:2px}
-button,input{color:inherit;font:inherit;cursor:pointer}
-button,input[type=date]{border-radius:7px;background:#171c23;border:1px solid #303741;padding:8px 12px;min-height:36px;white-space:nowrap}
-button:disabled{opacity:.48;cursor:default}button:hover,input[type=date]:hover{background:#252d37}
-button:focus-visible,input:focus-visible{outline:2px solid #f9b57b;outline-offset:3px}
+button,input,select{color:inherit;font:inherit;cursor:pointer}
+button,select,input[type=date]{border-radius:7px;background:#171c23;border:1px solid #303741;padding:8px 12px;min-height:36px;white-space:nowrap}
+button:disabled{opacity:.48;cursor:default}button:hover,select:hover,input[type=date]:hover{background:#252d37}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f9b57b;outline-offset:3px}
 button[aria-pressed=true]{color:#ffd3a8;border-color:#745539;background:#2a211a}
 #live:before{content:'';display:inline-block;background:#8793a2;border-radius:50%;width:7px;height:7px;margin-right:7px}
 #live[aria-pressed=true]:before{background:#88d6a8}
 #live[aria-pressed=true]{color:#baedcb;background:#14221e;border-color:#365448}
 .sun{background:none;border:0;padding-inline:4px;color:#f6c698}
 .controls{gap:8px;flex-wrap:wrap}
+#weather{background-color:#16232d;border-color:#354f64;color:#c9e6fd;min-width:152px}
+#reading{margin-top:12px;color:#c9e6fd;line-height:1.45}
+#reading[hidden]{display:none}
+@media(min-width:721px) and (max-width:1100px){.controls .push{margin-left:0}}
 footer{margin-top:16px;font-size:12px;line-height:1.45;justify-content:space-between}
 a{color:inherit}
 #message:empty{display:none}
 @media(max-width:720px){
  main{width:94vw;padding:18px 0}
  h1{font-size:19px}.mark,#location{display:none}time{font-size:16px}header{gap:8px}
- nav{gap:0;margin-top:10px}button,input[type=date]{font-size:13px;min-height:40px;padding:8px}
+ nav{gap:0;margin-top:10px}button,select,input[type=date]{font-size:13px;min-height:40px;padding:8px}
  #status{order:3;width:100%;margin-bottom:6px} .meta{font-size:11px}.controls{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
  .controls>*{grid-column:span 3;margin:0;min-width:0}
  #dusk,#game,#replay{grid-column:span 2;padding-inline:1px}
@@ -80,15 +84,20 @@ a{color:inherit}
   <button id="dusk" aria-pressed="false">Watch dusk</button>
   <button id="game" aria-pressed="false" title="June 12, 2026 · 40-second preview">Game day</button>
   <button id="replay" aria-pressed="false">Roof replay</button>
-  <button id="snow" class="push" aria-pressed="false">Snow study</button>
+  <select id="weather" class="push" aria-label="Weather" title="Weather in Toronto">
+    <option value="now">Toronto now</option>
+  </select>
   <button id="motion">Pause motion</button>
 </div>
+<div id="reading" class="meta" role="status" hidden></div>
 <p id="message" role="status">Loading Toronto…</p>
-<footer><span>Toronto sun and local time · Illustrative roof, traffic and seasons</span>
+<footer><span>Illustrative roof and traffic · Weather by <a href="https://open-meteo.com/">Open-Meteo</a></span>
 <span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://open.toronto.ca/open-data-licence/">City of Toronto</a></span></footer>
 </main>
 <script>
 /*SOLAR*/
+/*FEED*/
+/*WEATHER*/
 /*RENDER*/
 /*APP*/
 </script>

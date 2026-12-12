@@ -18,7 +18,7 @@ def build(destination):
     data['roofMap'] = data.pop('dome-heights')
     data['day'] = data.pop('ambient')
     page = (ROOT/'player.html').read_text()
-    for name in ('solar','render','app'):
+    for name in ('solar','feed','weather','render','app'):
         page = page.replace('/*'+name.upper()+'*/',(ROOT/(name+'.js')).read_text())
     prelude,postlude = page.split('/*DATA*/')
     with destination.open('w',encoding='utf-8') as f:
@@ -30,7 +30,8 @@ def build(destination):
             if i:
                 f.write(',')
             f.write('"'+encode(f'part-{i:02}.gz')+'"')
-        f.write('],'+(DATA/'games.json').read_text()+postlude)
+        f.write('],'+(DATA/'games.json').read_text()+',')
+        f.write(json.dumps([(ROOT/file).read_text() for file in ('air.frag','fall.vert','fall.frag')])+postlude)
 
 
 if __name__=='__main__':

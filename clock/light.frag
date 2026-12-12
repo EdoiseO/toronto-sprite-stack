@@ -10,7 +10,7 @@ uniform vec2 origin, rotation, atlas;
 uniform float zoom, squash, pitch;
 uniform vec3 sun;              // normalized horizontal E/S, altitude in degrees
 uniform vec4 season;           // winter, autumn, spring, snow study
-uniform float occupied;
+uniform float occupied,cloudiness;
 out vec4 color;
 
 float band(float a,float b,float c,float d,float x) {
@@ -68,7 +68,8 @@ void main(){
     float facing=wall?max(0.,dot(normal,sun.xy)):1.;
     float beam=alt>-.8?sunlight(p,z,normal):0.;
     float exposure=facing*beam;
-    float key=smoothstep(-2.,6.,alt);
+    float key=smoothstep(-2.,6.,alt)*(1.-.79*cloudiness);
+    gold*=1.-.9*cloudiness;
     // Cool diffuse stone and warmer direct light, leaving the midnight
     // edition's cast shadows intact when the sun is below the horizon.
     vec3 tint=mix(vec3(.81,.87,.98),vec3(1.17,1.11,1.035),exposure);
