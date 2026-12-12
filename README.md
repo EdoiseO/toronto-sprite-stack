@@ -1,10 +1,14 @@
 # Toronto Sprite Stack
 
+[![Toronto’s Railway Lands cycle from dusk through rain and snow to sunrise. The Rogers Centre roof closes and reopens beside the CN Tower.](preview/Toronto-cycle.webp)](preview/README.md)
+
+**Railway Lands, Toronto** · 20-second loop · [Watch all 18 weather presets](preview/README.md)
+
 ## Toronto solar clock · Experimental
 
-[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [See all 18 weather presets](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
+The loop combines a game day with a few weather studies. In the player, the sun follows Toronto time and you can choose the weather independently.
 
-The weather preview ends with light snow at 0:42, steady snowfall at 0:45 and a snowstorm at 0:48. **Snow study** at 0:51 shows the city after the flakes stop falling.
+[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [Full weather video](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
 
 Build the offline player from the repository root with `python3 clock/build.py`, then open `clock/Toronto.html`. **Live** follows Toronto time. **Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
 
