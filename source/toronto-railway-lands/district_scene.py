@@ -86,7 +86,7 @@ def tag(volume, lights):
         v[...,3][(v[...,3]>0)&np.isin(packed,keys)]=254
     return v
 
-def bake(path, night=False, preview=False, reviewed=False, *, legacy_street_pools=True):
+def bake(path, night=False, preview=False, reviewed=False, *, legacy_street_pools=True, solar_ground=False):
     path=Path(path);path.mkdir(parents=True,exist_ok=True)
     wide=night or reviewed
     if wide and not preview:
@@ -153,7 +153,8 @@ def bake(path, night=False, preview=False, reviewed=False, *, legacy_street_pool
         instances.append((o.key,o.x,o.y,o.yaw,o.unit,ident,o.role,o.z,idx,radius,not wide and bool(border(o.x,o.y)<radius)))
         if reviewed:
             from dataclasses import replace
-            shadow_tile(o,base,step,shade,(.30,.24) if night else (1.02,.64))
+            if not solar_ground:
+                shadow_tile(o,base,step,shade,(.30,.24) if night else (1.02,.64))
             foot=replace(o,volume=o.volume[:max(2,round(8/o.unit))])
             shadow_tile(foot,base,step,contact,(0.,0.))
         else:shadow_tile(o,base,step,shade)
@@ -347,12 +348,15 @@ class Scene:
         for i,(key,x,y,angle,unit,z) in enumerate(street_poses(t)):
             yield key,x,y,angle,unit,self.keys[key],'road',z,26000+i
 
-    def frame(self,t,cam=None,diagnostic=False,*,fixed=False):
+    def frame(self,t,cam=None,diagnostic=False,*,fixed=False,surfaces=None):
         cam=cam or self.camera(t)
         # With a locked camera the opaque city and its depth buffer can be shared
         # across the film. Draw the tower and vehicles afresh at every clock tick.
         w,h=cam.size
-        freeze = fixed and self.source_lit and not diagnostic
+        if surfaces is not None and (surfaces.shape!=(h,w) or surfaces.dtype!=np.uint8
+                or not surfaces.flags.c_contiguous or not surfaces.flags.writeable):
+            raise ValueError("Expected a writable contiguous uint8 surface map matching the camera")
+        freeze = fixed and self.fullframe and not diagnostic and surfaces is None
         cached = getattr(self, '_frozen', None) if freeze else None
         if cached and cached[0] == cam:
             _,base_rgb,base_glow,base_depth,ground,tower = cached
@@ -387,6 +391,7 @@ class Scene:
             if item is None:
                 if cached is None:
                     self._frozen=(cam,rgb.copy(),glow.copy(),depth.copy(),ground,tower)
+                if not self.night:continue
                 floor=ground.copy()
                 draw_train_pools(self,floor,cam,dyn)
                 np.copyto(rgb,floor,where=(depth==-10000.)[:,:,None])
@@ -437,7 +442,10 @@ class Scene:
               w,h,v.ctypes.data,vw,vd,vh,ca,sa,cam.squash,scale,sx,sy,z*cam.zoom,fx,fy,bright,mist,edge,ident,
               self.cut.ctypes.data,aw,ah,west,north,step,cam.c,cam.s,cam.offx,cam.offy,cam.zoom,int(clip),
               regions.ctypes.data if regions is not None else None,
-              (2 if self.night else 1) if self.review_round>=3 and not self.source_lit else 0)
+              (2 if self.night else 1) if self.review_round>=3 and not self.source_lit else 0,
+              surfaces.ctypes.data if surfaces is not None else None)
+        if surfaces is not None:
+            self.surface_heights = np.maximum(depth,0.)/cam.zoom
         if self.night:
             night_lighting.traffic_lights(self,cam,rgb,glow,depth,dyn)
             if self.street_lamps is not None:

@@ -29,6 +29,6 @@ def library():
     obj.harbour_ripples.restype=None
     obj.street_fixtures.argtypes=[P,P,P,I,I,P,I]+[D]*6+[P]
     obj.street_fixtures.restype=None
-    obj.district_sprite.argtypes=[P,P,P,P,I,I,P,I,I,I]+[D]*11+[I,I,P,I,I]+[D]*8+[I,P,I]
+    obj.district_sprite.argtypes=[P,P,P,P,I,I,P,I,I,I]+[D]*11+[I,I,P,I,I]+[D]*8+[I,P,I,P]
     obj.district_floor.restype=obj.district_sprite.restype=None
     return obj

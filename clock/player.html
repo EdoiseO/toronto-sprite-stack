@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Railway Lands · Toronto</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:#0b0e12;color:#f2f3f6;display:grid;place-items:center;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(1160px,94vw, max(690px, (100svh - 254px)*1.763));padding:20px 0}
+header,nav,.row,.controls,footer{display:flex;align-items:center;gap:10px}
+header{margin-bottom:15px;gap:16px}
+.mark{width:27px;display:flex;gap:3px;align-items:flex-end;transform:skew(-18deg);margin-left:5px}
+.mark i{width:6px;background:#f1a565;height:16px}.mark i:nth-child(2){height:30px}.mark i:last-child{height:22px}
+h1{font-size:23px;letter-spacing:-.9px;font-weight:550;margin:0}
+.muted,footer,.meta{color:#aab3c0}
+.meta,time,.timeline{font:12px ui-monospace,Menlo,monospace;letter-spacing:.02em}
+time{font-size:19px;letter-spacing:-.6px}#zone{margin-left:6px;letter-spacing:0}
+.push{margin-left:auto}
+#art{position:relative;aspect-ratio:1160/658;overflow:hidden;isolation:isolate;background:#141b26}
+canvas,#cover{display:block;position:absolute;width:100%;height:100%;inset:0}
+#cover{pointer-events:none;opacity:0;transition:opacity 650ms linear}
+#art:fullscreen{width:100vw;height:100vh;background:black}
+#art:fullscreen canvas,#art:fullscreen #cover{object-fit:contain;width:100%;left:0}
+#expand{position:absolute;right:12px;bottom:12px;background:#0b0e12b8;padding:8px;min-height:0;opacity:0}
+#art:hover #expand,#expand:focus-visible{opacity:1}
+nav{margin:17px 0 10px;justify-content:space-between;flex-wrap:wrap}
+.row{gap:8px}
+.timeline{position:relative;height:36px;display:flex;align-items:center}
+#rail{width:100%;height:5px;border-radius:3px;position:absolute;background:#384c73}
+input[type=range]{appearance:none;position:relative;width:100%;height:32px;background:none;cursor:ew-resize;margin:0}
+input::-webkit-slider-thumb{appearance:none;background:white;box-shadow:0 0 0 3px #0c1118ac;width:5px;height:21px;border-radius:2px}
+input::-moz-range-thumb{background:white;width:5px;height:21px;border:0;border-radius:2px}
+button,input{color:inherit;font:inherit;cursor:pointer}
+button,input[type=date]{border-radius:7px;background:#171c23;border:1px solid #303741;padding:8px 12px;min-height:36px;white-space:nowrap}
+button:disabled{opacity:.48;cursor:default}button:hover,input[type=date]:hover{background:#252d37}
+button:focus-visible,input:focus-visible{outline:2px solid #f9b57b;outline-offset:3px}
+button[aria-pressed=true]{color:#ffd3a8;border-color:#745539;background:#2a211a}
+#live:before{content:'';display:inline-block;background:#8793a2;border-radius:50%;width:7px;height:7px;margin-right:7px}
+#live[aria-pressed=true]:before{background:#88d6a8}
+#live[aria-pressed=true]{color:#baedcb;background:#14221e;border-color:#365448}
+.sun{background:none;border:0;padding-inline:4px;color:#f6c698}
+.controls{gap:8px;flex-wrap:wrap}
+footer{margin-top:16px;font-size:12px;line-height:1.45;justify-content:space-between}
+a{color:inherit}
+#message:empty{display:none}
+@media(max-width:720px){
+ main{width:94vw;padding:18px 0}
+ h1{font-size:19px}.mark,#location{display:none}time{font-size:16px}header{gap:8px}
+ nav{gap:0;margin-top:10px}button,input[type=date]{font-size:13px;min-height:40px;padding:8px}
+ #status{order:3;width:100%;margin-bottom:6px} .meta{font-size:11px}.controls{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .controls>*{grid-column:span 3;margin:0;min-width:0}
+ #dusk,#game,#replay{grid-column:span 2;padding-inline:1px}
+ footer{display:block}footer span{display:block}.sun{padding-inline:2px}
+ #art{aspect-ratio:346/208}canvas,#cover{width:105.98%;left:-1.295%}
+}
+@media(prefers-reduced-motion:reduce){#cover{transition:none}}
+</style>
+<main>
+<header>
+  <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+  <h1>Railway Lands</h1><span class="meta" id="location">TORONTO, ON</span>
+  <div class="push"><time id="time"></time><span id="zone" class="meta"></span></div>
+  <button id="live" aria-pressed="true" title="Return to the current time in Toronto">Live</button>
+</header>
+<div id="art">
+  <canvas id="scene" width="2320" height="1316" aria-label="Toronto Railway Lands with the CN Tower, Rogers Centre, traffic and trains"></canvas>
+  <canvas id="cover" width="2320" height="1316" aria-hidden="true"></canvas>
+  <button id="expand" title="Full screen" aria-label="Toggle full screen"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M1 6V1H6M10 1H15V6M15 10V15H10M6 15H1V10"/></svg></button>
+</div>
+<nav aria-label="Toronto sunlight">
+  <div class="row"><strong id="phase"></strong><span id="degrees" class="meta"></span></div>
+  <div class="meta" id="status"></div>
+  <div class="row"><button class="sun" id="rise">Sunrise</button><button class="sun" id="set">Sunset</button></div>
+</nav>
+<div class="timeline"><div id="rail"></div><input id="minute" type="range" min="0" max="1439" aria-label="Toronto time"></div>
+<div class="controls">
+  <input id="date" aria-label="Toronto date" type="date" min="2007-01-01" max="2099-12-31">
+  <button id="cycle" aria-pressed="false">Play 24 hours</button>
+  <button id="dusk" aria-pressed="false">Watch dusk</button>
+  <button id="game" aria-pressed="false" title="June 12, 2026 · 40-second preview">Game day</button>
+  <button id="replay" aria-pressed="false">Roof replay</button>
+  <button id="snow" class="push" aria-pressed="false">Snow study</button>
+  <button id="motion">Pause motion</button>
+</div>
+<p id="message" role="status">Loading Toronto…</p>
+<footer><span>Toronto sun and local time · Illustrative roof, traffic and seasons</span>
+<span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://open.toronto.ca/open-data-licence/">City of Toronto</a></span></footer>
+</main>
+<script>
+/*SOLAR*/
+/*RENDER*/
+/*APP*/
+</script>
+</html>

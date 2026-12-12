@@ -1,6 +1,15 @@
 # Toronto Sprite Stack
 
-**Student Market · v1.0.0**  
+## Toronto solar clock
+
+[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [Player and renderer notes](clock/README.md)
+
+Build the offline player from the repository root with `python3 clock/build.py`, then open `clock/Toronto.html`. **Live** follows Toronto time. **Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
+
+The solar clock uses the original camera, building survey and moving sprites. The portfolio window stays separate. The files below remain available for the approved Figma prototype.
+
+## Student Market · v1.0.0
+
 This scene uses stacked sprites to show Toronto’s Railway Lands from above in Phillip Onofua’s portfolio. The fixed camera keeps the CN Tower and Rogers Centre in frame as the tower changes colour, trains pass and traffic moves through the city.
 
 ![Toronto at midnight with the CN Tower, Rogers Centre and the financial district](assets/Toronto-midnight.png)

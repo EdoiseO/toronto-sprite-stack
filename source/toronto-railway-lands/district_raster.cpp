@@ -56,7 +56,7 @@ extern "C" void district_sprite(uint8_t* canvas, uint8_t* glow, float* depth, ui
         double ca,double sa,double squash,double scale,double cx,double by,double baseZ,
         double faceX,double faceY,double brightness,double mist,int outline,int ident,
         const uint8_t* cut,int aw,int ah,double west,double north,double mpp,
-        double camc,double cams,double offx,double offy,double zoom,int clip,const uint32_t* regionPlan,int lightPass){
+        double camc,double cams,double offx,double offy,double zoom,int clip,const uint32_t* regionPlan,int lightPass,uint8_t* surfaces){
     const double dx=.5*scale*(std::abs(ca)*w+std::abs(sa)*d);
     const double dy=.5*scale*squash*(std::abs(sa)*w+std::abs(ca)*d);
     const int x0=std::max(0,int(std::floor(cx-dx))-2);
@@ -149,6 +149,8 @@ extern "C" void district_sprite(uint8_t* canvas, uint8_t* glow, float* depth, ui
         }
         depth[ix]=z;
         if(owners)owners[ix]=ident;
+        // The clock needs the visible face, never hidden snow or lights.
+        if(surfaces)surfaces[ix]=edge?0:(src[3]==254?4:faces[i]+1);
     }
 }
 

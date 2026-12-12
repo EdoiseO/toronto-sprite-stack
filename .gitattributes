@@ -6,3 +6,4 @@
 *.cpp -text
 *.md -text
 SHA256SUMS -text
+*.gz binary

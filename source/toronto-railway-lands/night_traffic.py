@@ -190,7 +190,7 @@ def _eastbound(age, speed, lane):
     return station, stop
 
 
-def night_motorway(seconds, *, brakes=False):
+def night_motorway(seconds, *, brakes=False, slots=False):
     """Three lanes in each direction. Westbound traffic remains free-flowing."""
     for side,(path,chain) in enumerate(_expressway()):
         lanes=((1160,16),(1190,15),(1280,14)) if side==0 else ((1160,26),(1190,21),(1280,17))
@@ -223,4 +223,8 @@ def night_motorway(seconds, *, brakes=False):
             for i,(x,y),angle,light in zip(slot,pos,yaw,stop):
                 key=fleet[(i*3+lane*7+side*4)%len(fleet)]
                 car=(key,x,y,angle,.128,9.15)
-                yield car+(light,) if brakes else car
+                if slots:
+                    # Stable identity even as vehicles enter / leave the camera.
+                    yield car+(light,side,lane,int(i),stride)
+                else:
+                    yield car+(light,) if brakes else car
