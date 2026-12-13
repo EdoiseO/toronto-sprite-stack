@@ -8,7 +8,13 @@ function harbourState(model,water,time,meta){
   return [meta.marineFirst??meta.actors,(time%period)/period*(meta.samples-1),
     inactive,water.roughness];
 }
-if(typeof module!=='undefined')module.exports.harbourState=harbourState;
+// Old City Hall's four dials use the same Toronto hour as the readout.
+// Face textures have their origin at top left, with positive v down.
+function clockHands(hour){
+  const h=hour*Math.PI/6,m=hour*Math.PI*2;
+  return [Math.sin(h),-Math.cos(h),Math.sin(m),-Math.cos(m)];
+}
+if(typeof module!=='undefined')module.exports={harbourState,clockHands};
 
 // Shared by the offline document and the on-demand web build.
 async function orbitRenderer(canvas,spec){
@@ -181,10 +187,11 @@ async function orbitRenderer(canvas,spec){
         waterState.direction[1]*waterState.roughness,p.ice,p.hail);
       gl.uniform4f(u.activity,m.traffic,m.crowd,m.event,waterState.ice);
       gl.uniform1f(u.occupied,m.occupied);
+      if(u.dialHands)gl.uniform4fv(u.dialHands,clockHands(m.hour));
       gl.uniform1i(u.arenaProgram,m.arena||0);
       gl.uniform1f(u.seconds,time);gl.uniform1f(u.waterLevel,waterState.level);
       gl.uniformMatrix3fv(u.solarBasis,false,solar);
-      gl.uniform4fv(u.pose,roof);gl.uniform1f(u.sampleTime,(time%60)*meta.hz);
+      gl.uniform4fv(u.pose,roof);gl.uniform1f(u.sampleTime,((m.roadTime??time)%60)*meta.hz);
       gl.uniform4fv(u.navigation,navigation);
       gl.uniform4iv(u.firstCar,firstCar);
       gl.uniform1i(u.cutaway,m.cutaway?1:0);

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from district_streets import _leg
-from night_traffic import _road_sample
+from night_traffic import _road_sample, _travel_cost
 
 UNIV = 'University Ave'
 BEV = 'Beverley St'
@@ -30,10 +30,13 @@ LIGHTS = (
     ('Chestnut St', DUNDAS, 7.),
 )
 ROUTES = (
-    ((UNIV, QUEEN, BEV, COLLEGE), 3.0, 5),
+    ((UNIV, QUEEN, BEV, COLLEGE), 3.0, 4),
     (('Spadina Ave', DUNDAS, 'Bay St', COLLEGE), 5.45, 4),
     ((ARMOURY, 'Chestnut St', DUNDAS, UNIV), 2.05, 2),
 )
+# Stagger the shared approaches on College, Dundas and University.
+# Each pair is the lead driver's delay after green in the two directions.
+RELEASE = ((0., .5), (0., 4.75), (4.75, 4.25))
 FLEET = ('ivory', 'taxi', 'teal', 'coupe', 'wagon', 'ivory', 'delivery')
 
 
@@ -78,9 +81,11 @@ def _streets():
             path, holds = [], []
             for i, name in enumerate(names):
                 part = _leg(graph[name],corners[i],corners[(i+1)%len(names)])
-                for p in part[1:]:
-                    offset = 4.85 if index == 0 and name == UNIV else spacing
-                    path.append((*p,offset,0))
+                offset = 5.15 if index == 0 and name == UNIV else spacing
+                # The lane offset belongs to the outgoing segment. Signals
+                # belong to the approach at the other end of that segment.
+                for origin,p in zip(part,part[1:]):
+                    path.append((*origin,offset,0))
                     if (name,p) in stops:
                         holds.append((p,stops[name,p]))
             centre,_ = _road_sample(np.asarray(path,float))
@@ -107,16 +112,23 @@ def _streets():
             waves = np.arange(0,elapsed,30)
             slots = np.arange(count)
             phase = signals[0][1]
-            schedule = (waves[:,None]-phase-.58*slots-.5*reverse).ravel()
+            schedule = (waves[:,None]-phase-.58*slots-RELEASE[index][reverse]).ravel()
             follow = np.tile(7.8*slots,len(waves))
             cars = [FLEET[(j*3+index+int(reverse)*2)%len(FLEET)] for j in slots]*len(waves)
-            routes.append((points,chain,np.array(legs).T,elapsed,schedule,follow,cars))
+            cost=np.r_[0.,np.cumsum(_travel_cost(centre,13.,7.8*slots))]
+            # Convert leg ends to a clock that accounts for bends. Include
+            # a full lap at the wrap, then return to physical metres for gaps.
+            for i,(start,base,dist,duration) in enumerate(legs):
+                at=np.interp(base,chain,cost)
+                end=np.interp((base+dist)%length,chain,cost)
+                legs[i]=(start,at,(end-at)%cost[-1],duration)
+            routes.append((points,chain,cost,np.array(legs).T,elapsed,schedule,follow,cars))
     return routes,np.array(lamps)
 
 
 def _moving(scene,t):
     ident = 31000
-    for pts,chain,legs,period,offset,gap,cars in _streets()[0]:
+    for pts,chain,cost,legs,period,offset,gap,cars in _streets()[0]:
         time = (t%60+offset)%period
         ii = np.searchsorted(legs[0],time,side='right')-1
         start,base,length,moving = legs[:,ii]
@@ -124,7 +136,8 @@ def _moving(scene,t):
         ramp = 3.
         travel = np.where(u<ramp,.5*u*u/ramp,
                           np.where(u>moving-ramp,moving-ramp-.5*(moving-u)**2/ramp,u-ramp/2))
-        station = base+travel*length/(moving-ramp)-gap
+        distance = (base+travel*length/(moving-ramp))%cost[-1]
+        station = np.interp(distance,cost,chain)-gap
         def at(s):
             return np.column_stack([np.interp(s%chain[-1],chain,axis) for axis in pts.T])
         tangent = at(station+1.5)-at(station-1.5)

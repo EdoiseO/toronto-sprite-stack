@@ -10,13 +10,13 @@ Each venue gets one board. When two would overlap, the selected fixture takes pr
 
 **Projected** describes a scheduled game or concert during its estimated time window. Green **Live** and score digits require a recent, explicit MLB status check. The schedule and all artwork work offline. The confetti effect illustrates baseball activity when the roof is open.
 
-## Private artwork and portfolio exports
+## Team artwork and portfolio exports
 
-The private preview uses team marks belonging to their respective clubs and leagues. No endorsement or redistribution licence is implied. For a portfolio export without the league artwork, run `python3 clock/build.py --no-crests` or `python3 clock/build.py --web --no-crests PATH`. These builds omit both logo sheets. Pixel bubble uses original jersey sprites above the team abbreviations. Compact uses abbreviations. Team names and fixture links remain available.
+The [public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) uses team marks belonging to their respective clubs and leagues. No endorsement or redistribution licence is implied. For a portfolio export without the league artwork, run `python3 clock/build.py --no-crests` or `python3 clock/build.py --web --no-crests PATH`. These builds omit both logo sheets. Pixel bubble uses original jersey sprites above the team abbreviations. Compact uses abbreviations. Team names and fixture links remain available.
 
 The Marlies and Belleville Senators use original hockey jerseys in the AHL preview. The [offline artwork](crests.js) includes all 92 MLB, NBA and NHL team marks at both 22 × 22 and 54 × 54 pixels. Both sheets are rendered directly from league artwork. Choose a game and reopen **Events** to inspect the two featured team marks at 54 pixels.
 
-Game boards sample the detailed sheet at 44 or 33 pixels in Pixel bubble and 24 or 18 pixels in Compact. Tiny Classic badges use the smaller sheet. Each larger sprite averages 100 samples per pixel. Selective edge lighting keeps dark marks distinct from navy and leaves the Raptors’ three claw cuts transparent. These illustrations are for the private preview and are unsuitable as production brand artwork.
+Game boards sample the detailed sheet at 44 or 33 pixels in Pixel bubble and 24 or 18 pixels in Compact. Tiny Classic badges use the smaller sheet. Each larger sprite averages 100 samples per pixel. Selective edge lighting keeps dark marks distinct from navy and leaves the Raptors’ three claw cuts transparent. Use these as small score graphics. They are not production brand artwork.
 
 | League | Club schedule | Example source artwork | Usage terms |
 | --- | --- | --- | --- |

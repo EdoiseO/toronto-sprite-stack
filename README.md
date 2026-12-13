@@ -2,7 +2,9 @@
 
 [![A complete turn around the CN Tower, Rogers Centre and the Toronto waterfront at golden hour](preview/Toronto-orbit.webp)](clock/README.md)
 
-The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The untouched portfolio version is on [feature/portfolio-tower-left](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left).
+[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+
+The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) opens the same 3D model with the tower on the left.
 
 ## Run this branch
 
@@ -10,27 +12,27 @@ The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a 
 python3 clock/build.py
 ```
 
-Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the private team artwork.
+Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the club marks.
 
 ## Try a scene
 
 | Select | What to watch |
 | --- | --- |
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
-| **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
+| **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
 | **Trains → Union Station → Sample day** | Choose the 11:15 arrival from Aldershot to ride along the rail corridor. |
-| **Places** | Find 39 landmarks and 123 named streets and drives. Compare a pin with Google Maps or rotate to inspect the rooftops. |
+| **Places** | Find 48 landmarks, artworks and viewpoints and 123 named streets and drives. Compare a pin with Google Maps or rotate to inspect the rooftops. |
 | **Lights → Observation deck** | Switch between dated CN Tower colours. **Fireworks** takes you to midnight on New Year's Day 2027. |
 | **Bookmarks → Scene link** | Reopen a camera, Toronto minute and weather combination in another tab. |
 
 **Live** follows Toronto's clock. Choose **Toronto now** under weather for a current Open-Meteo estimate. Game windows and train schedules run from snapshots. Current MLB status and operator delay estimates require explicit checks. Train positions, roof decisions, lake levels and vessel movements are illustrated.
 
-[Player guide](clock/README.md) · [Map audit](source/toronto-railway-lands/ORBIT-MAP.md) · [Water](clock/lake.md) · [Night lights](clock/lights.md) · [Events](clock/board.md) · [Trains](clock/rail.md) · [Previews](preview/README.md)
+[Player guide](clock/README.md) · [Map audit](source/toronto-railway-lands/ORBIT-MAP.md) · [Landmarks](source/toronto-railway-lands/LANDMARKS.md) · [Union Station and public art](source/toronto-railway-lands/UNION.md) · [Water](clock/lake.md) · [Night lights](clock/lights.md) · [Events](clock/board.md) · [Trains](clock/rail.md) · [Previews](preview/README.md)
 
-## Earlier portfolio previews
+## Portfolio framing
 
-The [owner-only browser preview](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) contains the earlier fixed-camera clock. Use the local build above for the new 3D scene. The approved Student Market artwork and Figma positioning below are unchanged.
+For a fixed composition within the clock, select **Classic**. For a freely rotating model and desktop and mobile artwork with the CN Tower on the left, use the [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left). The original Student Market exports and placement guides follow.
 
 ## Explore the skyline · Desktop and mobile
 

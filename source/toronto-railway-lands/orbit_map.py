@@ -172,11 +172,12 @@ RESTORED_STREETS = {
     'Orillia Street', 'Scotiabank Arena Loading Dock Entrance', 'Scotiabank Arena Loading Dock Exit',
     'Convention centre loading dock', 'Spadina Avenue', 'Lower Spadina Avenue',
     'Lower Simcoe Street', 'Fort York Boulevard', 'Queens Quay West', 'Blue Jays Way',
+    'Bremner Boulevard',
 }
 
 
 def street_segments():
-    for typ, name, width, _, path in read('ground_detail')['streets']:
+    for typ, name, width, one_way, path in read('ground_detail')['streets']:
         if name not in RESTORED_STREETS:
             continue
         x, y = path[0]
@@ -184,7 +185,16 @@ def street_segments():
             continue
         if name == 'Lower Simcoe Street' and y < 325:
             continue
-        if name == 'Queens Quay West' and typ != 'residential':
+        # Keep the westbound lane on the road north of the tram tracks.
+        # Round the narrow two-way section up to include both kerb lanes.
+        if name == 'Queens Quay West':
+            if typ not in ('residential', 'secondary'):
+                continue
+            if typ == 'secondary' and not one_way:
+                width = max(10, width)
+        # The City line collapses the island at Navy Wharf. Restore the
+        # two OSM carriageways without repaving the arena's turning circle.
+        if name == 'Bremner Boulevard' and not (typ == 'tertiary' and one_way and x <= -297):
             continue
         if name == 'Fort York Boulevard' and x < -700:
             continue
@@ -256,6 +266,7 @@ def _reserve(bounds):
 
 
 def _infill(mesh, placement, bounds):
+    from orbit_landmarks import reserve
     from district_blocks import LEFT, TOP, LIT, _render
     from district_scene import tag
     from daylight_materials import day_block
@@ -281,6 +292,7 @@ def _infill(mesh, placement, bounds):
         if not h.any():
             continue
         mesh.roof_grid[gy, gx] = np.maximum(mesh.roof_grid[gy, gx], h)
+        h = reserve(mesh, name, h, x, y)
         east, south = float(x.mean()), float(y.mean())
         col, row = (x[0, 0]-1-LEFT)//2, (y[0, 0]-1-TOP)//2
         raw = _render(crc32(name.encode()) % 100000, h//2, col, row, [(name, east, south, style)])
@@ -289,11 +301,6 @@ def _infill(mesh, placement, bounds):
         grade_volume(n, name, 'block', 2, east, south)
         n = grade_model(n, name, 'block', 2, east, south)
         day_block(d, name, east, south, 2)
-        if name.startswith('SkyTower'):
-            # A silvery screen surrounds the mechanical crown.
-            for v, tint in ((d, [180, 195, 206]), (n, [63, 81, 107])):
-                crown = v[-6:]
-                crown[crown[..., 3] != 0, :3] = tint
         mesh.voxel(d, n, placement(east, south, 0, 0, 2), 1)
 
 
@@ -503,7 +510,9 @@ def _union(mesh, placement):
 
 def repair_map(mesh, day, night, placement, bounds):
     before = mesh.offset
+    from orbit_landmarks import build_landmarks
     _infill(mesh, placement, bounds)
+    build_landmarks(mesh, placement)
     bridges(mesh, placement)
     _railhead(mesh)
     _platforms(mesh, placement)

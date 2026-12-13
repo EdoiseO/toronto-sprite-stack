@@ -2,6 +2,8 @@
 // The saved 47 s portfolio camera remains a separate fixed view.
 const Camera=(()=>{
   const rad=Math.PI/180;
+  // A tight view lets the public art on Front Street fill a phone screen.
+  const minWidth=36;
   const presets={
     harbour:[175,365,213,6,31,2110],
     tower:[0,0,270,10,28,1100],
@@ -36,13 +38,13 @@ const Camera=(()=>{
   }
   function valid(p){
     return Array.isArray(p)&&p.length===6&&p.every(Number.isFinite)&&Math.abs(p[0])<=1750&&
-      Math.abs(p[1])<=1750&&p[2]>=0&&p[2]<=350&&p[4]>=24&&p[4]<=78&&p[5]>=92&&p[5]<=2420;
+      Math.abs(p[1])<=1750&&p[2]>=0&&p[2]<=350&&p[4]>=24&&p[4]<=78&&p[5]>=minWidth&&p[5]<=2420;
   }
   function fly(a,b,t){
     const k=t*t*(3-2*t);
     return a.map((v,i)=>v+(i===3?offset(v,b[i]):b[i]-v)*k);
   }
-  return {presets,basis,project,fly,valid,clamp};
+  return {presets,basis,project,fly,valid,clamp,minWidth};
 })();
 if(typeof module!=='undefined')module.exports=Camera;
 
@@ -52,7 +54,10 @@ function navigator3D(canvas,wake,reduced){
   function moving(v){
     spin=v;
     document.getElementById('spin').setAttribute('aria-pressed',String(v));
-    document.getElementById('spinLabel').textContent=v?'Stop orbit':'Orbit';
+    const spinButton=document.getElementById('spin');
+    spinButton.title=v?'Stop orbit':'Orbit';
+    spinButton.setAttribute('aria-label',spinButton.title);
+    document.getElementById('spinLabel').textContent=spinButton.title;
     wake();
   }
   function go(name,target,flyTo=false){
@@ -81,7 +86,7 @@ function navigator3D(canvas,wake,reduced){
   }
   function zoom(scale){
     trip=null;
-    pose[5]=pin(pose[5]*scale,92,2420);
+    pose[5]=pin(pose[5]*scale,Camera.minWidth,2420);
     wake();
   }
   function pan(dx,dy){

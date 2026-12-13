@@ -4,6 +4,12 @@ The rotating view and the original portfolio camera share the Toronto Railway La
 
 Survey coordinates are metres east, south and up from the CN Tower. The player uses a 4,096 m square crop of the ground survey. Its one-metre textures contain the surveyed roads, parks, shoreline and static illumination. The water map stores land (0), piers (64) and water (255) in red, distance from the shore in green and planting in blue. Subtracting 127.5 from the green byte gives metres, positive on the water side. Pier pixels stay dry across the full illustrated lake-level range. See [water and weather](lake.md).
 
+## Streets and architecture
+
+The [landmark models](../source/toronto-railway-lands/LANDMARKS.md) add a working four-sided clock, the City Hall crescents, the Gooderham building and glass buildings on both sides of the railway. The [station and artwork guide](../source/toronto-railway-lands/UNION.md) includes source photographs and coordinates. The train view can hide the shed to expose the platforms.
+
+Curve length, corner speed and release timing at signals control gaps between cars. Event traffic gets a fixed weight for each trip. A car approaching the ballpark stays visible when it crosses a city block. Through traffic on the Gardiner gets 42% of the local boost. In 3D, the road timer integrates a weather multiplier, while trains, boats and the tower use separate clocks. This is a visual model of traffic. There is no live road feed.
+
 ## Night landmarks
 
 In **Places**, search for **TD**, **BMO**, **Gardiner**, **Toronto sign** or **Canada Life**. Each result has its own close view. Turn the camera to see the sign from the street or above the roof. To keep the camera while changing the illumination, choose **Current view** in **Lights**.
@@ -64,3 +70,5 @@ The two face atlases are 4,096 texels wide. A patch may cross a row boundary. St
 Role 8 separates Union Station's train shed from the main building so the train view can reveal the platforms. Role 9 selects the [arena LED signs](lights.md). Starting at `railLightStart`, one light patch per carriage shares the same pose as the train. The red channel encodes the pattern of carriage windows, green the cab beam and blue the reverse beam. After sunset the renderer adds these patches over the ballast. Bridges, structures and vehicles in front of the tracks occlude their light.
 
 The remaining bytes hold `samples × actors` poses in row-major order. Each pose has four signed 16-bit integers covering east, south, heading and flags. Position is in eighths of a metre. Heading maps ±32767 to ±π radians. Roads use a one-minute motion loop, [trains](rail.md) follow distance along the track, and boats use `marinePeriod` seconds beginning at column `marineFirst`. For boats the low eight flag bits control wake length. Bits 8, 10 and 11 indicate reverse, seasonal service and sailboat. Each wake shares its hull's column with the high bit of the quad role set.
+
+For roads, the low eight bits of a pose's flags hold its traffic threshold. Bit 8 lights the brakes, bit 9 hides a track between trips, bit 10 identifies local game routes and bit 11 identifies Gardiner through traffic. [Traffic tests](../source/toronto-railway-lands/test_orbit_traffic.py) compare the first and last poses and interpolate the same heading vectors as the vertex shader. They check all route grades, even those hidden by the usual time-of-day settings.

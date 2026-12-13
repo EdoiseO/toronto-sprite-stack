@@ -74,9 +74,14 @@ def prepare_block(mesh,name,day,night,x,y,unit):
     west,north=x-h.shape[1],y-h.shape[0]
     xx,yy=ix*2+west+1,iy*2+north+1
     from orbit_map import survey_heights
+    from orbit_landmarks import reserve
     new=resolve_heights(name,h,xx,yy)
-    new=survey_heights(name,new,xx,yy)
-    if not np.array_equal(new,h):
+    surveyed=survey_heights(name,new,xx,yy)
+    new=reserve(mesh,name,surveyed,xx,yy)
+    if not new.any():
+        # A replacement hall owns the entire original volume.
+        day,night=np.zeros_like(day[:1]),np.zeros_like(night[:1])
+    elif not np.array_equal(new,h):
         props=[p for p in SITES if p[0] in name]
         if '953183' in name or '461031' in name:
             props=[('First Canadian Place',438,-689,'porcelain')]
@@ -95,7 +100,7 @@ def prepare_block(mesh,name,day,night,x,y,unit):
     # 2 m global cells eliminate false edges where two owners share a roof.
     i,j=((yy+2000)//2).astype(int),((xx+2000)//2).astype(int)
     valid=(i>=0)&(j>=0)&(i<2000)&(j<2000)
-    np.maximum.at(mesh.roof_grid,(i[valid],j[valid]),new[valid])
+    np.maximum.at(mesh.roof_grid,(i[valid],j[valid]),surveyed[valid])
     return day,night
 
 
@@ -146,6 +151,7 @@ def add_roofs(mesh,day,night,anchors):
     j,i=np.nonzero((g>=28)&(g<300))
     rng=np.random.default_rng(11440)
     free=np.ones_like(g,dtype=bool)
+    signature=getattr(mesh,'signature_roofs',None)
     count=0
     for p in rng.permutation(len(i)):
         row,col=j[p],i[p]
@@ -157,6 +163,8 @@ def add_roofs(mesh,day,night,anchors):
         family=int(rng.integers(0,5))
         if family==0 and z<66:family=2
         free[row-11:row+12,col-11:col+12]=False
+        # Consume the random choice first so other rooftops stay put.
+        if signature is not None and signature[row-3:row+4,col-3:col+4].any():continue
         count+=1
         h=[6,3,2,2,4][family]
         v=np.zeros((h,7,10,4),np.uint8)

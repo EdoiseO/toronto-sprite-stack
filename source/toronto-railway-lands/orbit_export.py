@@ -147,7 +147,7 @@ class Mesh:
         # Prefixes let a reflection omit the very small scenery, and a
         # rotating camera omit the distant trees on slower devices.
         role = geometry['role']
-        city = np.isin(role, [1, 3, 4, 8, 9, 10, 11, 12, 13, 14])
+        city = np.isin(role, [1, 3, 4, 8, 9, 10, 11, 12, 13, 14, 16])
         afloat = (role == 5) | ((role >= ACTOR+metadata['marineFirst']) & (role < RAIL_LIGHT))
         lamps = (role & RAIL_LIGHT) != 0
         layer = np.select([city, afloat, role == 2, lamps], [0, 1, 3, 4], 2)
@@ -246,10 +246,14 @@ def concourse_lights(day, night):
 
 def buildings(mesh, day, night):
     from orbit_map import PARK, clear_tracks
+    from orbit_landmarks import on_podium
     refs = {o[8]:o for o in day.objects}
     anchors = {}
     for name, x, y, yaw, unit, key, kind, z, ident, radius, _ in night.objects:
-        if not (BOUNDS[0] <= x < BOUNDS[2] and BOUNDS[1] <= y < BOUNDS[3]):
+        # A Gardiner section can straddle the map border. Retain its deck
+        # under vehicles entering the frame even when its centre is outside.
+        margin = radius if name.startswith('Gardiner deck ') else 0
+        if not (BOUNDS[0]-margin <= x < BOUNDS[2]+margin and BOUNDS[1]-margin <= y < BOUNDS[3]+margin):
             continue
         other = refs[ident]
         assert other[0] == name and other[1:5] == [x, y, yaw, unit]
@@ -280,6 +284,8 @@ def buildings(mesh, day, night):
             concourse_lights(d, n)
             role = 4
         elif 'canopy' in name or 'tree' in name:
+            if on_podium(x, y):
+                continue
             role = 2
             # A canopy occupies just a few pixels at the district scale.
             d, n = d[1::2, 1::2, 1::2], n[1::2, 1::2, 1::2]
@@ -289,6 +295,8 @@ def buildings(mesh, day, night):
             d, n = clear_tracks(name, d, n, x, y, yaw, unit)
         transform = placement(x, y, z, yaw, unit)
         if name == 'station':
+            from orbit_union import prepare_station
+            d, n = prepare_station(d, n)
             # registered_station reserves rows 46 onward for the train shed.
             # Keep the full grid for both halves so their origins coincide.
             shed_day, shed_night = d.copy(), n.copy()
@@ -418,7 +426,20 @@ def road_model(day, night):
     return d, n
 
 
-def actor_poses(scene, t, slots):
+def game_approaches():
+    """Grade the whole route rather than switching cars on at a radius."""
+    from night_traffic import _circuits
+    from orbit_map import PARK
+    approaches=set()
+    start=28000
+    for _,points,_,_,_,fleet,*_ in _circuits():
+        if np.min(np.linalg.norm(points-PARK,axis=1))<400:
+            approaches.update(range(start,start+len(fleet)))
+        start+=len(fleet)
+    return approaches
+
+
+def actor_poses(scene, t, slots, approaches):
     """Stable groups for matching cars at a signal or entering the survey."""
     from night_traffic import night_motorway
     express = list(night_motorway(t, slots=True))
@@ -436,8 +457,11 @@ def actor_poses(scene, t, slots):
             density = slots[ident]
         else:
             density = 0
-        flags = density | (256 if ident in scene.braking else 0)
-        yield (name, density, z, lane_key), (name, unit, z), x, y, yaw, flags
+        # Local approaches get the full crowd wave. Only a fraction of
+        # through traffic on the Gardiner is heading to or from the park.
+        game = 2048 if 24000 <= ident < 26000 else 1024 if ident in approaches else 0
+        flags = density | (256 if ident in scene.braking else 0) | game
+        yield (name, density, z, lane_key, game), (name, unit, z), x, y, yaw, flags
 
 
 def motion(mesh, day, night):
@@ -449,11 +473,12 @@ def motion(mesh, day, night):
     from solar_bake import density_slots
     city_signals.install(night)
     slots = density_slots()
+    approaches = game_approaches()
     history = defaultdict(list)
     tracks, models = [], []
     for index in range(FRAMES):
         active = defaultdict(list)
-        for group, model, x, y, yaw, flags in actor_poses(night, index/HZ, slots):
+        for group, model, x, y, yaw, flags in actor_poses(night, index/HZ, slots, approaches):
             row = history[group]
             match = min(range(len(row)), default=None,
                         key=lambda i:(x-row[i][0])**2+(y-row[i][1])**2)
@@ -642,6 +667,7 @@ def prepare(root):
 
 def build(root, output):
     from orbit_map import repair_map
+    from orbit_union import add_union
     from orbit_rail import rail_motion
     from orbit_roofs import add_roofs
     from orbit_streets import save_streets
@@ -652,6 +678,7 @@ def build(root, output):
     mesh = Mesh()
     anchors = buildings(mesh, day, night)
     repair_map(mesh, day, night, placement, BOUNDS)
+    add_union(mesh, placement)
     roof(mesh, anchors['stadium'])
     add_roofs(mesh, day, night, anchors)
     streetlights(mesh, night.street_lamps)

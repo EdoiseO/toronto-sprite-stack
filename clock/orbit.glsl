@@ -79,7 +79,10 @@ void main(){
         ivec4 b=texelFetch(actors,ivec2(col,row+1),0);
         float f=fract(frame);
         vec2 at=mix(vec2(a.xy),vec2(b.xy),f)*.125;
-        float traffic=mix(activity.x,1.,activity.y*(1.-smoothstep(200.,560.,length(at-park))));
+        // Keep each driver's game-day grade constant around the whole
+        // approach. A distance threshold here made cars pop in mid-block.
+        float boost=(a.w&1024)!=0?1.:(a.w&2048)!=0?.42:0.;
+        float traffic=mix(activity.x,1.,activity.y*boost);
         bool hide=boat?activity.w>=.5 || (a.w&int(navigation.z))!=0:
             (a.w&512)!=0 || float(a.w&255)>traffic*255.;
         if(hide){
@@ -365,6 +368,11 @@ flat in vec3 normal;
 flat in uvec4 tile;
 in vec2 address;
 uniform sampler2D material,glow,shoreMap;
+uniform vec4 dialHands;
+float clockHand(vec2 p,vec2 dir,float reach,float width){
+    float dist=length(p-dir*clamp(dot(p,dir),-.09,reach));
+    return 1.-smoothstep(width*.68,width*1.24,dist);
+}
 void main(){
     if(tile.z==15u){
         // A pair of diverging crests and a centre strip of prop wash.
@@ -388,6 +396,12 @@ void main(){
     ivec2 at=ivec2(i%4096,i/4096);
     vec3 d=texelFetch(material,at,0).rgb;
     vec3 n=colour(texelFetch(glow,at,0),2);
+    if(tile.z==16u){
+        vec2 q=2.*address/vec2(tile.xy)-1.;
+        float ink=max(clockHand(q,dialHands.xy,.415,.047),clockHand(q,dialHands.zw,.605,.032));
+        d=mix(d,vec3(.10,.10,.13),ink);
+        n=mix(n,vec3(.10,.06,.04),ink);
+    }
     color=vec4(atmosphere(grade(d,n,world,normal,tile.z),world),1.);
 }
 // @pools

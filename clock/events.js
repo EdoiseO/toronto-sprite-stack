@@ -415,11 +415,21 @@ function eventControls(data,select,refresh,anchors){
     const enabled=$('showBoard').checked&&view!=='rail'&&choices.length;
     const host=$('art'),width=host.clientWidth,height=host.clientHeight;
     const blocked=enabled&&b?[towerBounds(b,width,height)]:[];
-    if(enabled)for(const id of ['sceneTools','placeLabel','cameraBar','expand']){
-      const el=$(id);
-      if(!el||el.hidden)continue;
-      const left=el.offsetLeft,top=el.offsetTop;
-      blocked.push({left,top,right:left+el.offsetWidth,bottom:top+el.offsetHeight});
+    if(enabled){
+      // Controls float above the canvas. Use their rendered coordinates,
+      // including transforms and the offset of a phone's landscape panel.
+      const rect=host.getBoundingClientRect();
+      const ids=['sceneTools','placeLabel','cameraBar','expand'];
+      if(!host.matches('.fill,:fullscreen'))ids.push('brand','views','utilities','dock');
+      for(const id of ids){
+        const el=$(id);
+        if(!el||el.hidden)continue;
+        const r=el.getBoundingClientRect();
+        if(!r.width||!r.height||r.top>=rect.bottom||r.bottom<=rect.top||
+           r.left>=rect.right||r.right<=rect.left)continue;
+        blocked.push({left:r.left-rect.left,top:r.top-rect.top,
+                      right:r.right-rect.left,bottom:r.bottom-rect.top});
+      }
     }
     for(const [i,board] of boards.entries()){
       const {row,state}=choices[i]||{};

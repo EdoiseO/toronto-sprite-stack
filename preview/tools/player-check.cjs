@@ -53,7 +53,10 @@ async function check(input,proof){
     const el=id=>page.locator('#'+id);
     const view=v=>page.locator('[data-view="'+v+'"]').click();
     const text=id=>el(id).textContent();
-    const click=id=>el(id).click();
+    const click=async id=>{
+      if(['dusk','cycle','replay','game'].includes(id))await el('tourButton').click();
+      await el(id).click();
+    };
     const choose=(id,v)=>el(id).selectOption(v);
     const wait=async id=>el(id).waitFor({state:'visible'});
     const minute=n=>el('minute').evaluate((slider,n)=>{
@@ -149,6 +152,7 @@ async function check(input,proof){
     await page.waitForFunction(d=>document.getElementById('date').value===d,rememberedDate);
     await click('lights');await page.locator('#lightGrid button').last().click();await scene('fireworks');
     assert.equal(await text('time'),'00:01');
+    assert.equal(await el('weatherIcon').getAttribute('href'),'#i-light');
     assert.equal(await el('board').isVisible(),false);
     await minute(10);await scene('after-midnight');await wait('board');
     await click('water');
@@ -167,6 +171,7 @@ async function check(input,proof){
     assert.equal(await el('level').inputValue(),'auto');assert.equal(await el('ice').inputValue(),'drift');
     await click('water');await choose('ice','frozen');await click('waterView');
     await choose('weather','snow');await scene('frozen');
+    assert.equal(await el('weatherIcon').getAttribute('href'),'#i-snow');
     assert.equal(await el('replay').isDisabled(),true);
     await click('water');await click('waterReset');await click('waterView');
     await click('events');await click('sample');await wait('board');
@@ -226,7 +231,7 @@ async function check(input,proof){
     for(const [width,height] of [[1440,970],[1280,720],[980,820],[740,900],[430,932],[390,844],[355,766],[320,690]]){
       await page.setViewportSize({width,height});
       await scene('phone-'+width);
-      const clips=await page.evaluate(()=>[...document.querySelectorAll('header button,.controls button')]
+      const clips=await page.evaluate(()=>[...document.querySelectorAll('header button,.console button')]
         .filter(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+2).map(b=>b.id||b.innerText));
       assert.deepEqual(clips,[],'clipped controls at '+width);
     }
@@ -234,6 +239,10 @@ async function check(input,proof){
     await click('events');await el('eventDate').fill('2026-12-16');
     await match('NBA',/San Antonio Spurs/,54);await scene('phone-basketball');
     await click('sample');await scene('phone-score');
+    await click('tourButton');await scene('phone-tours');
+    assert.equal(await el('tourPanel').evaluate(d=>d.clientWidth===d.scrollWidth&&
+      [...d.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth>0)),true);
+    await page.keyboard.press('Escape');
     await click('water');await scene('phone-water');
     assert.equal(await el('lakePanel').evaluate(d=>d.clientWidth===d.scrollWidth),true);
     await page.keyboard.press('Escape');
@@ -289,6 +298,7 @@ async function check(input,proof){
     assert.equal(await el('ice').inputValue(),'open');
     assert.equal(await el('live').getAttribute('aria-pressed'),'false');
     await scene('linked-rain');
+    assert.equal(await el('weatherIcon').getAttribute('href'),'#i-rain');
     await click('events');await click('sample');
     for(const [width,height] of [[1024,512],[915,412],[844,390],[740,360],[667,375],[568,320]]){
       await page.setViewportSize({width,height});

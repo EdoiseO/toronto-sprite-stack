@@ -64,19 +64,43 @@ def _road_sample(raw):
     count=math.ceil(chain[-1]/.7)
     stations=np.arange(count)*chain[-1]/count
     centre=np.stack([np.interp(stations,chain,pts[:,axis]) for axis in (0,1)],axis=1)
-    tan=np.roll(centre,-1,axis=0)-np.roll(centre,1,axis=0);tan/=np.linalg.norm(tan,axis=1)[:,None]
+    # Neighbouring survey nodes can be closer together than the lane
+    # offset. A pointwise normal then doubles back inside a tight turn.
+    # Average the two approaches over a wheelbase on each side and fair
+    # the resulting lane, wrapping both operations through the lap seam.
+    stride=chain[-1]/count
+    span=max(1,round(9./stride))
+    tan=np.roll(centre,-span,axis=0)-np.roll(centre,span,axis=0)
+    tan/=np.linalg.norm(tan,axis=1)[:,None]
     centre+=np.stack((-tan[:,1],tan[:,0]),axis=1)*np.interp(stations,chain,offsets)[:,None]
-    return centre,np.asarray(signals)
+    span=math.ceil(12./stride)
+    weights=np.exp(-.5*(np.arange(-span,span+1)*stride/4.)**2)
+    lane=np.column_stack([np.convolve(np.pad(axis,span,mode='wrap'),weights/weights.sum(),'valid')
+                          for axis in centre.T])
+    return lane,np.asarray(signals)
 
 
-def _driving_clock(raw, lap):
+def _travel_cost(pts, speed, gaps):
+    """Driving distance weighted by the tightest bend under the group.
+
+    A trailing car reaches the bend after the leader. Limit the speed for
+    both so nobody whips around the corner as the leader pulls away.
+    """
+    segment=np.roll(pts,-1,axis=0)-pts
+    step=np.linalg.norm(segment,axis=1)
+    station=np.r_[0.,np.cumsum(step[:-1])]
+    direction=segment/step[:,None]
+    last=np.roll(direction,1,axis=0)
+    bend=np.arccos(np.clip((last*direction).sum(axis=1),-1,1))
+    curvature=bend/((step+np.roll(step,1))*.5)
+    limit=np.maximum.reduce([np.interp(station-gap,station,curvature,period=step.sum())
+                             for gap in gaps])
+    return step*(1.+speed*.92*limit)
+
+
+def _driving_clock(raw, lap, gaps):
     pts,signals=_road_sample(raw)
-    d=np.linalg.norm(np.roll(pts,-1,axis=0)-pts,axis=1)
-    # Look 6 m along each side of the car. Turning vehicles slow smoothly
-    # enough that headlights describe a curve around the intersection.
-    before=pts-np.roll(pts,8,axis=0);after=np.roll(pts,-8,axis=0)-pts
-    cosine=np.sum(before*after,axis=1)/(np.linalg.norm(before,axis=1)*np.linalg.norm(after,axis=1))
-    cost=d*(1+.86*np.sqrt(np.maximum(0,1-np.clip(cosine,-1,1))))
+    cost=_travel_cost(pts,7.,gaps)
     # Two short timed holds, located ahead of surveyed signals where present.
     stops=[]
     if len(signals):
@@ -106,7 +130,6 @@ def _driving_clock(raw, lap):
 def _circuits():
     routes=json.loads((SURVEY/'night_drives.json').read_text())['drives'];out=[]
     for name,lap,phase,keys in STREETS:
-        clock,p,tan=_driving_clock(np.asarray(routes[name]['points']),lap)
         number=len(keys);gaps=np.arange(number)*60/number
         gaps+=1.05*np.sin(np.arange(number)*2.3+phase)
         # A short reaction delay stretches groups as the lead accelerates.
@@ -117,6 +140,7 @@ def _circuits():
                 times.append(phase+gaps[i]-.95*j)
                 spacing.append(7.6*j + (2 if j and key=='moving-truck' else 0))
                 fleet.append(key if not j else CARS[(phase+2*i+j)%len(CARS)])
+        clock,p,tan=_driving_clock(np.asarray(routes[name]['points']),lap,sorted(set(spacing)))
         offsets=(np.arange(lap//60)[:,None]*60+times).ravel()
         chain=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
         out.append((clock,p,tan,lap,offsets,fleet*(lap//60),chain,np.tile(spacing,lap//60)))

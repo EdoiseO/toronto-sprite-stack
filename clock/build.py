@@ -58,6 +58,8 @@ def build(destination, web=False, crests=True):
     data['roofMap'] = data.pop('dome-heights')
     data['day'] = data.pop('ambient')
     page = (ROOT/'player.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text())
+    for tour in ('cycle','dusk','game','replay'):
+        page = page.replace('/*TOUR_'+tour.upper()+'*/',encode('tour-'+tour+'.jpg'))
     for name in ('solar','feed','weather','render','bookmarks','camera','landmarks','places','lake','rail','orbit','crests','events','app'):
         source = '' if name=='crests' and not crests else (ROOT/(name+'.js')).read_text()
         page = page.replace('/*'+name.upper()+'*/',source)

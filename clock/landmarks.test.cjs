@@ -22,7 +22,8 @@ test('five distinct sign cameras put the lit roofs and square in reach on phones
     }
   }
   assert.ok(Camera.valid([0,0,3,10,50,92]));
-  assert.ok(!Camera.valid([0,0,3,10,50,91]));
+  assert.ok(Camera.valid([0,0,3,10,50,36]));
+  assert.ok(!Camera.valid([0,0,3,10,50,35]));
 });
 
 test('solid landmarks precede the additive halos and all geometry stays at its survey site',()=>{
@@ -95,4 +96,48 @@ test('the temperature column requires consecutive observations, including across
   assert.equal(read(90,9),0);
   assert.equal(trend(null),0);
   assert.equal(read(105,12),0);
+});
+
+test('Old City Hall keeps Toronto time through fractional hours and the spring clock change',()=>{
+  const {clockHands}=require('./orbit.js');
+  const Toronto=require('./solar.js');
+  function check(iso,expected){
+    const {hour}=Toronto.model(Date.parse(iso));
+    const axes=clockHands(hour);
+    assert.ok(axes.every((x,i)=>Math.abs(x-expected[i])<1e-6),iso);
+  }
+  // With the origin at top left, positive x is three and positive y is six.
+  check('2026-06-09T04:00:00Z',[0,-1,0,-1]);
+  check('2026-12-13T08:15:00Z',[Math.cos(Math.PI/24),Math.sin(Math.PI/24),1,0]);
+  check('2026-03-08T06:30:00Z',[Math.SQRT1_2,-Math.SQRT1_2,0,1]);
+  check('2026-03-08T07:00:00Z',[1,0,0,-1]);
+});
+
+test('the two City Halls and the Flatiron have distinct camera targets',()=>{
+  const places=Places.entries(meta.anchors,{});
+  for(const label of ['Toronto City Hall','Old City Hall','Gooderham']){
+    const matches=places.filter(p=>p.name.startsWith(label));
+    assert.equal(matches.length,1);
+    const {pose,point}=matches[0];
+    for(const aspect of [.45,1,16/9,2.3]){
+      const b=Camera.basis(pose,aspect);
+      for(const z of [0,point[2]]){
+        const p=Camera.project(b,[point[0],point[1],z]);
+        assert.ok(p.x>.4&&p.x<.6&&p.y>.05&&p.y<.95,label);
+      }
+    }
+  }
+});
+
+test('every landmark and public artwork has one usable camera on phones and desktops',()=>{
+  const pins=Places.entries(meta.anchors,{});
+  assert.equal(pins.length,48);
+  assert.equal(new Set(pins.map(p=>p.name)).size,pins.length);
+  for(const {name,pose,point} of pins){
+    assert.ok(Camera.valid(pose),name);
+    for(const aspect of [.46,1,16/9,2.35]){
+      const {x,y}=Camera.project(Camera.basis(pose,aspect),point);
+      assert.ok(x>.08&&x<.92&&y>.04&&y<.92,name);
+    }
+  }
 });

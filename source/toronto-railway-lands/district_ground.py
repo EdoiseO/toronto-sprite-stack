@@ -427,6 +427,26 @@ def _bridges():
     yield from _gardiner(False)
 
 
+def _pier_shift(project):
+    """Keep the columns beneath the deck out of the Lake Shore traffic lanes."""
+    from night_traffic import _circuits
+    rows = np.concatenate([points for _,points,*_ in _circuits()])
+    lanes = np.array([project(p) for p in rows])
+    def shift(u,v,ux,uy):
+        # Keep the original 42 m spacing wherever possible. Where the
+        # street crosses below, move the pier along its span first, then
+        # toward the edge of the deck. Never plant a column in a lane.
+        close = lanes[(abs(lanes[:,0]-u)<25)&(abs(lanes[:,1]-v)<25)]
+        for across in (0,2,-2,4,-4):
+            for along in (0,3,-3,6,-6,9,-9,12,-12,15,-15):
+                x = round(u+ux*along-uy*across)
+                y = round(v+uy*along+ux*across)
+                if not np.any((abs(close[:,0]-x)<=4)&(abs(close[:,1]-y)<=5)):
+                    return x,y
+        return None
+    return shift
+
+
 def _gardiner(extended):
     # Rasterize all carriageways once into small world-axis chunks. This gives
     # the deck an uninterrupted curve and matching barriers at section joins.
@@ -442,6 +462,7 @@ def _gardiner(extended):
         size=WIDTH,HEIGHT
     def project(point):
         return round(point[0]-left_world),round(point[1]-top_world)
+    shift=_pier_shift(project) if extended else None
     deck=Image.new('RGBA',size)
     layers=[Image.new('L',deck.size) for _ in range(3)]
     p=ImageDraw.Draw(deck); lower,edge,piers=[ImageDraw.Draw(im) for im in layers]
@@ -470,6 +491,10 @@ def _gardiner(extended):
                 s=(42*tick-a[0])/ux
                 if 0<=s<=length:
                     u,v=project((a[0]+ux*s,a[1]+uy*s))
+                    if shift:
+                        column=shift(u,v,ux,uy)
+                        if column is None:continue
+                        u,v=column
                     piers.rectangle((u-1,v-2,u+1,v+2),fill=255)
             cumulative+=length
     box=deck.getbbox()

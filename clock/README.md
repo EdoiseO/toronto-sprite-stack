@@ -4,6 +4,8 @@ The clock has two renderers. **Harbour**, **Skyline**, **Rooftops**, **Stadium**
 
 ## Start here
 
+[Open Panorama in the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site). Pick a camera across the top, use the compass for Places, and open **Tours** beside the clock for **24 hours**, **Watch dusk**, **Game day** and **Roof replay**. On a phone the camera row sits just above the clock. **Full screen** and **Orbit** hide the floating camera controls when idle.
+
 From the repository root run `python3 clock/build.py`. Open the resulting `clock/Toronto.html` in a browser with WebGL 2 and gzip DecompressionStream support. The standalone build embeds the complete scene, Classic motion and schedules. It works from disk without a server, sign-in or device location. The build uses the Python standard library.
 
 Alternatively, run `python3 clock/serve.py` and open [localhost](http://127.0.0.1:8053/). This version loads the 3D scene first and requests Classic artwork only when selected. Use `python3 clock/build.py --web /path/to/empty/directory` to create the same site for a static server. Add `--no-crests` to either build command to replace league artwork with original jersey sprites.
@@ -18,7 +20,7 @@ On landscape phones the time, weather and replay controls sit beside the city so
 
 The default **Smooth** setting reduces shimmer on moving signs and narrow windows. On a slower device, open **? → 3D rendering** and select **Standard** to reduce GPU load. Both settings keep the same scene and camera. See [how the renderer samples each pixel](orbit.md#smoothing-the-orbit).
 
-Use **Places** to look up a building, bridge or even a street across multiple blocks. The marker and street overlay reproject as the camera moves. Select the label to compare the coordinates on Google Maps. See [the survey audit](../source/toronto-railway-lands/ORBIT-MAP.md) for known simplifications. Add a fragment such as `#stadium`, `#water`, `#rail`, `#deck` or `#classic` to open a specific camera.
+Use **Places** to search 48 landmarks and viewpoints and 123 named streets and drives. Try **Old City Hall** for a working clock, **CIBC Square** for the two glass towers, or **Union Station · Front Street** for the [station and five nearby sculptures](../source/toronto-railway-lands/UNION.md). The marker and street overlay reproject as the camera moves. Select the label to compare the coordinates on Google Maps. See [the survey audit](../source/toronto-railway-lands/ORBIT-MAP.md) for known simplifications. Add a fragment such as `#stadium`, `#water`, `#rail`, `#deck` or `#classic` to open a specific camera.
 
 **Trains** exposes the Union Station timetable and a selectable station cutaway. Follow a scheduled arrival or departure, or choose a continuous illustrative loop. The player uses [three published timetables](rail.md). The 3D routes, rolling stock and station dwell are a reconstruction. The optional local delay adapter needs a Metrolinx key in the server environment. The key is never part of a build.
 
@@ -64,7 +66,7 @@ The sun calculation uses the original survey origin at 43.64256515° N, 79.38712
 
 The renderer removes the old fixed daytime ground shadow and keeps contact shading. It projects visible surface heights into the two-metre survey and samples toward the sun. Distant shadows fade between 265 and 410 metres. Classic retains the fixed camera. The 3D renderer uses a solar shadow map and mirrors the visible buildings, lights, roof and boats in the lake. Warm light concentrates on high surfaces in the evening. At dawn, haze lifts over the tracks and parks. The tower and its moving lights follow the city’s twilight curve. Street lamps and groups of office floors switch at different solar elevations. Tree colour and winter light vary smoothly by season.
 
-Traffic follows Toronto civil time. Weekday rushes peak around 08:00 and 17:00. Weekends have a later, broader peak. Classic keeps the original one-minute transport and elevator reel. The 3D view schedules train calls independently of road traffic. Stable queue slots fade in with traffic demand. Home games add an arrival wave and an exit wave near the stadium. Traffic and venue activity follow these patterns without live traffic or venue data.
+Traffic follows Toronto civil time. Weekday rushes peak around 08:00 and 17:00. Weekends have a later, broader peak. Classic uses a rebaked one-minute transport and elevator reel. In 3D, rain, ice, snow and poor visibility slow cars. Changing weather leaves their current positions intact. The 3D view schedules train calls independently of road traffic. Stable queue slots fade in with traffic demand. Home games add an arrival wave and an exit wave near the stadium. Traffic and venue activity follow these patterns without live traffic or venue data.
 
 ## Rogers Centre
 
@@ -84,7 +86,7 @@ The snapshot taken December 13, 2026 uses MLB regular-season [2026](https://stat
 
 - `python3 clock/build.py --web PATH` creates a static player in a dedicated output directory. Serve the directory over HTTP with access restricted to the owner. The browser loads the city first, then requests five-second motion packets as needed and retains the compressed bytes in memory for repeat playback. The browser preview is a snapshot. Rebuild and republish it after changing the renderer or data.
 - `node --test --test-concurrency=1 clock/*.cjs` checks solar timing, daylight saving, traffic, geometry, game states, graphics, train playback, water, lights and all 960 Classic frames. `python3 -m unittest discover -s clock` checks the GTFS importer, delay parser and build.
-- `python3 source/toronto-railway-lands/orbit_export.py` rebuilds the new mesh and street index. Read the [packing notes](orbit.md) before changing materials. `python3 -m unittest discover -s source/toronto-railway-lands -p test_orbit_map.py` checks the 3D survey. The exporter and survey tests require NumPy and Pillow.
+- `python3 source/toronto-railway-lands/orbit_export.py` rebuilds the new mesh and street index. Read the [packing notes](orbit.md) before changing materials. `python3 -m unittest discover -s source/toronto-railway-lands -p 'test_orbit*.py'` checks the 3D survey, landmarks, station, and the full traffic loop at 32 Hz. The exporter and survey tests require NumPy and Pillow.
 - `python3 source/toronto-railway-lands/solar_bake.py` rebuilds the plates, surface and height maps, roofless stadium plates and motion packets from the voxel source. Use the [renderer dependencies](../source/README.md). Allow several minutes and a few GB of scratch space. Pass `--output PATH` to compare a new render separately. Refresh the schedule independently.
 - Classic runs at 2320 × 1316 and 16 fps. Each of twelve five-second gzip packets holds 80 frames. Each frame starts with a little-endian uint32 pixel count, followed by ten equal byte planes. The planes store a 24-bit index gap, a traffic threshold and two RGB differences from the clean plates. Red and blue are stored relative to green, modulo 256. The player decodes the current and next packets and draws only changed pixels over the cached light field.
 

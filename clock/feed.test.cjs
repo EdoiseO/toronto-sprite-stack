@@ -112,3 +112,17 @@ test('a dry reading from before a long outage cannot reopen the dome',()=>{
   assert.equal(check(120),true);
   assert.equal(check(135),false);
 });
+
+test('road motion slows smoothly with wet, snowy and icy conditions',()=>{
+  const speed=name=>Weather.profile(name).roadSpeed;
+  assert.equal(speed('clear'),1);
+  for(const kind of Object.keys(Weather.presets)){
+    assert.ok(speed(kind)>=.55&&speed(kind)<=1,kind);
+  }
+  for(const group of [['clear','drizzle','rain','downpour','hail','freezing'],
+                       ['clear','flurries','snow','blizzard']]){
+    for(let i=1;i<group.length;i++)assert.ok(speed(group[i])<speed(group[i-1]),group[i]);
+  }
+  const live=feed.parse(sample(0,{temperature_2m:-1,snow_depth:.08}),now);
+  assert.ok(Weather.profile('clear',live).roadSpeed<1);
+});

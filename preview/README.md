@@ -2,7 +2,7 @@
 
 [![A turn around the Railway Lands at dusk](Toronto-orbit.webp)](../clock/README.md)
 
-[Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
+[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 
 ## Explore the 3D scene
 
@@ -14,6 +14,6 @@
 
 ## Earlier portfolio camera
 
-The [owner-only preview](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) contains the earlier fixed-camera clock. Its weather studies and game day film predate the 3D scene and the continuous roof.
+The weather studies and game day film below show the earlier fixed camera. The [tower-left portfolio](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) uses the updated 3D architecture and keeps the original framing.
 
 [Weather loop](Toronto-weather.webp) · [Weather film, 54 seconds](Toronto-weather.mp4) · [Game day, 40 seconds](Toronto-game-day.mp4) · [Project home](../README.md)

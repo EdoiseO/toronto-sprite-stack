@@ -36,6 +36,10 @@ const Weather=(()=>{
       if(report.depth!=null)p.cover=Math.max(p.snow*.12,Math.min(1,report.depth/.08));
       p.closed ||= report.depth>.005 || report.temperature<4;
     }
+    // An illustrated speed scale for the road actors. Rail services,
+    // ferries, the sun and tower lights keep their own clocks.
+    p.roadSpeed=1-Math.max(.24*p.rain,.38*p.snow,.16*p.cover,
+      .19*p.mist,.35*p.hail,.44*p.ice,.27*p.storm);
     return p;
   }
   // Two distinct dry model times prevent oscillation during a passing shower.

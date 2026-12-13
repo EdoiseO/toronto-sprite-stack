@@ -17,15 +17,18 @@ const Places=(()=>{
       ['Scotia Plaza',[610,-770],280,630,-5,52],
       ['Royal Bank Plaza',[593,-420],182,570,34,55],
       ['Toronto-Dominion Centre',[487,-551],226,655,-12,52],
+      ['Toronto City Hall',[254,-1214],96,278,16,35],
+      ['Old City Hall · Clock Tower',[432,-1081],88,238,-26,51],
+      ['Gooderham Building · Flatiron',[1034,-645.5],30,94,78,55],
       ['Harbour Plaza',[651,79],240,690,7,50],
       ['Maple Leaf Square',[522,6],188,580,32,58],
       ['ICE Condominiums',[426,85],237,602,21,51],
-      ['Concord Canada House',[-450,171],232,610,-21,53],
+      ['Concord Canada House',[-450,171],232,516,28,36],
       ['The Well',[-611,-40],174,730,12,53],
-      ['CIBC Square · 141 Bay',[715,-327],244,680,29,55],
-      ['CIBC Square · 81 Bay',[757,-189],242,680,29,55],
+      ['CIBC Square · 141 Bay',[715,-327],244,468,-14,40],
+      ['CIBC Square · 81 Bay',[757,-189],242,504,-35,36],
       ['CIBC Square · Park',[738,-261],23,500,108,73],
-      ['SkyTower at One Yonge',[982,-85],352,730,1,44],
+      ['SkyTower at One Yonge',[982,-85],352,672,28,27],
       ['The Prestige',[1044,-107],216,570,55,54],
       ['Sugar Wharf',[1236,-252],230,650,14,52],
       ['100 Queens Quay East',[1299,-121],118,610,-21,59],
@@ -43,7 +46,17 @@ const Places=(()=>{
     const entries=locations.map(([name,[x,y],h,w,yaw,pitch])=>({
       name,point:[x,y,h],pose:[x,y,Math.max(h*.5,15),yaw,pitch,w]
     }));
-    for(const [name,point,pose] of landmarks.sites)entries.push({name,point,pose});
+    // Sculpture tours use a lower target than the skyline. Put the marker
+    // above the artwork so it never obscures the smallest details.
+    const stationWalk=[
+      ['Union Station · Front Street',[516,-311,35],[520,-299,14,196,57,279]],
+      ['Monument to Multiculturalism',[515.41,-321.59,13.5],[515.41,-321.59,4.8,196,57,36]],
+      ['Legends Row',[592.37,-35.49,11],[592.37,-35.49,2,246,61,42]],
+      ['Search Light, Star Light, Spot Light',[569.61,-88,19.2],[569.61,-88,7,196,39,46]],
+      ['Tembo, Mother of Elephants',[649.04,-591.01,10],[649.04,-591.01,2,119,54,41]],
+      ['The Pasture',[396.53,-537.56,14],[396.53,-537.56,2,20,49,59]]
+    ];
+    for(const [name,point,pose] of [...landmarks.sites,...stationWalk])entries.push({name,point,pose});
     for(const [name,[[x,y,z],...segments]] of Object.entries(streets)){
       entries.push({name,point:[x,y,z],pose:[x,y,23,0,78,655],segments});
     }
