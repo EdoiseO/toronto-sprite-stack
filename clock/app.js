@@ -83,12 +83,13 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     $('sceneTools').hidden=!supported;
     $('places').hidden=locked;
     $('art').classList.toggle('classic',locked);
+    $('art').classList.toggle('portfolio',name==='portfolio');
     canvas.hidden=cover.hidden=!locked;
     world.hidden=$('cameraBar').hidden=locked;
     $('water').disabled=!orbit;
     for(const btn of document.querySelectorAll('[data-view]')){
       btn.disabled=!orbit&&btn.dataset.view!=='classic';
-      const active=({water:'harbour',midnight:'harbour',tower:'city',deck:'city',arena:'city'})[name]||name;
+      const active=({water:'harbour',midnight:'harbour',city:'portfolio',tower:'portfolio',deck:'portfolio',arena:'portfolio'})[name]||name;
       btn.setAttribute('aria-pressed',String(btn.dataset.view===active));
     }
     $('hint').textContent=locked?'Original portfolio camera · Illustrative traffic and roof':
@@ -224,7 +225,8 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   $('waterReset').onclick=()=>{$('ice').value=$('level').value='auto';updateWater()};
   new ResizeObserver(refresh).observe($('art'));
   world.addEventListener('webglcontextrestored',()=>location.reload());
-  view(initial==='classic'||Object.hasOwn(Camera.presets,initial)?initial:'harbour',linked?.pose);
+  const opening=initial==='classic'||Object.hasOwn(Camera.presets,initial)?initial:'portfolio';
+  view(opening,linked?.pose||Camera.presets[opening]);
   if(!orbit&&supported)message.textContent='3D unavailable. Showing Classic. Reload to retry.';
   const station=weatherStation(()=>{
     if(picker.value==='now')setWeather(station.current());
@@ -594,6 +596,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     if(classic)paint(model,false,spriteFrame,weatherTime,moving);
     else{
       model.roadTime=roadTime;
+      model.framing=nav.framing;
       b=orbit(model,pose,weatherTime,moving,water(),model.celebrate);
       if(!orbit.smooth&&quality.value==='smooth')quality.value='native';
     }

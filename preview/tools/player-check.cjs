@@ -78,6 +78,10 @@ async function check(input,proof){
     };
     await page.goto(url);
     await page.waitForSelector('main[aria-busy="false"]');
+    assert.equal((await scene('portfolio')).view,'world');
+    assert.equal(await page.locator('[data-view="portfolio"]').getAttribute('aria-pressed'),'true');
+    await page.setViewportSize({width:390,height:844});await scene('portfolio-phone');
+    await page.setViewportSize({width:1440,height:970});await view('harbour');
     assert.equal((await scene('harbour')).view,'world');
     assert.equal(resets,web?1:0);
     assert.equal(await el('motion').getAttribute('title'),'Play motion');

@@ -177,3 +177,17 @@ test('event search can find earlier opponents and current concerts without knowi
   assert.equal(search('concert','Rogers Centre').later.length,12);
   assert.equal(search('concert','Scotiabank Arena').later.length,6);
 });
+
+test('portfolio projection registers with the original desktop and portrait crops',()=>{
+  const original=require('./data/camera.json');
+  const [c,s]=original.rotation;
+  const {zoom,squash,origin}=original;
+  for(const [width,left] of [[2320,0],[740,34]]){
+    const b=Camera.basis(Camera.presets.portfolio,width/1316,1);
+    for(const point of [[0,0,0],[0,0,553.33],[-170,102,82],[516,-311,35]]){
+      const [x,y,z]=point,mark=Camera.project(b,point);
+      assert.ok(Math.abs(mark.x*width-(origin[0]-left+zoom*(x*c-y*s)))<.02);
+      assert.ok(Math.abs(mark.y*1316-(origin[1]+zoom*((x*s+y*c)*squash-z)))<.02);
+    }
+  }
+});

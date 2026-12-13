@@ -500,3 +500,8 @@ body.filled main>:is(header,footer,.console){display:none}
  .skies svg{display:none}
  .console{gap:10px}
 }
+
+/* Keep the left tools clear of the dome in the portfolio composition. */
+@media(min-height:531px){
+  #art.portfolio #sceneTools{top:clamp(144px,29%,360px)}
+}
