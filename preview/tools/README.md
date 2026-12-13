@@ -36,13 +36,13 @@ The camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 s
 
 [scene.cjs](scene.cjs) reads the same embedded shaders, survey mesh, textures and fixture tables that the player uses. The capture tools run with networking disabled. Browser versions and system fonts can affect individual pixels.
 
-## Rebuild the earlier Classic loops
+## Rebuild the 3D portfolio loops
 
 Use a Python virtual environment with NumPy and Pillow, plus Playwright, Chromium and `webpmux`.
 
 ```sh
 python3 -m pip install numpy pillow
-python3 preview/tools/build.py ../toronto-loops
+python3 preview/tools/build.py --film ../toronto-loops
 ```
 
-The script uses the clock assets offline, removes temporary frames and verifies the cycle (20 seconds) and weather gallery (36 seconds). Review both WebPs before replacing any earlier previews.
+The script builds the web player in a temporary directory, then renders the same 3D survey and tower-left camera offline. It checks the dimensions, frames, timing and infinite repeat of both 896 × 508 WebPs. The 20-second cycle follows the original game day timing at 12 fps. The 36-second gallery shows all 18 weather presets at 8 fps. The optional `--film` flag adds the 54-second weather film at 1920 × 1088 and 24 fps. Review the results before replacing the files in `preview/`.

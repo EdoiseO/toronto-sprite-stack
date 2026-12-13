@@ -59,8 +59,8 @@ const Camera=(()=>{
 if(typeof module!=='undefined')module.exports=Camera;
 
 function navigator3D(canvas,wake,reduced){
-  let view='portfolio',pose=[...Camera.presets.portfolio],home=pose.slice(),spin=false,trip=null;
-  let framing=1;
+  let view='harbour',pose=[...Camera.presets.harbour],home=pose.slice(),spin=false,trip=null;
+  let framing=0;
   const points=new Map(), pin=Camera.clamp;
   function moving(v){
     spin=v;

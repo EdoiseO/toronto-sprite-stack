@@ -59,7 +59,7 @@ def build(destination, web=False, crests=True):
     data['day'] = data.pop('ambient')
     styles = '\n'.join((ROOT/name).read_text() for name in ('style.css', 'fixtures.css'))
     page = (ROOT/'player.html').read_text().replace('/*STYLE*/',styles)
-    for tour in ('cycle','dusk','game','replay'):
+    for tour in ('cycle','weather','dusk','game','replay'):
         page = page.replace('/*TOUR_'+tour.upper()+'*/',encode('tour-'+tour+'.jpg'))
     for name in ('solar','feed','weather','render','bookmarks','camera','landmarks','places','lake','rail','orbit','crests','events','fixtures','app'):
         source = '' if name=='crests' and not crests else (ROOT/(name+'.js')).read_text()

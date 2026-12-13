@@ -59,7 +59,29 @@ const Weather=(()=>{
       return wet;
     };
   }
-  return {presets,profile,roofGate};
+  // A three-second stop per preset. Keep the same order in the player and
+  // the portfolio previews, with a single continuous wet spell for the roof.
+  const sequence=['clear','partly','wind','haze','overcast','low','fog','drizzle',
+    'rain','downpour','thunder','hail','freezing','mix','flurries','snow','blizzard','settled'];
+  const dwell=3000;
+  function mix(from,to,progress){
+    if(progress>=1)return to;
+    const u=Math.max(0,progress),t=u*u*(3-2*u),out={...to};
+    // Keep the destination name and roof decision. Physical quantities,
+    // including snow depth, road speed and wave forcing, change gradually.
+    for(const key of Object.keys(to)){
+      if(typeof to[key]==='number')out[key]=from[key]+(to[key]-from[key])*t;
+    }
+    return out;
+  }
+  function cycle(age,start=null,reduced=false){
+    const index=Math.floor(age/dwell)%sequence.length;
+    const next=profile(sequence[index]),elapsed=age%dwell;
+    if(reduced||elapsed>=760)return next;
+    const last=age<dwell&&start?start:profile(sequence[(index+sequence.length-1)%sequence.length]);
+    return mix(last,next,elapsed/760);
+  }
+  return {presets,profile,roofGate,sequence,dwell,mix,cycle};
 })();
 if(typeof module!=='undefined')module.exports=Weather;
 

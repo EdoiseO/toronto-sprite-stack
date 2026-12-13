@@ -121,7 +121,7 @@
   <div class="options">
     <label class="weatherBox"><svg aria-hidden="true"><use id="weatherIcon" href="#i-sun"/></svg>
       <span id="weatherLabel">Clear skies</span><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-      <select id="weather" aria-label="Weather" title="Toronto weather"><option value="now">Toronto now</option></select>
+      <select id="weather" aria-label="Weather" title="Toronto weather"><option value="now">Toronto now</option><option id="weatherLoop" value="loop">Cycle all 18</option></select>
     </label>
     <button class="launch" id="tourButton" aria-label="Tours and replays" aria-haspopup="dialog" aria-controls="tourPanel">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 5v14m10-14v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/><path d="m11 10 3 2-3 2z" fill="currentColor"/></svg><span id="tourName">Tours</span><svg class="chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
@@ -136,6 +136,10 @@
     <button id="cycle" aria-pressed="false" class="feature">
       <img alt="" src="data:image/jpeg;base64,/*TOUR_CYCLE*/">
       <strong id="cycleLabel">24 hours</strong><span>Follow the light from midnight to midnight</span><small>96s</small>
+    </button>
+    <button id="weatherCycle" aria-pressed="false" class="feature">
+      <img alt="" src="data:image/jpeg;base64,/*TOUR_WEATHER*/">
+      <strong id="weatherCycleLabel">Weather cycle</strong><span>Loop through all 18 conditions from this view</span><small>54s</small>
     </button>
     <button id="dusk" aria-pressed="false" class="feature">
       <img alt="" src="data:image/jpeg;base64,/*TOUR_DUSK*/">
@@ -278,13 +282,18 @@
       <option value="native">Standard · lower GPU use</option>
     </select>
   </label>
-  <p>Skyline returns to the tower-left composition. Classic opens the fixed portfolio camera.</p>
+  <label>Skyline camera
+    <select id="skylineAngle">
+      <option value="city">Downtown</option>
+      <option value="portfolio">Tower on the left</option>
+    </select>
+  </label>
   <p>Use Places to visit the TD shield, BMO, the Gardiner pylon, the Toronto sign or the Canada Life weather beacon.</p>
   <p>Drag to turn and tilt. Shift-drag or use two fingers to pan. Pinch or scroll to zoom. Use Orbit for a one-minute rotation. The controls fade while you watch. Move or tap to bring them back. Reset restores the chosen camera.</p>
   <p>With the city focused, use arrow keys to turn, Shift + arrows to pan, + or − to zoom and Home to reset. Classic keeps the original portfolio framing.</p>
   <p>Places marks buildings and traces streets. Lights previews the tower calendar and a midnight celebration. Events opens the home schedules and concert listings.</p>
   <p>Choose Trains, then Union Station for arrivals and departures. Watch follows an individual train. Train loop runs a sample service outside the schedules.</p>
-  <p>Tours opens 24 hours, Watch dusk, Game day and Roof replay. Live follows Toronto time. Choose Toronto now under weather to request current Open-Meteo estimates. Water, traffic, roof positions and game effects are illustrations.</p>
+  <p>Tours includes a Weather cycle that repeats every 54 seconds. Choose a condition to stop the cycle or use Pause to hold it. Live follows Toronto time. Choose Toronto now under weather to request current Open-Meteo estimates. Water, traffic, roof positions and game effects are illustrations.</p>
   <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</p>
 </dialog>
 </main>

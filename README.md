@@ -1,10 +1,14 @@
 # Toronto Sprite Stack
 
-<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="assets/Toronto-lights.gif" width="100%" alt="Tower-left portfolio view with the animated CN Tower and open Rogers Centre"></a>
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="preview/Toronto-cycle.webp" width="100%" alt="Toronto with the CN Tower on the left. The stadium closes after the game, rain turns to snow, and morning light returns."></a>
 
-**[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio)** · [Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+**[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio)** · [Cycle all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather) · [Browse teams](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) · [Open Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)
 
-The interactive preview is public. This branch opens with the CN Tower and Rogers Centre on the left, leaving the downtown blocks on the right for the Student Market window. The live clock and both portfolio viewers use the updated 3D buildings. Choose **Skyline** to restore this angle, **Harbour** for the [public Panorama view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) or **Classic** for the fixed camera.
+In this 20-second loop, the Rogers Centre roof closes after a game, rain turns to snow, and the sun comes up over downtown. The camera keeps the CN Tower and stadium on the left so the Student Market window can sit on the right.
+
+The player and both portfolio viewers use the updated 3D buildings. In the player, choose **Skyline** for this angle or **Classic** for the original fixed camera. To see the weather change without moving the camera, open **Clear skies → Cycle all 18**. Select a condition to stay there.
+
+[Watch the weather film](preview/Toronto-weather.mp4) · [View the weather loop](preview/Toronto-weather.webp) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
 
 ## Run this branch
 
@@ -20,6 +24,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | Select | What to watch |
 | --- | --- |
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
+| **Tours → Weather cycle** | All 18 conditions in 54 seconds, repeating from clear skies to snow and back. Pause on a frame or change the camera during playback. |
 | **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
 | **Events → Teams** | Choose any of 94 team marks and open a Toronto game. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
@@ -86,3 +91,7 @@ The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matc
 ## Credits
 
 Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/). Lake Ontario levels adapted from the [Great Lakes Coordinating Committee’s monthly means](https://doi.org/10.5281/zenodo.21908489) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. See [sources and credits](source/Sources%20and%20credits.md) for the full attribution.
+
+Includes VIA Rail Canada schedule information. See [rail sources and service dates](clock/rail.md).
+
+Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.

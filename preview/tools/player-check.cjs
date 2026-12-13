@@ -351,6 +351,58 @@ async function check(input,proof){
     assert.equal(await page.locator('header').evaluate(e=>e.inert),false);
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     console.log('Trains, orbit, 14 viewports, full screen and offline checks passed');
+    await page.goto('about:blank');
+    await page.setViewportSize({width:390,height:844});
+    await page.goto(url+'#portfolio?at=2026-06-13T00:15Z&tour=weather');
+    await page.waitForSelector('main[aria-busy=false] #art.portfolio');
+    await page.waitForSelector('#tourButton.active');
+    assert.equal(await el('skylineAngle').inputValue(),'portfolio');
+    assert.equal(await text('time'),'20:15');
+    assert.equal(await text('tourName'),'1 / 18');
+    await page.waitForFunction(()=>document.getElementById('weather').value==='partly');
+    await click('motion');
+    const paused=await text('tourName');
+    await page.waitForTimeout(3100);
+    assert.equal(await text('tourName'),paused);
+    await scene('phone-weather-cycle');
+    for(const width of [320,360,390,430]){
+      await page.setViewportSize({width,height:844});
+      const clipped=await page.evaluate(()=>{
+        const label=document.getElementById('weatherLabel'),prev=label.textContent;
+        const clock=document.querySelector('.clockHero'),options=document.querySelector('.options');
+        const bad=Object.values(Weather.presets).filter(p=>{
+          label.textContent=p.name;
+          return label.scrollWidth>label.clientWidth+1||clock.getBoundingClientRect().right>options.getBoundingClientRect().left;
+        });
+        label.textContent=prev;
+        return bad.map(p=>p.name);
+      });
+      assert.deepEqual(clipped,[],'Weather names at '+width);
+    }
+    await choose('weather','hail');
+    assert.equal(await text('tourName'),'Tours');
+    assert.equal(await el('weather').inputValue(),'hail');
+    await choose('weather','loop');
+    assert.equal(await text('weatherLoop'),'Stop weather cycle');
+    await choose('weather','loop');
+    assert.equal(await text('weatherLoop'),'Cycle all 18');
+    assert.equal(await text('tourName'),'Tours');
+    await click('tourButton');await click('weatherCycle');
+    assert.equal(await text('tourName'),'1 / 18');
+    await click('tourButton');await click('weatherCycle');
+    assert.equal(await text('tourName'),'Tours');
+    await click('help');await choose('skylineAngle','city');
+    await page.waitForSelector('#views [data-view="city"][aria-pressed=true]');
+    await page.goto(url+'#teams');
+    await page.waitForSelector('#fixtures[open] .clubChoice');
+    assert.equal(await page.locator('.clubChoice').count(),94);
+    await page.goto(url+'#events');
+    await page.waitForSelector('#fixtures[open] #eventList');
+    await page.goto(url+'#portfolio');
+    await page.waitForSelector('#art.portfolio');
+    assert.equal(await el('fixtures').evaluate(d=>d.open),false);
+    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+    console.log('Weather playback, pause, manual override, linked cameras and all 94 teams passed');
   }finally{await browser.close()}
 }
 check(...process.argv.slice(2)).catch(e=>{console.error(e);process.exitCode=1});

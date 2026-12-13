@@ -364,10 +364,10 @@ body{--sheet:linear-gradient(118deg,#101d2bec,#101923e8);--rim:1px solid #eaf6ff
  .console #live{min-height:21px;padding:0 6px;gap:4px;margin:0}
  .console .clock{gap:6px}
  .console .stamp{font-size:11px;margin-top:6px;gap:5px}
- .console .options{display:flex;flex-direction:column;position:absolute;top:auto;right:18px;bottom:102px;padding:0;gap:0;align-items:start;z-index:4;box-shadow:none;background:none;width:116px}
+ .console .options{display:flex;flex-direction:column;position:absolute;top:auto;right:18px;bottom:102px;padding:0;gap:0;align-items:start;z-index:4;box-shadow:none;background:none;width:clamp(134px,40vw,150px)}
  .console .options :is(.launch,.weatherBox){display:flex;justify-content:flex-start;border:0;width:100%;gap:6px;min-height:31px;background:transparent;box-shadow:none;color:inherit;font-size:11px;padding:0 3px}
  .console .options .chevron{margin-left:auto;display:block;width:11px}
- .console .options span{max-width:79px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .console .options span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .console .options svg:first-child{width:15px;height:15px}
  main .console #motion{top:auto;left:18px;bottom:40px;width:36px;height:36px;min-height:36px;position:absolute;z-index:4}
  .console .daylight{display:block;position:absolute;inset:auto 18px 27px 69px;width:auto;background:none;padding:0;box-shadow:none;min-height:0;z-index:4}

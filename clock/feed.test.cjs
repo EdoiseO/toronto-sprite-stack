@@ -126,3 +126,27 @@ test('road motion slows smoothly with wet, snowy and icy conditions',()=>{
   const live=feed.parse(sample(0,{temperature_2m:-1,snow_depth:.08}),now);
   assert.ok(Weather.profile('clear',live).roadSpeed<1);
 });
+
+test('the weather tour covers all 18 presets, including the thaw back to clear',()=>{
+  const {dwell,sequence,profile,cycle}=Weather;
+  assert.equal(dwell*sequence.length,54000);
+  assert.deepEqual([...sequence].sort(),Object.keys(Weather.presets).sort());
+  for(const [i,kind] of sequence.entries()){
+    const start=i*dwell,previous=profile(sequence.at(i-1)),target=profile(kind);
+    assert.deepEqual(cycle(start,null,true),target);
+    assert.deepEqual(cycle(start+1000),target);
+    const a=cycle(start),mid=cycle(start+380);
+    assert.equal(a.kind,kind);
+    assert.equal(a.closed,target.closed);
+    for(const key of Object.keys(target)){
+      if(typeof target[key]!=='number')continue;
+      assert.equal(a[key],previous[key],kind+' '+key);
+      assert.ok(Math.abs(mid[key]-(target[key]+previous[key])/2)<1e-8);
+    }
+    assert.deepEqual(cycle(start+54000),a);
+  }
+  const rain=profile('rain');
+  assert.equal(cycle(0,rain).wet,rain.wet);
+  assert.equal(cycle(54000,rain).cover,1);
+  assert.equal(cycle(55000,rain).cover,0);
+});

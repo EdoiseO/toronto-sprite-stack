@@ -6,7 +6,7 @@ The clock has two renderers. **Harbour**, **Skyline**, **Rooftops**, **Stadium**
 
 ## Start here
 
-[Open Panorama in the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site). Pick a camera across the top, use the compass for Places, and open **Tours** beside the clock for **24 hours**, **Watch dusk**, **Game day** and **Roof replay**. On a phone the camera row sits just above the clock. **Full screen** and **Orbit** hide the floating camera controls when idle.
+[Open Panorama in the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site). Pick a camera across the top, use the compass for Places, and open **Tours** beside the clock for **24 hours**, **Weather cycle**, **Watch dusk**, **Game day** and **Roof replay**. On a phone the camera row sits just above the clock. **Full screen** and **Orbit** hide the floating camera controls when idle.
 
 From the repository root run `python3 clock/build.py`. Open the resulting `clock/Toronto.html` in a browser with WebGL 2 and gzip DecompressionStream support. The standalone build embeds the complete scene, Classic motion and schedules. It works from disk without a server, sign-in or device location. The build uses the Python standard library.
 
@@ -15,6 +15,8 @@ Alternatively, run `python3 clock/serve.py` and open [localhost](http://127.0.0.
 The web build uses relative, content-hashed files. The standalone file embeds them. Both start offline with respect to external services. The only external reads triggered by the player are optional weather, MLB and server-side train checks. Source and location links open separately on request.
 
 ## Cameras and places
+
+Use **? → Skyline camera** to choose **Downtown** or **Tower on the left**. The Skyline button returns to that angle. The latter matches the original portfolio on desktop and in portrait, with the 3D camera still free to turn.
 
 Drag to turn and tilt. Hold Shift while dragging to pan. Use two fingers to pan or pinch, or use the scroll wheel to zoom. A focused scene also accepts arrow keys, Shift + arrows, +, − and Home. **Orbit** takes a minute to go around the chosen point. The controls fade after a few seconds during orbit and full screen. Tap, move the pointer or focus a button to reveal them again.
 
@@ -39,10 +41,13 @@ A **Projected** board assumes 150 minutes for basketball or three hours for the 
 - Open **Bookmarks** and choose **Save this scene** to keep the Toronto date, minute, camera pose, marked place, lake settings and weather preset in this browser. Choose a saved entry to return to it or **Remove** to delete it. Live conditions save as the nearest preset. Reopening a scene stops any tour and leaves the weather feed off. Bookmarks are local to the browser and player address.
 - **Scene link ↗** opens the current scene in another tab. Copy that link to share a view, or use [an example in the standalone player](#scene-links) below.
 - **24 hours** speeds through the selected day in 96 seconds. **Watch dusk** takes 26 seconds to cover the 110 minutes around sunset. **Game day** goes to the June preview. Each stops at its final time.
+- **Weather cycle** runs all 18 presets in a 54-second loop. Open **Tours → Weather cycle** or choose **Cycle all 18** in the weather menu. The time stays fixed while the conditions change. You can pause, change the camera or orbit. Select a weather preset or choose **Stop weather cycle** to end the loop. The tour works offline and stops any weather feed.
 - **Roof replay** cycles the roof in 15 seconds and restores the previous time selection or live clock. Choose **Clear skies** to enable replay when the weather has closed the dome.
 - Reduced motion starts with parked sprites and still weather. Time and light still update. Tours and replays require an explicit action. The motion button controls the trains, road traffic, tower and weather animation. A browser without WebGL 2 gets a simple still blend. If motion decoding fails, the lit city remains visible.
 
 ## Scene links
+
+Open [the tower-left camera](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) with `#portfolio`. Use `#weather` for the weather cycle from the starting camera. For a specific time and angle, append `&tour=weather` to a dated scene such as [the tower-left view at 20:15](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). Open [the schedule](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#events) with `#events` or [all 94 team marks](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) with `#teams`.
 
 Append a scene fragment to the player address. For example, `Toronto.html#stadium?at=2026-06-12T23:47Z` goes to Yankees at Blue Jays at 19:47 in Toronto. Try `#water?at=2026-06-12T18:00Z&sky=downpour&level=high` for the shoreline. The UTC minute keeps the two occurrences of 01:30 distinct when the clocks go back.
 
