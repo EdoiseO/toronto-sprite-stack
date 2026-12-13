@@ -9,7 +9,7 @@ const {scene,launch,open}=require('./scene.cjs');
 async function prepare({spec,games,events,rail,width,height,film,classic}){
   const canvas=document.getElementById('world');
   canvas.hidden=false;
-  // Supersample the small README loop so individual lit windows remain
+  // Supersample the full-width README loop so individual lit windows remain
   // stable as the camera sweeps past narrow, oblique façades.
   const scale=film==='orbit'?2:1;
   const clean=film==='cinematic';
@@ -224,7 +224,7 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
   window.tourFrame=([seconds,still])=>{
     if(film==='orbit'){
       const u=seconds/16;
-      scene({minute:1212+113*Math.cos(2*Math.PI*u),camera:[84,143,204,8+360*u,35,1920],time:u*60});
+      scene({minute:1212+113*Math.cos(2*Math.PI*u),camera:[122,64,204,8+360*u,38,1780],time:u*60});
     }else if(film==='roof'){
       pair(Camera.clamp(Math.min(seconds-.5,14.5-seconds)/6,0,1));
     }else{
@@ -242,7 +242,7 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
     }
     if(gl.getError())throw Error('Error drawing '+seconds);
     if(film==='roof')still=true;
-    if(!still&&film==='orbit')return output.toDataURL('image/webp',.60).split(',')[1];
+    if(!still&&film==='orbit')return output.toDataURL('image/webp',.46).split(',')[1];
     return output.toDataURL(still?'image/png':'image/jpeg',.975).split(',')[1];
   };
   return film==='orbit'?16:film==='roof'?15:clean?length:length+6;
@@ -255,7 +255,7 @@ async function main(root,film,output,...samples){
   const {html,data}=scene(root);
   const loop=film==='orbit';
   if(film==='roof')data.classic=scene(root,true).data;
-  const [width,height,fps]=loop?[704,396,12]:film==='cinematic'?[1920,1080,30]:[1600,900,film==='roof'?60:30];
+  const [width,height,fps]=loop?[960,540,10]:film==='cinematic'?[1920,1080,30]:[1600,900,film==='roof'?60:30];
   const browser=await launch();
   let encoder;
   try{

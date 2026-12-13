@@ -1,6 +1,6 @@
 # Toronto from the harbour
 
-[![A turn around the Railway Lands at dusk](Toronto-orbit.webp)](../clock/README.md)
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="Toronto-orbit.webp" width="100%" alt="A full orbit of the CN Tower, Rogers Centre and Toronto Harbour from dusk to night"></a>
 
 [Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 

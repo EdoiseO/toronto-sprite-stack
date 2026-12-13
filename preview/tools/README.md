@@ -35,7 +35,7 @@ node preview/tools/atlas.cjs ../toronto-player ../atlas
 
 The 90-second cinematic renders the 3D scene at 1920 × 1080 and 30 fps. It skips the title cards, event boards and outro text and includes dedicated shots of the station entrance, Old City Hall and CIBC Square. Its H.264 encoder caps the bit rate to keep the file under 100 MiB.
 
-The annotated camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 seconds at 60 fps. Both films are 1600 × 900. The supersampled 704 × 396 orbit runs for 16 seconds at 12 fps. Supply an output directory followed by sample times in seconds to render individual PNGs. The atlas command produces three JPEG studies covering the lake, daylight weather and night weather.
+The annotated camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 seconds at 60 fps. Both films are 1600 × 900. The supersampled 960 × 540 orbit runs for 16 seconds at 10 fps. Supply an output directory followed by sample times in seconds to render individual PNGs. The atlas command produces three JPEG studies covering the lake, daylight weather and night weather.
 
 [scene.cjs](scene.cjs) reads the same embedded shaders, survey mesh, textures and fixture tables that the player uses. The capture tools run with networking disabled. Browser versions and system fonts can affect individual pixels.
 

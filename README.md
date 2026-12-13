@@ -1,6 +1,6 @@
 # Toronto Sprite Stack
 
-[![A complete turn around the CN Tower, Rogers Centre and the Toronto waterfront at golden hour](preview/Toronto-orbit.webp)](clock/README.md)
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="preview/Toronto-orbit.webp" width="100%" alt="A full orbit of the CN Tower, Rogers Centre and Toronto Harbour from dusk to night"></a>
 
 [Watch the 90-second cinematic](preview/Toronto-cinematic.mp4) · [Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
 
