@@ -1,8 +1,8 @@
-# Toronto from the harbour
+# Toronto · Tower-left portfolio
 
-[![A turn around the Railway Lands at dusk](Toronto-orbit.webp)](../clock/README.md)
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="../assets/Toronto-lights.gif" width="100%" alt="Tower-left nighttime portfolio composition, built from the updated city"></a>
 
-[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
+[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 
 ## Explore the 3D scene
 

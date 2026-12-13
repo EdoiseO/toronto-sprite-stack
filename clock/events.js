@@ -18,7 +18,7 @@ const Events=(()=>{
       const park=row.park??(row.league==='MLB');
       const home={MLB:'Blue Jays',NHL:'Maple Leafs',NBA:'Raptors',AHL:'Marlies'}[row.league];
       const {date,time}=T.civil(row.start);
-      return {...row,park,date,time,venue:park?'Rogers Centre':'Scotiabank Arena',
+      return {...row,park,date,time,home:home?'Toronto '+home:null,venue:park?'Rogers Centre':'Scotiabank Arena',
         title:home?row.name+' at Toronto '+home:row.name,anchor:park?stadium:arena,
         end:row.start+(row.league==='NBA'?150:180)*60000};
     });
@@ -83,7 +83,22 @@ const Events=(()=>{
     if(!r.ok)throw Error('MLB unavailable');
     return parse(await r.json(),event.id,Date.now());
   }
-  return {fixtures,venues,search,phase,arenaProgram,parse,read};
+  // Team identity includes the league. TOR and several other short codes
+  // belong to different clubs across the four schedules.
+  function clubs(rows,query='',league=''){
+    const result=new Map(),terms=words(query).split(' ').filter(Boolean);
+    for(const row of rows){
+      if(!row.code||league&&row.league!==league)continue;
+      for(const [code,name] of [[row.code,row.name],['TOR',row.home]]){
+        const key=row.league+':'+code;
+        if(result.has(key))continue;
+        const full=words([row.league,code,name].join(' '));
+        if(terms.every(term=>full.includes(term)))result.set(key,{key,code,name,league:row.league});
+      }
+    }
+    return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'en-CA'));
+  }
+  return {fixtures,venues,search,clubs,phase,arenaProgram,parse,read};
 })();
 if(typeof module!=='undefined')module.exports=Events;
 
@@ -287,17 +302,11 @@ function eventBoard(el,atlas){
 
 function eventControls(data,select,refresh,anchors){
   const $=key=>document.getElementById(key),rows=Events.fixtures(data);
-  const dialog=$('fixtures'),list=$('eventList'),from=$('eventDate'),venue=$('venue');
-  const query=$('eventSearch');
+  const dialog=$('fixtures');
   const primary=$('board'),secondary=primary.cloneNode(true);
   secondary.id='otherBoard';primary.after(secondary);
-  let featured;
-  const atlas=eventCrests(()=>{
-    refresh();
-    if(dialog.open&&featured)showCrests(featured);
-  });
-  const boards=[eventBoard(primary,atlas),eventBoard(secondary,atlas)];
-  const format=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Toronto'});
+  const browser=fixtureBrowser(rows,jump,refresh);
+  const boards=[eventBoard(primary,browser.atlas),eventBoard(secondary,browser.atlas)];
   let live=null,request=null,report=null,stamp,choices=[],preference;
   function jump(row){
     if(!row)return;
@@ -305,82 +314,15 @@ function eventControls(data,select,refresh,anchors){
     preference=row.park;select(row);
     dialog.close();
   }
-  function showCrests(row){
-    const card=list.querySelector('.matchup');
-    if(!card||!atlas?.naturalWidth)return;
-    const size=54;
-    for(const [i,code] of [row.code,'TOR'].entries()){
-      const mark=card.querySelectorAll('canvas')[i];
-      mark.width=mark.height=size;
-      mark.hidden=!paintCrest(mark.getContext('2d'),atlas,row.league+':'+code,0,0,size);
-    }
-  }
-  // Keep the selected game first on double-booked nights. The larger
-  // emblems can be inspected here without covering the stadium in the city.
-  function matchup(btn,row){
-    btn.className='matchup';
-    const side=code=>{
-      const team=document.createElement('span'),mark=document.createElement('canvas');
-      team.className='team';mark.hidden=true;mark.setAttribute('aria-hidden','true');
-      team.append(mark,code);
-      return team;
-    };
-    const copy=document.createElement('span'),time=document.createElement('b'),meta=document.createElement('span');
-    time.textContent=row.league+' · '+row.time;
-    meta.className='meta';meta.textContent=format.format(row.start)+' · '+row.venue;
-    copy.append(time,row.title,meta);
-    btn.append(side(row.code),copy,side('TOR'));
-    btn.setAttribute('aria-label','Preview '+row.title+' · '+time.textContent+' · '+meta.textContent);
-  }
-  function browse(selected){
-    const {later,earlier}=Events.search(rows,from.value,venue.value,query.value);
-    const focus=later.indexOf(selected);
-    if(focus>0)later.unshift(...later.splice(focus,1));
-    const results=later.concat(earlier);
-    featured=results[0]?.code?results[0]:null;
-    list.replaceChildren();list.scrollTop=0;
-    if(!results.length)list.textContent=query.value?'No matches. Try another name or venue.':
-      'No more fixtures in this snapshot. Try an earlier date.';
-    for(const row of results){
-      if(row===earlier[0]){
-        const divider=document.createElement('li');
-        divider.className='earlier';divider.textContent='Before '+from.value;
-        list.append(divider);
-      }
-      const li=document.createElement('li'),btn=document.createElement('button');
-      const meta=document.createElement('span'),source=document.createElement('a');
-      meta.className='meta';
-      meta.textContent=format.format(row.start)+' · '+row.time+' · '+row.venue;
-      if(row===featured)matchup(btn,row);
-      else{btn.textContent=row.title;btn.append(meta)}
-      btn.onclick=()=>jump(row);
-      source.href=row.url;source.target='_blank';source.rel='noopener noreferrer';
-      source.textContent='Info ↗';source.setAttribute('aria-label',row.title+' details');
-      li.append(btn,source);list.append(li);
-    }
-    if(featured)showCrests(featured);
-  }
   function open(selected){
-    from.value=selected?.date||stamp||Toronto.civil(Date.now()).date;
-    venue.value=query.value='';
     const today=Toronto.civil(Date.now()).date;
     live=rows.find(row=>row.id&&row.date===today&&Date.now()<row.end+3*3600000);
-    $('scores').hidden=!live;
     $('scoreNote').hidden=true;
-    browse(selected);dialog.showModal();dialog.scrollTop=0;
+    browser.open(selected,stamp||today,!!live);
   }
   $('events').onclick=()=>open(choices[0]?.row);
   primary.onclick=()=>open(choices[0]?.row);
   secondary.onclick=()=>open(choices[1]?.row);
-  from.onchange=venue.onchange=query.oninput=()=>browse();
-  query.onkeydown=e=>{
-    if(e.key==='Enter'&&!e.isComposing){
-      // Closing the dialog restores focus to the originating board. Consume
-      // the key so that it cannot click that button and reopen the dialog.
-      e.preventDefault();
-      list.querySelector('button')?.click();
-    }
-  };
   $('sample').onclick=()=>jump(rows.find(r=>r.id===822803)??rows.find(r=>r.id));
   $('boardStyle').onchange=$('showBoard').onchange=$('showConfetti').onchange=refresh;
   $('scores').onclick=async()=>{

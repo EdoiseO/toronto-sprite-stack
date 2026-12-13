@@ -32,14 +32,46 @@ async function openViewer(browser, mobile) {
   assert.equal(await page.locator('#market').isVisible(), false);
   assert.equal(await page.locator('#film').evaluate(video => video.paused), true);
   assert.match(await page.locator('#tools a, #controls a').getAttribute('href'),
-    /toronto-sprite-stack\/tree\/feature\/toronto-solar-clock$/);
+    /toronto-sprite-stack\/tree\/feature\/portfolio-tower-left$/);
   return page;
+}
+
+async function checkLoops(page, mobile) {
+  const press = id => mobile ? page.tap(id) : page.click(id);
+  const video = id => page.locator('#'+id);
+  await press('#motion');
+  await page.waitForFunction(() => document.querySelector('#film').currentTime > .1);
+  await video('film').evaluate(v => { v.currentTime = 29.25; });
+  await page.waitForFunction(() => !document.querySelector('#film').seeking);
+  await press('#day');
+  await page.waitForFunction(() => {
+    const v = document.getElementById('dayFilm');
+    return !v.paused && !v.seeking && v.currentTime > 29 && v.classList.contains('playing');
+  });
+  const clocks = await page.evaluate(() => [...document.querySelectorAll('video')].map(v =>
+    [v.currentTime, v.duration, v.paused, v.loop, v.videoWidth, v.videoHeight]));
+  assert.deepEqual(clocks[0].slice(1), [60, true, true, 2320, 1316]);
+  assert.deepEqual(clocks[1].slice(1), [60, false, true, 2320, 1316]);
+  assert.ok(Math.abs(clocks[1][0]-clocks[0][0]) < 1);
+  await video('dayFilm').evaluate(v => { v.currentTime = v.duration - .15; });
+  await page.waitForFunction(() => {
+    const v = document.getElementById('dayFilm');
+    return !v.paused && !v.seeking && v.currentTime < 2 && getComputedStyle(v).opacity === '1';
+  });
+  await press('#night');
+  await page.waitForFunction(() => {
+    const v = document.getElementById('film');
+    return !v.paused && !v.seeking && v.currentTime < 3;
+  });
+  await press('#motion');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('video')].every(v => v.paused)));
 }
 
 async function check() {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const full = await openViewer(browser, false);
+    await checkLoops(full, false);
     await full.click('#day');
     assert.equal(await full.locator('#day').getAttribute('aria-pressed'), 'true');
     await full.keyboard.press('Escape');
@@ -48,6 +80,7 @@ async function check() {
     await full.close();
 
     const phone = await openViewer(browser, true);
+    await checkLoops(phone, true);
     await phone.tap('#save');
     const preview = phone.locator('#saveDialog[open] img');
     await preview.waitFor();

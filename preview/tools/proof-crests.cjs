@@ -74,7 +74,7 @@ async function proof(names){
     selected=button;button.setAttribute('aria-pressed','true');
     const [league,code]=key.split(':');
     // Toronto is always the home team. Never pair it against itself.
-    if(code==='TOR')key=league+':'+({MLB:'BAL',NBA:'MIA',NHL:'MTL'})[league];
+    if(code==='TOR')key=league+':'+({MLB:'BAL',NBA:'MIA',NHL:'MTL',AHL:'BEL'})[league];
     document.getElementById('matchup').textContent=names[key]+' at '+names[league+':TOR'];
     cards.replaceChildren();
     if(panel.classList.contains('study')){
@@ -94,7 +94,7 @@ async function proof(names){
   }
   function show(league,preferred){
     for(const b of leagues.children)b.setAttribute('aria-pressed',String(b.textContent===league));
-    const keys=Crests.keys.filter(k=>k.startsWith(league+':'));
+    const keys=league==='All'?Crests.keys:Crests.keys.filter(k=>k.startsWith(league+':'));
     document.getElementById('count').textContent=keys.length+' clubs';
     const study=keys.every(key=>Crests.large?.keys.includes(key));
     panel.classList.toggle('study',study);
@@ -104,11 +104,14 @@ async function proof(names){
     matrix.replaceChildren();
     matrix.style.setProperty('--three',Math.ceil(keys.length/3));
     matrix.style.setProperty('--two',Math.ceil(keys.length/2));
-    const start=keys.includes(preferred)?preferred:league+(league==='MLB'?':BAL':':TOR');
+    const start=keys.includes(preferred)?preferred:league==='All'?'NHL:ANA':league+(league==='MLB'?':BAL':':TOR');
     let initial;
     for(const [i,key] of keys.entries()){
       const row=document.createElement('button'),code=key.split(':')[1];
-      row.textContent=code;
+      const id=document.createElement('b');
+      id.textContent=code;
+      if(league==='All')id.dataset.sport=key.split(':')[0];
+      row.append(id);
       row.title=names[key];
       row.setAttribute('aria-label','Preview '+code+' in all sizes · '+names[key]);
       row.setAttribute('aria-pressed','false');
@@ -134,12 +137,12 @@ async function proof(names){
   function openSelection(){
     const selection=location.hash.slice(1).toUpperCase();
     const [league]=selection.split(':');
-    show(['NBA','NHL'].includes(league)?league:'MLB',selection);
+    show(['MLB','NBA','NHL','AHL'].includes(league)?league:'All',selection);
   }
   window.addEventListener('hashchange',openSelection);
   openSelection();
 }
-const names={'MLB:TOR':'Toronto Blue Jays','NBA:TOR':'Toronto Raptors','NHL:TOR':'Toronto Maple Leafs'};
+const names={'MLB:TOR':'Toronto Blue Jays','NBA:TOR':'Toronto Raptors','NHL:TOR':'Toronto Maple Leafs','AHL:TOR':'Toronto Marlies'};
 for(const [,code,name] of Object.values(JSON.parse(clock('data/opponents.json'))))names['MLB:'+code]=name;
 for(const [,league,code,name] of JSON.parse(clock('data/nearby.json')))if(code)names[league+':'+code]=name;
 const destination=process.argv[2];
@@ -150,22 +153,23 @@ const html=`<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Toronto · Scoreboard sprites</title>
 <style>
 ${clock('style.css')}
-body{display:block;padding:26px 16px 22px}
+body{display:block;overflow:auto;padding:26px 16px 22px;background:#0b131e}
 #proof{width:100%;max-width:1180px;margin:auto}
 #top,#leagues,#cards,#cards>div{display:flex;align-items:center;gap:8px}
 #top{justify-content:space-between;gap:14px;flex-wrap:wrap}
-#proof h1{font-size:26px;gap:12px}
+#proof h1{font-size:26px;gap:12px;flex-direction:row;align-items:baseline;letter-spacing:-.8px}
 #count{display:inline;color:var(--ash);font:400 14px ui-monospace,monospace;letter-spacing:0}
-#leagues{padding:3px;border-radius:10px;background:#17212c}
-#leagues button[aria-pressed=true]{background:#3c3026;color:#ffd29b}
-#cards{background:#28394b;gap:12px 26px;justify-content:center;margin:18px 0 12px;
+#leagues{padding:4px;border-radius:13px;background:#192637;gap:2px}
+#leagues button{min-width:54px;transition:none}
+#leagues button[aria-pressed=true]{background:var(--gold);color:#162030;font-weight:650}
+#cards{background:#1b2a3b;border:1px solid #35485e;gap:14px 19px;justify-content:center;margin:18px 0 12px;
   padding:14px 6px;border-radius:10px;flex-wrap:wrap;align-items:flex-end}
 #cards>div{justify-content:flex-end;flex-direction:column}
 #cards small{font:12px ui-monospace,monospace;color:#d2e0ef}
 #proof p{font-size:13px;line-height:1.5;color:#afbfce;margin:13px 0}
 #summary{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:14px 0;font-size:13px}
 #legend{color:#afbfce}
-#summary label{font-size:13px;color:#d7e4f1;display:flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer}
+#summary label{font-size:13px;min-height:32px;color:#d7e4f1;display:flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer}
 #compare{min-height:16px;width:16px;height:16px;margin:0;accent-color:var(--gold)}
 #pair{display:flex;align-items:center;font:13px ui-monospace,monospace;color:#a5dffb;gap:7px;
   background:#101e33;padding:10px;border:1px solid #59718c;border-radius:7px}
@@ -176,8 +180,10 @@ canvas[data-club]{image-rendering:pixelated}
 @media(max-width:380px){
  #proof h1{font-size:21px}
  #count{font-size:12px}
- #top{gap:10px}
- #matrix>button{font-size:12px}
+ body{padding:18px 9px}
+ #top{gap:14px}
+ #leagues{width:100%}
+ #leagues button{flex:1;min-width:0;padding:0 7px}
  .study #matrix canvas[data-club]{padding-right:3px}
 }
 #matrix{display:grid;gap:4px 14px;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -191,20 +197,23 @@ canvas[data-club]{image-rendering:pixelated}
 #matrix>button{width:100%;display:grid;grid-template-columns:1.1fr 1.25fr 1fr 1fr .9fr .7fr .6fr;
   color:#c7e4ff;background:#101e33;gap:1px;justify-items:center;min-height:54px;margin:0;
   font:14px ui-monospace,monospace;padding:2px 4px}
+@media(max-width:380px){#matrix>button{font-size:12px}}
 #matrix>button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #matrix>button:hover{border-color:#a8c9ee}
 #matrix span{position:relative;overflow:hidden;pointer-events:none}
+#matrix b{font-weight:500}
+#matrix b[data-sport]::before{content:attr(data-sport);display:block;color:#8da4be;font:500 9px/1.4 system-ui;letter-spacing:.45px}
 </style><body>${markup}
 <div id="proof" role="main">
 <div id="top"><h1>Scoreboard sprites <span id="count"></span></h1>
-<div id="leagues" role="group" aria-label="League"><button>MLB</button><button>NBA</button><button>NHL</button></div></div>
+<div id="leagues" role="group" aria-label="League"><button>All</button><button>MLB</button><button>NBA</button><button>NHL</button><button>AHL</button></div></div>
 <div id="cards"></div>
 <div id="summary">
   <b id="matchup" aria-live="polite"></b><span id="legend"></span>
   <label hidden><input type="checkbox" id="compare">Compare with 22 px enlarged to 54 px</label>
 </div>
 <div id="matrix" role="group" aria-label="Team previews"></div>
-<p>Private design study · Team marks belong to their respective owners.</p>
+<p>Team marks belong to their respective clubs and leagues.</p>
 </div>
 <script>
 ${clock('solar.js')}

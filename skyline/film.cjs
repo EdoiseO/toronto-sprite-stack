@@ -40,7 +40,7 @@ window.drawFrame=async f=>{
  const opacity=ease((t-1.5)/.26)*(1-ease((t-4.55)/.43));
  Object.assign(cursor.style,{left:(x-2)+'px',top:(y-2)+'px',opacity,transform:'scale('+(1-.22*(1-ease(dist/.17)))+')'});
  Object.assign(pulse.style,{left:(x-22)+'px',top:(y-22)+'px',opacity:dur>=0?1-ease(dur/.43):0,transform:'scale('+(0.2+1.2*ease(dur/.43))+')'});
- const target=(Math.floor(f*16/30)+1)/16;
+ const target=(Math.floor(f*24/30)+1)/24;
  if(Math.abs(film.currentTime-target)>.001){
   await new Promise(r=>{film.onseeked=()=>{film.onseeked=null;r()};film.currentTime=target});
  }
@@ -53,7 +53,7 @@ window.drawFrame=async f=>{
   const page=await b.newPage({viewport:{width:960,height:562},deviceScaleFactor:1.5});
   await page.setContent(doc);
   await page.evaluate(()=>window.startFilm());
-  const enc=cp.spawn('ffmpeg',['-nostdin','-n','-loglevel','error','-f','image2pipe','-vcodec','mjpeg','-framerate','30','-i','-','-vf','scale=1440:844:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-crf','13','-preset','fast','-threads','4','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',output],{stdio:['pipe','inherit','inherit']});
+  const enc=cp.spawn('ffmpeg',['-nostdin','-n','-loglevel','error','-f','image2pipe','-vcodec','mjpeg','-framerate','30','-i','-','-vf','scale=1440:844:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-crf','13','-preset','fast','-threads','2','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',output],{stdio:['pipe','inherit','inherit']});
   for(let f=0;f<222;f++){
    const sample=await page.evaluate(f=>window.drawFrame(f),f);
    if(sample)console.log(sample);

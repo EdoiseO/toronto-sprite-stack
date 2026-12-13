@@ -99,6 +99,20 @@ async function check(input,proof){
     };
     await click('board');
     await match('NHL',/Anaheim Ducks/,54);await scene('hockey');
+    const marks=hasCrests?'.clubArt':'.fallbackCode';
+    const rows=page.locator('#eventList .eventRow:has(.clubLine)');
+    assert.ok(await rows.count()>20);
+    assert.equal(await rows.locator(marks).count(),2*await rows.count());
+    await click('seeTeams');
+    assert.equal(await page.locator('.clubChoice').count(),94);
+    assert.equal(await page.locator('.clubChoice '+marks).count(),94);
+    await scene('teams');
+    for(const [name,n] of [['MLB',30],['NBA',30],['NHL',32],['AHL',2]]){
+      await page.locator('[data-league="'+name+'"]').click();
+      assert.equal(await page.locator('.clubChoice').count(),n);
+    }
+    await page.locator('[data-team="AHL:TOR"]').click();
+    await match('AHL',/Belleville Senators/,54);
     await el('eventSearch').fill('Miami Marlins');
     await match('MLB',/Miami Marlins/,54);
     assert.equal(await page.locator('#eventList button').count(),3);
@@ -182,7 +196,10 @@ async function check(input,proof){
     await scene('baseball');
     assert.match(await el('board').getAttribute('aria-label'),/Yankees.*Projected/);
     await click('board');await match('MLB',/Yankees/,54);
-    await choose('boardStyle','compact');await page.keyboard.press('Escape');
+    await click('eventOptions');await choose('boardStyle','compact');
+    await page.keyboard.press('Escape');
+    assert.equal(await el('boardOptions').isVisible(),false);
+    await page.keyboard.press('Escape');
     await page.waitForSelector('#board.compact');
     await click('replay');await page.waitForTimeout(1280);await click('motion');
     await page.waitForTimeout(150);
@@ -242,6 +259,9 @@ async function check(input,proof){
     await view('rail');await scene('phone-train');
     await click('events');await el('eventDate').fill('2026-12-16');
     await match('NBA',/San Antonio Spurs/,54);await scene('phone-basketball');
+    await click('seeTeams');await scene('phone-teams');
+    assert.equal(await el('clubList').evaluate(d=>d.scrollWidth===d.clientWidth),true);
+    await click('seeSchedule');
     await click('sample');await scene('phone-score');
     await click('tourButton');await scene('phone-tours');
     assert.equal(await el('tourPanel').evaluate(d=>d.clientWidth===d.scrollWidth&&

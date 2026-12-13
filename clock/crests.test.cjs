@@ -12,9 +12,11 @@ function pixels(sheet=atlas){
   return (x,y)=>raw.subarray(y*stride+4*x+1,y*stride+4*x+5);
 }
 
-test('two transparent sheets cover every MLB, NBA and NHL matchup',()=>{
-  const expected=new Set(rows.filter(r=>r.code&&r.league!=='AHL').flatMap(r=>[r.league+':'+r.code,r.league+':TOR']));
-  assert.deepEqual(atlas.keys,[...expected].sort());
+test('two transparent sheets cover every MLB, NBA, NHL and AHL matchup',()=>{
+  const expected=new Set(rows.filter(r=>r.code).flatMap(r=>[r.league+':'+r.code,r.league+':TOR']));
+  assert.deepEqual([...atlas.keys].sort(),[...expected].sort());
+  assert.deepEqual(atlas.keys.slice(-2),['AHL:BEL','AHL:TOR']);
+  assert.deepEqual(atlas.keys.slice(0,-2),atlas.keys.slice(0,-2).sort());
   assert.equal(atlas.size,22);
   assert.equal(atlas.large.size,54);
   assert.deepEqual(atlas.large.keys,atlas.keys);
@@ -131,4 +133,27 @@ test('in Harbour the tail stays over the stadium while both team marks clear the
   const right=boardBounds(325,230,940,520,false,blocked);
   assert.ok(right.left>=296&&right.pin<38);
   assert.equal(boardBounds(265,230,940,520,false,blocked),undefined);
+});
+
+test('Belleville keeps both bands and Toronto keeps its gold crown on a white leaf',()=>{
+  for(const sheet of [atlas,atlas.large]){
+    const {size:n,columns,keys}=sheet,read=pixels(sheet);
+    for(const key of ['AHL:BEL','AHL:TOR']){
+      const i=keys.indexOf(key),l=i%columns*n,t=Math.floor(i/columns)*n;
+      let red=0,black=0,white=0,gold=0,x0=n,y0=n,x1=0,y1=0;
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+        const [r,g,b,a]=read(l+x,t+y);
+        if(a<128)continue;
+        x0=Math.min(x0,x);x1=Math.max(x1,x);
+        y0=Math.min(y0,y);y1=Math.max(y1,y);
+        if(y<n/2&&r>160&&g<100&&b<100)red++;
+        if(y>=n/2&&Math.max(r,g,b)<70)black++;
+        if(y<n/2&&Math.min(r,g,b)>170)white++;
+        if(y>=n/2&&Math.abs(x+.5-n/2)<n*.23&&r>160&&g>100&&b<128)gold++;
+      }
+      assert.ok(Math.abs(x0+x1+1-n)<=1&&Math.abs(y0+y1+1-n)<=1,key+' centred');
+      if(key==='AHL:BEL')assert.ok(red>n*n*.07&&black>n*n*.06,'red and black bands');
+      else assert.ok(white>n*n*.08&&gold>n*n*.01,'white leaf with a gold crown');
+    }
+  }
 });

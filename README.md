@@ -1,15 +1,16 @@
 # Toronto Sprite Stack
 
-[![A complete turn around the CN Tower, Rogers Centre and the Toronto waterfront at golden hour](preview/Toronto-orbit.webp)](clock/README.md)
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="assets/Toronto-lights.gif" width="100%" alt="Tower-left portfolio view with the animated CN Tower and open Rogers Centre"></a>
 
-[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+**[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio)** · [Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
 
-The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) opens the same 3D model with the tower on the left.
+The interactive preview is public. This branch opens with the CN Tower and Rogers Centre on the left, leaving the downtown blocks on the right for the Student Market window. The live clock and both portfolio viewers use the updated 3D buildings. Choose **Skyline** to restore this angle, **Harbour** for the [public Panorama view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) or **Classic** for the fixed camera.
 
 ## Run this branch
 
 ```sh
 python3 clock/build.py
+python3 skyline/build.py
 ```
 
 Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the club marks.
@@ -20,6 +21,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | --- | --- |
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
 | **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
+| **Events → Teams** | Choose any of 94 team marks and open a Toronto game. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
 | **Trains → Union Station → Sample day** | Choose the 11:15 arrival from Aldershot to ride along the rail corridor. |
 | **Places** | Find 48 landmarks, artworks and viewpoints and 123 named streets and drives. Compare a pin with Google Maps or rotate to inspect the rooftops. |
@@ -32,7 +34,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 
 ## Portfolio framing
 
-For a fixed composition within the clock, select **Classic**. For a freely rotating model and desktop and mobile artwork with the CN Tower on the left, use the [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left). The original Student Market exports and placement guides follow.
+The camera is registered against the 2320 × 1316 artwork. The base of the tower sits at (370, 1020) on desktop and (336, 1020) in the portrait crop. The marketplace stays on its own layer. Both viewers have matching day and night motion. Desktop includes rail traffic and the phone keeps its train-free composition.
 
 ## Explore the skyline · Desktop and mobile
 
@@ -42,9 +44,9 @@ Tap the white corners to reveal **Explore the skyline**. Tap again to hide the m
 
 [Watch the transition](preview/Explore-the-skyline.mp4) · [Build both viewers](skyline/README.md) · [Mobile artwork](skyline/mobile) · [Rebuild the README loops](preview/tools/README.md)
 
-## Student Market · v1.0.0
+## Student Market · Tower left
 
-This scene uses stacked sprites to show Toronto’s Railway Lands from above in Phillip Onofua’s portfolio. The fixed camera keeps the CN Tower and Rogers Centre in frame as the tower changes colour, trains pass and traffic moves through the city.
+The tower, animated vehicles and stadium in the following artwork come from the [3D clock](clock/README.md). The [render guide](skyline/README.md) explains how to rebuild it.
 
 ![Toronto at midnight with the CN Tower, Rogers Centre and the financial district](assets/Toronto-midnight.png)
 
@@ -54,11 +56,12 @@ This scene uses stacked sprites to show Toronto’s Railway Lands from above in 
 | --- | --- |
 | [Midnight PNG](assets/Toronto-midnight.png) | Night background and animation poster |
 | [Daylight PNG](assets/Toronto-daylight.png) | Day background at the same camera position |
-| [Animated GIF](assets/Toronto-lights.gif) | 16.5-second loop used in the Figma prototype |
-| [City MP4](assets/Toronto-motion.mp4) | Clean 16.5-second animation at 16 fps |
+| [Animated GIF](assets/Toronto-lights.gif) | 15-second light study for Figma |
+| [Night MP4](assets/Toronto-motion.mp4) | Tower colour cycle and traffic at 24 fps for one minute |
+| [Day MP4](assets/Toronto-day-motion.mp4) | Daylight motion with matching vehicle positions |
 | [Student Market preview](preview/Student-Market-shadows.mp4) | Animation with the marketplace window in place |
 
-The four city assets are 2320 × 1316. All share the same framing. Keep the marketplace window on a separate layer so its link and size remain editable. The preview shows the desktop composition at 1160 × 658.
+The five desktop city assets are 2320 × 1316. All share the same framing. Keep the marketplace window on a separate layer so its link and size remain editable. The preview shows the desktop composition at 1160 × 658.
 
 ## Recreate the portfolio layout
 
@@ -76,14 +79,7 @@ Use the same crop for all three states. The prototype starts at midnight, change
 
 ## Edit or render the scene
 
-Open the [renderer instructions](source/README.md) for dependencies, camera settings and lighting controls. The two source directories share code. Keep them together. The saved artwork is ready for reuse without rendering. Within the source tree, older review images support the original scene tools.
-
-To render just the stills from the repository root after installing the dependencies, run
-
-```sh
-cd source
-python3 toronto-railway-lands/city_motion.py --daylight --stills-only --output wide
-```
+Follow the [portfolio render guide](skyline/README.md) to create the tower-left day and night artwork from a 3D web build. The [voxel renderer](source/README.md) and [mesh exporter](clock/orbit.md) are available for architectural edits.
 
 The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matching day view. Verify the packaged files from the repository root on macOS with `shasum -a 256 -c SHA256SUMS`.
 

@@ -19,6 +19,8 @@ def bundle(page):
         return f'src="data:{mime};base64,{encoded}"'
 
     html = (HERE / f"{page}.html").read_text(encoding="utf-8")
+    motion = (HERE / "motion.js").read_text(encoding="utf-8")
+    html = html.replace('<script src="motion.js"></script>', f'<script>{motion}</script>')
     return re.sub(r'\bsrc="([^"]+)"', embed, html)
 
 

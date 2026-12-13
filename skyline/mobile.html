@@ -46,10 +46,10 @@ body{display:grid;place-items:center;width:100vw;height:100vh;height:100dvh;back
 #city{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:hidden;outline-offset:-4px}
 #scene,.plate,.shade{pointer-events:none;user-select:none}
 .plate,.shade{position:absolute;inset:0;display:block;width:100%;height:100%}
-#noon{opacity:0;transition:opacity .5s ease-in-out}
+#noon,#dayFilm{opacity:0;transition:opacity .5s ease-in-out}
 #film{opacity:0;transition:opacity .75s ease-in-out}
 #film.playing{opacity:1}
-#stage.day #noon{opacity:1}
+#stage.day #noon,#stage.day #dayFilm.playing{opacity:1}
 .shade{background:linear-gradient(90deg,rgba(4,10,18,.025),rgba(4,10,18,0) 17%,rgba(4,10,18,.12) 27%,rgba(4,10,18,.22) 64%,rgba(4,10,18,.05));transition:opacity .4s}
 #market{
   display:block;position:absolute;left:25.51724%;top:18.16945%;
@@ -154,8 +154,9 @@ html.using-pointer :focus-visible{outline:none;box-shadow:none}
   <section id="art" aria-label="Toronto Railway Lands">
     <button id="city" type="button" aria-label="Show Toronto by day">
       <span id="scene"><img class="plate" id="midnight" src="mobile/night.png" alt="" draggable="false">
-      <video class="plate" id="film" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" src="mobile/motion.mp4"></video>
-      <img class="plate" id="noon" src="mobile/day.png" alt="" draggable="false"></span>
+      <video class="plate" id="film" muted playsinline loop preload="auto" disablepictureinpicture aria-hidden="true" src="mobile/motion.mp4"></video>
+      <img class="plate" id="noon" src="mobile/day.png" alt="" draggable="false">
+      <video class="plate" id="dayFilm" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true" src="mobile/day-motion.mp4"></video></span>
     </button>
     <div class="shade"></div>
     <a id="market" href="https://student-market-of-toronto.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Open Student Market in a new tab"><img id="shop-image" src="market-window.png" alt="Student Market of Toronto in a desktop browser" draggable="false"></a>
@@ -176,7 +177,7 @@ html.using-pointer :focus-visible{outline:none;box-shadow:none}
         <svg class="pause" viewBox="0 0 20 20"><path d="M7 4v12M13 4v12" stroke-width="2.5"/></svg>
         <svg class="play" viewBox="0 0 20 20"><path d="M5 3 16 10 5 17Z" fill="currentColor" stroke-width="1.2"/></svg>
       </button>
-      <a aria-label="View the project on GitHub in a new tab" title="View project on GitHub" href="https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/toronto-solar-clock" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewBox="0 0 20 20" class="github"><path d="M10.0001 0.797363C4.78961 0.797363 0.564453 5.02158 0.564453 10.233C0.564453 14.4021 3.26805 17.9388 7.01711 19.1866C7.48852 19.2741 7.66164 18.9819 7.66164 18.7327C7.66164 18.5077 7.65289 17.7644 7.64883 16.976C5.02383 17.5467 4.46992 15.8627 4.46992 15.8627C4.0407 14.7721 3.42227 14.4821 3.42227 14.4821C2.56602 13.8964 3.4868 13.9086 3.4868 13.9086C4.43414 13.975 4.9332 14.881 4.9332 14.881C5.77477 16.3231 7.14055 15.9063 7.67898 15.6653C7.76367 15.0555 8.0082 14.6391 8.27805 14.4035C6.18227 14.1652 3.97898 13.356 3.97898 9.74049C3.97898 8.71033 4.34773 7.86861 4.95133 7.20768C4.8532 6.97018 4.53023 6.01049 5.04258 4.7108C5.04258 4.7108 5.83477 4.45721 7.63789 5.67799C8.3907 5.46877 9.19805 5.36361 10.0001 5.36002C10.8016 5.36361 11.6095 5.46846 12.3637 5.67768C14.1646 4.4569 14.9559 4.71049 14.9559 4.71049C15.4695 6.01002 15.1465 6.96986 15.0485 7.20736C15.6535 7.8683 16.0196 8.71002 16.0196 9.74018C16.0196 13.3642 13.8123 14.1621 11.7112 14.3958C12.0498 14.6886 12.3513 15.263 12.3513 16.1431C12.3513 17.4056 12.3404 18.4217 12.3404 18.7325C12.3404 18.9836 12.5104 19.2778 12.9885 19.1852C16.7354 17.9361 19.4359 14.4005 19.4359 10.233C19.4357 5.02189 15.211 0.797363 10.0001 0.797363Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/><path d="M4.13812 14.3448C4.11734 14.3917 4.04359 14.4057 3.9764 14.3737C3.90765 14.3431 3.86937 14.2792 3.89156 14.2321C3.91187 14.1837 3.98578 14.1704 4.05406 14.2028C4.12281 14.2335 4.16187 14.2981 4.13797 14.3449L4.13812 14.3448ZM4.52031 14.7712C4.47547 14.8129 4.3875 14.7935 4.32781 14.7274C4.26593 14.6618 4.25437 14.5738 4.30015 14.5315C4.34672 14.4899 4.43203 14.5096 4.4939 14.5753C4.55547 14.6418 4.56765 14.729 4.52047 14.7713L4.52031 14.7712ZM4.8925 15.3145C4.83468 15.3548 4.74 15.3171 4.68156 15.2332C4.62375 15.1492 4.62375 15.0484 4.68312 15.0082C4.7414 14.9679 4.83468 15.0043 4.89406 15.0874C4.95156 15.1726 4.95156 15.2735 4.8925 15.3145ZM5.40203 15.8396C5.35047 15.8967 5.24015 15.8813 5.15953 15.8037C5.07718 15.7276 5.05422 15.6193 5.10593 15.5624C5.15843 15.5053 5.26922 15.5212 5.35031 15.5984C5.43265 15.6743 5.4575 15.7828 5.40234 15.8395L5.40203 15.8396ZM6.10515 16.1445C6.08218 16.2184 5.97625 16.252 5.86922 16.2204C5.7625 16.1881 5.69265 16.1017 5.71453 16.027C5.7364 15.9524 5.84312 15.9176 5.95078 15.9512C6.0575 15.9834 6.12734 16.0693 6.10515 16.1445ZM6.8775 16.2009C6.88015 16.2787 6.78953 16.3431 6.6775 16.3446C6.56453 16.3473 6.47312 16.2842 6.47203 16.2076C6.47203 16.129 6.56078 16.0654 6.67359 16.0632C6.78562 16.0612 6.87765 16.1237 6.87765 16.2007L6.8775 16.2009ZM7.59593 16.0787C7.60937 16.1545 7.5314 16.2324 7.42 16.2532C7.31062 16.2735 7.20906 16.2263 7.195 16.1512C7.18156 16.0734 7.26093 15.9954 7.37031 15.9753C7.48187 15.956 7.58187 16.0017 7.59593 16.0787Z" fill="currentColor"/></svg></a>
+      <a aria-label="View the project on GitHub in a new tab" title="View project on GitHub" href="https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewBox="0 0 20 20" class="github"><path d="M10.0001 0.797363C4.78961 0.797363 0.564453 5.02158 0.564453 10.233C0.564453 14.4021 3.26805 17.9388 7.01711 19.1866C7.48852 19.2741 7.66164 18.9819 7.66164 18.7327C7.66164 18.5077 7.65289 17.7644 7.64883 16.976C5.02383 17.5467 4.46992 15.8627 4.46992 15.8627C4.0407 14.7721 3.42227 14.4821 3.42227 14.4821C2.56602 13.8964 3.4868 13.9086 3.4868 13.9086C4.43414 13.975 4.9332 14.881 4.9332 14.881C5.77477 16.3231 7.14055 15.9063 7.67898 15.6653C7.76367 15.0555 8.0082 14.6391 8.27805 14.4035C6.18227 14.1652 3.97898 13.356 3.97898 9.74049C3.97898 8.71033 4.34773 7.86861 4.95133 7.20768C4.8532 6.97018 4.53023 6.01049 5.04258 4.7108C5.04258 4.7108 5.83477 4.45721 7.63789 5.67799C8.3907 5.46877 9.19805 5.36361 10.0001 5.36002C10.8016 5.36361 11.6095 5.46846 12.3637 5.67768C14.1646 4.4569 14.9559 4.71049 14.9559 4.71049C15.4695 6.01002 15.1465 6.96986 15.0485 7.20736C15.6535 7.8683 16.0196 8.71002 16.0196 9.74018C16.0196 13.3642 13.8123 14.1621 11.7112 14.3958C12.0498 14.6886 12.3513 15.263 12.3513 16.1431C12.3513 17.4056 12.3404 18.4217 12.3404 18.7325C12.3404 18.9836 12.5104 19.2778 12.9885 19.1852C16.7354 17.9361 19.4359 14.4005 19.4359 10.233C19.4357 5.02189 15.211 0.797363 10.0001 0.797363Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/><path d="M4.13812 14.3448C4.11734 14.3917 4.04359 14.4057 3.9764 14.3737C3.90765 14.3431 3.86937 14.2792 3.89156 14.2321C3.91187 14.1837 3.98578 14.1704 4.05406 14.2028C4.12281 14.2335 4.16187 14.2981 4.13797 14.3449L4.13812 14.3448ZM4.52031 14.7712C4.47547 14.8129 4.3875 14.7935 4.32781 14.7274C4.26593 14.6618 4.25437 14.5738 4.30015 14.5315C4.34672 14.4899 4.43203 14.5096 4.4939 14.5753C4.55547 14.6418 4.56765 14.729 4.52047 14.7713L4.52031 14.7712ZM4.8925 15.3145C4.83468 15.3548 4.74 15.3171 4.68156 15.2332C4.62375 15.1492 4.62375 15.0484 4.68312 15.0082C4.7414 14.9679 4.83468 15.0043 4.89406 15.0874C4.95156 15.1726 4.95156 15.2735 4.8925 15.3145ZM5.40203 15.8396C5.35047 15.8967 5.24015 15.8813 5.15953 15.8037C5.07718 15.7276 5.05422 15.6193 5.10593 15.5624C5.15843 15.5053 5.26922 15.5212 5.35031 15.5984C5.43265 15.6743 5.4575 15.7828 5.40234 15.8395L5.40203 15.8396ZM6.10515 16.1445C6.08218 16.2184 5.97625 16.252 5.86922 16.2204C5.7625 16.1881 5.69265 16.1017 5.71453 16.027C5.7364 15.9524 5.84312 15.9176 5.95078 15.9512C6.0575 15.9834 6.12734 16.0693 6.10515 16.1445ZM6.8775 16.2009C6.88015 16.2787 6.78953 16.3431 6.6775 16.3446C6.56453 16.3473 6.47312 16.2842 6.47203 16.2076C6.47203 16.129 6.56078 16.0654 6.67359 16.0632C6.78562 16.0612 6.87765 16.1237 6.87765 16.2007L6.8775 16.2009ZM7.59593 16.0787C7.60937 16.1545 7.5314 16.2324 7.42 16.2532C7.31062 16.2735 7.20906 16.2263 7.195 16.1512C7.18156 16.0734 7.26093 15.9954 7.37031 15.9753C7.48187 15.956 7.58187 16.0017 7.59593 16.0787Z" fill="currentColor"/></svg></a>
       <button id="save" aria-label="Save image of the skyline" title="Save the city without controls"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 6.5Q2 5 3.5 5H6L7.5 3H12.5L14 5H16.5Q18 5 18 6.5V15Q18 16.5 16.5 16.5H3.5Q2 16.5 2 15Z"/><circle cx="10" cy="10.5" r="3.4"/></svg></button>
     </div>
   </section>
@@ -188,12 +189,13 @@ html.using-pointer :focus-visible{outline:none;box-shadow:none}
   <p>Touch and hold the image to save it.</p>
   <footer><button id="done" autofocus>Done</button><a id="download">Download PNG</a></footer>
 </dialog>
+<script src="motion.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), film=$('film'), invite=$('invite'), viewer=$('viewer'), motion=$('motion'), sheet=$('saveDialog');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let active=false,day=false,paused=reduce.matches,failed=false,saving=false,selected,resizeTick;
+let active=false,day=false,paused=reduce.matches,saving=false,selected,resizeTick;
 const portrait=[34,0,740,1316],landscape=[16,126,1760,990];
 function place(el,x,y,w,h) {
   Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
@@ -237,23 +239,23 @@ function reveal(on){
   $('explore-label').setAttribute('aria-hidden',String(!on));
   $('feedback').textContent=on?'Explore the skyline. Activate again to open.':'';
 }
+const dayFilm=$('dayFilm');
+const loops=skylineMotion(film,dayFilm,blocked=>{
+  if(blocked)paused=true;
+  sync();
+});
 function sync(){
-  motion.hidden=day||failed;
+  motion.hidden=!loops.available(day);
   motion.classList.toggle('paused',paused);
   motion.setAttribute('aria-label',paused?'Play motion':'Pause motion');
   layout();
-  if(day||paused||document.hidden||failed){film.pause();return}
-  film.play().catch(e=>{if(e.name!=='AbortError'&&!day&&!document.hidden){paused=true;sync()}});
+  loops.sync(day,paused);
 }
 function light(showDay){
   day=showDay;stage.classList.toggle('day',day);
   $('day').setAttribute('aria-pressed',String(day));$('night').setAttribute('aria-pressed',String(!day));
   $('city').setAttribute('aria-label',day?'Show Toronto at night':'Show Toronto by day');sync();
 }
-film.addEventListener('playing',()=>film.classList.add('playing'));
-film.addEventListener('error',()=>{failed=true;film.classList.remove('playing');sync()});
-film.addEventListener('timeupdate',()=>{if(!film.paused&&film.currentTime>15.4)film.classList.remove('playing')});
-film.addEventListener('ended',()=>{film.currentTime=0;sync()});
 function view(on){
   active=on;stage.classList.toggle('viewing',on);$('art').inert=on;viewer.inert=!on;
   if(!on){reveal(false);if(sheet.open)sheet.close()}
@@ -278,7 +280,7 @@ $('city').onclick=()=>light(!day);
 $('day').onclick=()=>light(true);$('night').onclick=()=>light(false);
 motion.onclick=()=>{paused=!paused;sync()};
 document.addEventListener('visibilitychange',sync);
-reduce.addEventListener('change',()=>{if(reduce.matches){paused=true;film.classList.remove('playing');sync()}});
+reduce.addEventListener('change',()=>{if(reduce.matches){paused=true;loops.still();sync()}});
 function fallback(file){
   const url=URL.createObjectURL(file);$('snapshot').src=url;
   $('download').download=file.name;$('download').href=url;
@@ -293,10 +295,10 @@ $('save').onclick=async()=>{
   try{
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext('2d');
-    for(const src of [$('midnight'),film,$('noon')]){
+    for(const src of [$('midnight'),film,$('noon'),dayFilm]){
       const alpha=Number(getComputedStyle(src).opacity);
-      if(!alpha||(src===film&&film.readyState<2))continue;
-      if(src!==film&&!src.naturalWidth)throw Error('Artwork loading');
+      if(!alpha||(src instanceof HTMLVideoElement&&src.readyState<2))continue;
+      if(src instanceof HTMLImageElement&&!src.naturalWidth)throw Error('Artwork loading');
       ctx.globalAlpha=alpha;ctx.drawImage(src,x,y,w,h,0,0,w,h);
     }
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
@@ -313,7 +315,7 @@ $('save').onclick=async()=>{
 };
 document.addEventListener('pointerdown',()=>document.documentElement.classList.add('using-pointer'),true);
 document.addEventListener('keydown',()=>document.documentElement.classList.remove('using-pointer'),true);
-film.muted=true;resize();if(history.state?.skyline)view(true);else sync();
+resize();if(history.state?.skyline)view(true);else sync();
 </script>
 </body>
 </html>

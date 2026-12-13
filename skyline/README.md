@@ -24,12 +24,31 @@ Open `skyline/dist/Explore-the-skyline.html` or `skyline/dist/Explore-the-skylin
 
 The camera composites the current city layers with their visible opacity. The saved image leaves out the marketplace, controls and margins. The phone offers the PNG to the native share sheet when file sharing is available. Otherwise it shows the image for a long press or download. Cancelling the share sheet returns to the scene.
 
-The desktop artwork comes from [the original assets](../assets). The mobile render keeps the tower lights and road traffic and omits trains. The phone uses a 16.5-second MP4 at 16 fps. The Figma preview uses a smaller [12-second GIF](mobile/lights.gif) and simulates camera feedback. Reduced motion starts on a still.
+The 3D camera matches the original CN Tower placement and squash. Both viewers use 60-second loops at 24 fps. Switching lights seeks to the same point in the other film. Reduced motion starts at a still. The desktop includes an illustrative rail loop while the phone keeps the same roadway and tower animation without trains. The GIFs show a 15-second lighting cycle.
 
 ## Rebuild and verify
 
-The four phone assets are included. To render them again, install the [renderer dependencies](../source/README.md) and FFmpeg with libx264 and libx264rgb. Run `python3 skyline/render_mobile.py --output path/to/new-render` for a separate copy. Omitting the output option replaces the four files in `skyline/mobile/` after validation.
+The [desktop art](../assets) and [phone art](mobile) are already included. To render them again, use Node.js with Playwright, Chromium and FFmpeg with libx264. Set `CHROMIUM_PATH` if necessary. Start from the repository root with a new output directory.
 
-After building the HTML files, run `node skyline/check.cjs` with Playwright and Chromium available. The offline check covers the two-step reveal, reduced motion, both phone crops, a simulated share cancellation and the return path. A real phone is needed to verify its native share sheet. To record the desktop walkthrough, run `node skyline/film.cjs` with FFmpeg installed. Both Node scripts accept an existing browser executable through `CHROMIUM_PATH`.
+```sh
+python3 clock/build.py --web ../player
+node skyline/render.cjs ../player ../art
+sh skyline/loops.sh ../art desktop
+sh skyline/loops.sh ../art mobile
+```
+
+Copy the five files in `../art/mobile` to `skyline/mobile`. For desktop, put the corresponding files in `assets` using the names in the table. Rebuild both HTML files after updating artwork.
+
+| Generated desktop file | Destination |
+| --- | --- |
+| day.png | Toronto-daylight.png |
+| night.png | Toronto-midnight.png |
+| day-motion.mp4 | Toronto-day-motion.mp4 |
+| motion.mp4 | Toronto-motion.mp4 |
+| lights.gif | Toronto-lights.gif |
+
+The [3D renderer](render.cjs) requests full 2320 × 1316 frames for the artwork. The interactive renderer keeps the ordinary web resolution limit. The legacy `render_mobile.py` renders the old fixed-camera version only.
+
+After building the HTML files, run `node skyline/check.cjs` with Playwright and Chromium available. The offline check covers the two-step reveal, day and night playback, the loop boundary, reduced motion, both phone crops, a simulated share cancellation and the return path. A real phone is needed to verify its native share sheet. To record the desktop walkthrough, run `node skyline/film.cjs` with FFmpeg installed. Both Node scripts accept an existing browser executable through `CHROMIUM_PATH`.
 
 [Source credits and licences](../source/Sources%20and%20credits.md)
