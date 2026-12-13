@@ -6,10 +6,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 
-def encode(image, path):
-    image.save(path, format="WEBP", quality=75, method=4, exact=False)
+def encode(image, path, quality):
+    image.save(path, format="WEBP", quality=quality, method=4, exact=False)
     return path
 
 
@@ -27,7 +28,7 @@ def compress(folder, weather):
             previous = pixels.copy()
         else:
             diff = abs(pixels - previous).max(axis=2)
-            tiles = diff.reshape(460 // 4, 4, 812 // 4, 4)
+            tiles = diff.reshape(508 // 4, 4, 896 // 4, 4)
             changed = (tiles.max(axis=(1, 3)) >= 10) | (tiles.mean(axis=(1, 3)) > 2.3)
             if changed.mean() < .5:
                 mask = changed.repeat(4, axis=0).repeat(4, axis=1)
@@ -43,24 +44,29 @@ def build(kind, root, output):
 
     folder = root / kind
     script = Path(__file__).with_name("render.cjs").resolve()
-    subprocess.run(["node", str(script), kind, str(folder)], check=True)
+    subprocess.run(["node", str(script), kind, str(folder), str(root / "web")], check=True)
     weather = kind == "weather"
     fps, count = (8, 288) if weather else (12, 240)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = [pool.submit(encode, image, path) for image, path in compress(folder, weather)]
-        frames = [job.result() for job in jobs]
-    if len(frames) != count:
-        raise ValueError(f"Expected {count} frames for {kind}, received {len(frames)}")
-    if weather:
-        frames = frames[3:] + frames[:3]
-    target = output / f"Toronto-{kind}.webp"
-    args = ["webpmux"]
-    for i, frame in enumerate(frames):
-        ms = round((i + 1) * 1000 / fps) - round(i * 1000 / fps)
-        args.extend(["-frame", frame.name, f"+{ms}+0+0+0+b"])
-    subprocess.run(args + ["-loop", "0", "-o", str(target)], cwd=folder, check=True)
+    # Keep the README lightweight without sacrificing animation timing.
+    # Recompress the lossless frames only when a detailed scene needs it.
+    for quality in (54, 46, 38):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(encode, image, path, quality) for image, path in compress(folder, weather)]
+            frames = [job.result() for job in jobs]
+        if len(frames) != count:
+            raise ValueError(f"Expected {count} frames for {kind}, received {len(frames)}")
+        if weather:
+            frames = frames[3:] + frames[:3]
+        target = output / f"Toronto-{kind}.webp"
+        args = ["webpmux"]
+        for i, frame in enumerate(frames):
+            ms = round((i + 1) * 1000 / fps) - round(i * 1000 / fps)
+            args.extend(["-frame", frame.name, f"+{ms}+0+0+0+b"])
+        subprocess.run(args + ["-loop", "0", "-o", str(target)], cwd=folder, check=True)
+        if target.stat().st_size < 10_000_000:
+            break
     with Image.open(target) as loop:
-        if loop.n_frames != count or loop.info["loop"] != 0 or loop.size != (812, 460):
+        if loop.n_frames != count or loop.info["loop"] != 0 or loop.size != (896, 508):
             raise ValueError(f"Invalid loop for {kind}")
         duration = 0
         for i in range(loop.n_frames):
@@ -72,14 +78,39 @@ def build(kind, root, output):
     shutil.rmtree(folder)
 
 
+def film(root, output):
+    script = Path(__file__).with_name("render.cjs").resolve()
+    notice = ("Map data © OpenStreetMap contributors. Open Government Licence – Toronto. "
+              "VIA Rail Canada. Data used in this product or service is provided with the "
+              "permission of Metrolinx. Metrolinx makes no representations or warranties of "
+              "any kind, express or implied, with respect to the Data and assumes no "
+              "responsibility for the accuracy or currency of the data used in this product or service.")
+    with subprocess.Popen(["node", str(script), "film", "-", str(root / "web")],
+                          stdout=subprocess.PIPE) as renderer:
+        try:
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-n", "-f", "image2pipe", "-framerate", "24", "-i", "pipe:0",
+                "-vf", "scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709",
+                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+                "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-crf", "18",
+                "-preset", "fast", "-maxrate", "9M", "-bufsize", "14M", "-metadata", "comment=" + notice,
+                "-movflags", "+faststart", str(output / "Toronto-weather.mp4"),
+            ], stdin=renderer.stdout, check=True)
+        finally:
+            renderer.stdout.close()
+        if renderer.wait():
+            raise RuntimeError("Weather renderer failed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="new output directory")
+    parser.add_argument("--film", action="store_true", help="also render the 54-second weather MP4")
     args = parser.parse_args()
     destination = args.destination.absolute()
     if destination.exists() or destination.is_symlink():
         parser.error("Choose a new destination directory")
-    for tool in ("node", "webpmux"):
+    for tool in (["node", "webpmux"] + (["ffmpeg"] if args.film else [])):
         if not shutil.which(tool):
             parser.error(f"Missing {tool} on PATH")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -87,8 +118,12 @@ def main():
         root = Path(temp)
         output = root / "loops"
         output.mkdir()
+        builder = Path(__file__).resolve().parents[2] / "clock/build.py"
+        subprocess.run([sys.executable, str(builder), "--web", str(root / "web")], check=True)
         for kind in ("cycle", "weather"):
             build(kind, root, output)
+        if args.film:
+            film(root, output)
         output.rename(destination)
     print(destination)
 

@@ -1,10 +1,12 @@
 # Toronto Sprite Stack
 
-<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="preview/Toronto-orbit.webp" width="100%" alt="A full orbit of the CN Tower, Rogers Centre and Toronto Harbour from dusk to night"></a>
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="preview/Toronto-orbit.webp" width="100%" alt="Toronto Harbour, the CN Tower and Rogers Centre through rain, snow and sunset"></a>
 
-[Watch the 90-second cinematic](preview/Toronto-cinematic.mp4) · [Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+**[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Watch the 90-second cinematic](preview/Toronto-cinematic.mp4) · [Cycle all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#weather) · [Browse teams](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams)
 
-The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) opens the same 3D model with the tower on the left.
+The Railway Lands are a rotating 3D miniature. Watch the roof retract, [follow a train into Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) or [look back at the city from Lake Ontario](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water). The 16-second orbit above takes the city through rain, snow, a thaw and sunset.
+
+The [tower-left view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) puts the CN Tower and Rogers Centre on the left using the same 3D model. **Classic** opens the original fixed camera.
 
 The [cinematic](preview/README.md#cinematic) moves from the retracting roof to Union Station, along the lake and back through the illuminated city. The film is exclusive to this branch.
 
@@ -21,6 +23,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | Select | What to watch |
 | --- | --- |
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
+| **Tours → Weather cycle** | All 18 conditions in 54 seconds, repeating from clear skies to snow and back. Pause on a frame or change the camera during playback. |
 | **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
 | **Events → Teams** | Browse 94 team marks. Choose a club to find its Toronto games and preview a matchup. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
@@ -35,7 +38,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 
 ## Portfolio framing
 
-For a fixed composition within the clock, select **Classic**. For a freely rotating model and desktop and mobile artwork with the CN Tower on the left, use the [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left). The original Student Market exports and placement guides follow.
+Select **? → Skyline camera → Tower on the left** or [watch the weather change from the portfolio camera](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) opens on that angle and contains the current desktop and phone artwork. The Student Market exports below preserve the original layout.
 
 ## Explore the skyline · Desktop and mobile
 
@@ -93,3 +96,7 @@ The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matc
 ## Credits
 
 Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/). Lake Ontario levels adapted from the [Great Lakes Coordinating Committee’s monthly means](https://doi.org/10.5281/zenodo.21908489) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. See [sources and credits](source/Sources%20and%20credits.md) for the full attribution.
+
+Includes VIA Rail Canada schedule information. See [rail sources and service dates](clock/rail.md).
+
+Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.

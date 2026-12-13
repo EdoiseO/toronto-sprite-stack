@@ -1,10 +1,14 @@
 // Screen right = (cos yaw, -sin yaw, 0). All coordinates in survey metres.
-// The saved 47 s portfolio camera remains a separate fixed view.
+// Match the 2320 × 1316 portfolio artwork while keeping a fully rotatable scene.
 const Camera=(()=>{
   const rad=Math.PI/180;
   // A tight view lets the public art on Front Street fill a phone screen.
   const minWidth=36;
+  // Invert the Classic camera at the centre of the artwork (data/camera.json).
+  // The original projects one vertical metre to 1.44 px.
+  const portfolioPitch=Math.atan(.7614824381201203);
   const presets={
+    portfolio:[-30.088924,-555.749807,180,83.401664,portfolioPitch/rad,2320/1.44],
     harbour:[175,365,213,6,31,2110],
     tower:[0,0,270,10,28,1100],
     deck:[0,0,350,-32,25,330],
@@ -18,12 +22,18 @@ const Camera=(()=>{
   };
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const offset=(a,b)=>((b-a)%360+540)%360-180;
-  function basis([x,y,z,a,h,width],aspect){
+  function basis([x,y,z,a,h,width],aspect,framing=0){
     const c=Math.cos(a*rad),s=Math.sin(a*rad),q=Math.sin(h*rad),v=Math.cos(h*rad);
     // Increase horizontal coverage on very wide displays, constrain the
     // footprint on every bearing so the finite map never streaks at an edge.
-    const height=Math.min(width/Math.min(1.76,aspect),width*.722);
-    const w=height*aspect;
+    const normal=Math.min(width/Math.min(1.76,aspect),width*.722);
+    // Keep the tower at x=370 on the full desktop plate. Narrow screens
+    // crop from x=34 at portrait width and keep the entire CN Tower in frame.
+    const layout=width*Math.max(1316,740/aspect)/2320;
+    const shift=(layout*aspect-width)*(.5-34/(2320-740))*framing;
+    x+=c*shift;y-=s*shift;
+    const w=aspect*((1-framing)*normal+framing*layout);
+    const height=(1-framing)*normal+framing*layout*Math.cos(portfolioPitch);
     const dx=Math.abs(c)*w/2+Math.abs(s)*height/(2*q);
     const dy=Math.abs(s)*w/2+Math.abs(c)*height/(2*q);
     const reach=Math.max(1,dx/1810,dy/1810);
@@ -50,6 +60,7 @@ if(typeof module!=='undefined')module.exports=Camera;
 
 function navigator3D(canvas,wake,reduced){
   let view='harbour',pose=[...Camera.presets.harbour],home=pose.slice(),spin=false,trip=null;
+  let framing=0;
   const points=new Map(), pin=Camera.clamp;
   function moving(v){
     spin=v;
@@ -67,15 +78,18 @@ function navigator3D(canvas,wake,reduced){
     trip=null;
     if(!dest)return;
     home=dest.slice();
-    if(instant)pose=[...dest];
-    else trip={from:pose.slice(),dest,age:0};
+    const to=name==='portfolio'?1:0;
+    if(instant){pose=[...dest];framing=to}
+    else trip={from:pose.slice(),dest,age:0,framing,to};
   }
   function tick(ms){
     if(spin){
       pose[3]=(pose[3]+ms*.006)%360;
     }else if(trip){
       trip.age+=ms;
-      pose=Camera.fly(trip.from,trip.dest,Math.min(1,trip.age/900));
+      const t=Math.min(1,trip.age/900);
+      pose=Camera.fly(trip.from,trip.dest,t);
+      framing=trip.framing+(trip.to-trip.framing)*t*t*(3-2*t);
       if(trip.age>=900)trip=null;
     }
     return pose;
@@ -91,8 +105,9 @@ function navigator3D(canvas,wake,reduced){
   }
   function pan(dx,dy){
     stop();
-    const b=Camera.basis(pose,canvas.clientWidth/canvas.clientHeight);
+    const b=Camera.basis(pose,canvas.clientWidth/canvas.clientHeight,framing);
     const k=b.extent[0]/canvas.clientWidth;
+    dy*=b.extent[1]/(canvas.clientHeight*k);
     for(const i of [0,1]){
       const delta=dx*b.across[i]-dy*b.up[i]/(b.eye[2]**2);
       pose[i]=pin(pose[i]-k*delta,-1750,1750);
@@ -128,8 +143,8 @@ function navigator3D(canvas,wake,reduced){
     else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1.22:.82);
     else if(e.key==='Home'){e.preventDefault();go(view,home,true)}
   };
-  function follow(target){if(target){trip=null;pose=target}}
+  function follow(target){if(target){trip=null;framing=0;pose=target}}
   return {go,tick,rotate,zoom,stop,follow,spin:()=>{trip=null;moving(!spin)},
-    get view(){return view},get pose(){return pose},get active(){return spin||!!trip},
+    get framing(){return framing},get view(){return view},get pose(){return pose},get active(){return spin||!!trip},
     get spinning(){return spin}};
 }

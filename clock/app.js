@@ -6,6 +6,10 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   const marks=sceneBookmarks(Weather.presets);
   const linked=marks.fromLink(location.hash);
   const initial=linked?.view||location.hash.slice(1);
+  const firstView=$('views').querySelector('[data-view]').dataset.view;
+  const skyline=$('views').querySelector('[data-view="city"],[data-view="portfolio"]');
+  const angle=$('skylineAngle');
+  angle.value=skyline.dataset.view;
   const orbit=await orbitRenderer(world,worldData).catch(e=>{console.error(e);return null});
   let paint,classicTask,supported=true;
   async function loadClassic(){
@@ -63,9 +67,15 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   const places=placeControls(worldData.meta.anchors,worldData.streets,place=>{
     view('city',place.pose,place,true);
   });
+  angle.disabled=!orbit;
+  angle.onchange=()=>{view(angle.value);$('guide').close()};
   function view(name,pose,place,fly=false){
     if(mode==='ride')choose(chosen);
     if(!orbit)name='classic';
+    if(name==='portfolio'||(name==='city'&&!place)){
+      skyline.dataset.view=angle.value=name;
+      skyline.title=name==='portfolio'?'Skyline · Tower on the left':'Skyline · Downtown';
+    }
     const locked=name==='classic';
     if(locked&&!paint){
       message.textContent='Loading Classic…';
@@ -83,12 +93,14 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     $('sceneTools').hidden=!supported;
     $('places').hidden=locked;
     $('art').classList.toggle('classic',locked);
+    $('art').classList.toggle('portfolio',name==='portfolio');
     canvas.hidden=cover.hidden=!locked;
     world.hidden=$('cameraBar').hidden=locked;
     $('water').disabled=!orbit;
+    const active=['water','midnight'].includes(name)?'harbour':
+      ['city','portfolio','tower','deck','arena'].includes(name)?skyline.dataset.view:name;
     for(const btn of document.querySelectorAll('[data-view]')){
       btn.disabled=!orbit&&btn.dataset.view!=='classic';
-      const active=({water:'harbour',midnight:'harbour',tower:'city',deck:'city',arena:'city'})[name]||name;
       btn.setAttribute('aria-pressed',String(btn.dataset.view===active));
     }
     $('hint').textContent=locked?'Original portfolio camera · Illustrative traffic and roof':
@@ -224,7 +236,8 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   $('waterReset').onclick=()=>{$('ice').value=$('level').value='auto';updateWater()};
   new ResizeObserver(refresh).observe($('art'));
   world.addEventListener('webglcontextrestored',()=>location.reload());
-  view(initial==='classic'||Object.hasOwn(Camera.presets,initial)?initial:'harbour',linked?.pose);
+  const opening=initial==='classic'||Object.hasOwn(Camera.presets,initial)?initial:firstView;
+  view(opening,linked?.pose||Camera.presets[opening]);
   if(!orbit&&supported)message.textContent='3D unavailable. Showing Classic. Reload to retry.';
   const station=weatherStation(()=>{
     if(picker.value==='now')setWeather(station.current());
@@ -240,7 +253,14 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     station.stop();picker.value=kind;setWeather(Weather.profile(kind));
   }
   picker.onchange=()=>{
-    if(picker.value==='now'){
+    const selection=picker.value;
+    if(selection==='loop'){
+      picker.value=conditions.kind;
+      tourStart('weather');
+      return;
+    }
+    if(mode==='weather'&&selection!=='now')choose(chosen);
+    if(selection==='now'){
       choose(Date.now(),'live');
       station.check(chosen,Toronto.day(Toronto.civil(chosen).date));
       setWeather(station.current());
@@ -260,14 +280,24 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     const name=item.view||'classic';
     view(name,item.pose||Camera.presets[name],places.find(item.place));
   }
-  window.addEventListener('hashchange',()=>{
-    const item=marks.fromLink(location.hash);
-    if(item)recall(item);
-    else{
-      const name=location.hash.slice(1);
-      if(name==='classic'||Object.hasOwn(Camera.presets,name))view(name);
+  function openLink(fragment,first=false){
+    const item=marks.fromLink(fragment);
+    const name=item?.view||fragment.slice(1);
+    if(name==='events'||name==='teams'){
+      if(!$('fixtures').open)$('events').click();
+      $(name==='teams'?'seeTeams':'seeSchedule').click();
+      return;
     }
-  });
+    if($('fixtures').open)$('fixtures').close();
+    if(item&&!first)recall(item);
+    else if(!first&&(name==='classic'||Object.hasOwn(Camera.presets,name)||!name)){
+      if(mode==='weather')choose(chosen);
+      view(name||firstView);
+    }
+    const requested=item&&new URLSearchParams(fragment.split('?')[1]).get('tour');
+    if(supported&&(name==='weather'||requested==='weather')&&mode!=='weather')tourStart('weather');
+  }
+  window.addEventListener('hashchange',()=>openLink(location.hash));
   function showMarks(){
     const list=$('markList');
     list.replaceChildren();
@@ -326,7 +356,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
       ', #f1b69a '+at(range.rise,0)+', #f8d496 '+at(range.rise,75)+', #f5c477 '+at(range.set,-90)+
       ', #ef8a69 '+at(range.set,0)+', #6460a0 '+at(range.set,40)+', #414978)';
   }
-  function touring(){return mode==='cycle'||mode==='dusk'||mode==='game'||mode==='ride'}
+  function touring(){return mode==='cycle'||mode==='dusk'||mode==='game'||mode==='ride'||mode==='weather'}
   function running(){
     return moving||nav.spinning||!!(replay&&!replay.paused)||!!(touring()&&!tour.paused);
   }
@@ -346,10 +376,17 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     $('replay').disabled=conditions.closed||!supported;
     $('replayLabel').textContent=replay?'End replay':'Roof replay';
     $('weatherLabel').textContent=picker.selectedOptions[0].textContent;
-    const playing=replay?'Replay':({cycle:'24 hours',game:'Game day',dusk:'Dusk'})[mode];
+    const cycling=mode==='weather';
+    $('weatherCycle').disabled=!supported;
+    button('weatherCycle',cycling);
+    $('weatherCycleLabel').textContent=cycling?'Stop weather cycle':'Weather cycle';
+    $('weatherLoop').textContent=cycling?'Stop weather cycle':'Cycle all 18';
+    const progress=cycling?(Weather.sequence.indexOf(conditions.kind)+1)+' / '+Weather.sequence.length:'';
+    const playing=replay?'Replay':progress||({cycle:'24 hours',game:'Game day',dusk:'Dusk'})[mode];
     $('tourName').textContent=playing||'Tours';
     $('tourButton').classList.toggle('active',!!playing);
-    $('tourButton').setAttribute('aria-label',playing?playing+' · Tours and replays':'Tours and replays');
+    $('tourButton').setAttribute('aria-label',cycling?'Weather cycle · '+progress+' · Tours and replays':
+      playing?playing+' · Tours and replays':'Tours and replays');
     button('live',mode==='live'&&!replay);
     motionButton();
     $('gameLabel').textContent=mode==='game'?'Stop game day':'Game day';
@@ -357,12 +394,22 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     $('duskLabel').textContent=mode==='dusk'?'Stop dusk':'Watch dusk';
   }
   function choose(ms,kind='manual'){
+    if(mode==='weather'&&kind!=='weather')conditions=Weather.profile(conditions.kind);
     if(kind!=='live' && picker.value==='now')manualWeather(conditions.kind);
     roofTravel=null;
     replay=null;chosen=ms;mode=kind;dirty=true;controls();
   }
   function tourStart(kind){
     if(mode===kind){choose(chosen);return}
+    if(kind==='weather'){
+      station.stop();
+      picker.value=conditions.kind;
+      tour={age:0,start:conditions};
+      if(!reduce.matches)moving=true;
+      choose(chosen,kind);
+      updateCycle();
+      return;
+    }
     if(kind==='game'){
       manualWeather('clear');
       if(nav.view!=='classic')view('stadium');
@@ -378,6 +425,16 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
           age:0,length:dusk?26000:96000};
     choose(tour.from,kind);
   }
+  function updateCycle(){
+    const next=Weather.cycle(tour.age,tour.start,reduce.matches);
+    if(picker.value!==next.kind||conditions.closed!==next.closed){
+      picker.value=next.kind;
+      setWeather(next);
+      blend=false;
+    }else conditions=next;
+    dirty=true;
+  }
+  $('weatherCycle').onclick=()=>tourStart('weather');
   $('minute').oninput=()=>choose(range.start+Number($('minute').value)*60000);
   $('date').onchange=()=>{
     const input=$('date');
@@ -505,7 +562,8 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
       dirty=true;
       if(replay.age>=15000){replay=null;blend=true;controls()}
     }
-    if(playing){
+    if(playing&&mode==='weather')updateCycle();
+    else if(playing){
       if(mode==='game' && moving)playhead=35000+tour.age;
       const u=Math.min(1,tour.age/tour.length);
       if(tour.beats){
@@ -594,13 +652,18 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     if(classic)paint(model,false,spriteFrame,weatherTime,moving);
     else{
       model.roadTime=roadTime;
+      model.framing=nav.framing;
       b=orbit(model,pose,weatherTime,moving,water(),model.celebrate);
       if(!orbit.smooth&&quality.value==='smooth')quality.value='native';
     }
     events.draw(b,camera,weatherTime,moving,nav.view);
     places.draw(b);
-    if(lastDraw===-Infinity)canvas.closest('main').setAttribute('aria-busy','false');
+    const first=lastDraw===-Infinity;
     lastDraw=t;dirty=false;
+    if(first){
+      canvas.closest('main').setAttribute('aria-busy','false');
+      openLink(location.hash,true);
+    }
   }
   requestAnimationFrame(tick);
 }

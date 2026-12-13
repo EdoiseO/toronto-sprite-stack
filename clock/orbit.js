@@ -17,7 +17,7 @@ function clockHands(hour){
 if(typeof module!=='undefined')module.exports={harbourState,clockHands};
 
 // Shared by the offline document and the on-demand web build.
-async function orbitRenderer(canvas,spec){
+async function orbitRenderer(canvas,spec,{printSize=false}={}){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true});
   if(!gl)throw Error('WebGL 2 unavailable');
   const meta=spec.meta;
@@ -136,8 +136,10 @@ async function orbitRenderer(canvas,spec){
   }
   function resize(){
     const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
-    const scale=Math.min(window.devicePixelRatio||1,2,1920/cw,1920/ch,
-      Math.sqrt(2073600/(cw*ch)),limit/(2*Math.max(cw,ch)));
+    // Only the offline artwork renderer requests the native portfolio resolution.
+    const side=printSize?2320:1920, pixels=printSize?2320*1316:1920*1080;
+    const scale=Math.min(window.devicePixelRatio||1,2,side/cw,side/ch,
+      Math.sqrt(pixels/(cw*ch)),limit/(2*Math.max(cw,ch)));
     const w=Math.max(2,Math.round(cw*scale)),h=Math.max(2,Math.round(ch*scale));
     if(smooth===paint.smooth&&canvas.width===w&&canvas.height===h)return;
     canvas.width=w;canvas.height=h;smooth=paint.smooth;
@@ -165,7 +167,7 @@ async function orbitRenderer(canvas,spec){
   gl.clearColor(0,0,0,0);gl.depthFunc(gl.LEQUAL);
   function paint(m,camera,time,moving,water,celebrate){
     resize();
-    const b=Camera.basis(camera,width/height),p=m.weather;
+    const b=Camera.basis(camera,width/height,m.framing),p=m.weather;
     const a=m.alt*Math.PI/180,v=Math.cos(a),q=Math.sin(a),e=m.east,s=m.south;
     const solar=[s,-e*q,e*v,-e,-s*q,s*v,0,v,q];
     const waterState=Lake.state(m,water);
@@ -223,7 +225,7 @@ async function orbitRenderer(canvas,spec){
       signs(use,2,m,moving);
       stamp=key;
     }
-    const reflect=[key,...camera,m.lights?.theme,m.lights?.show,m.lights?.fireworks,p.kind,p.cloud,p.cover,waterState.level,waterState.ice,moving,m.event,m.arena,m.occupied,Math.floor(time*(b.extent[0]<650||m.lights?.fireworks?12:4))].join(',');
+    const reflect=[key,...camera,m.framing,m.lights?.theme,m.lights?.show,m.lights?.fireworks,p.kind,p.cloud,p.cover,waterState.level,waterState.ice,moving,m.event,m.arena,m.occupied,Math.floor(time*(b.extent[0]<650||m.lights?.fireworks?12:4))].join(',');
     if(lastReflection!==reflect&&waterState.ice<1){
       gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorFBO);gl.viewport(0,0,canvas.width>>1,canvas.height>>1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

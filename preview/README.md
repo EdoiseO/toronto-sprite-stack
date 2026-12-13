@@ -1,6 +1,6 @@
 # Toronto from the harbour
 
-<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="Toronto-orbit.webp" width="100%" alt="A full orbit of the CN Tower, Rogers Centre and Toronto Harbour from dusk to night"></a>
+<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="Toronto-orbit.webp" width="100%" alt="A full orbit of Toronto Harbour as a shower gives way to snow and a clear sunset"></a>
 
 [Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 
@@ -22,8 +22,8 @@ Data used in this product or service is provided with the permission of Metrolin
 
 [![Water and ice in the harbour, from a clear afternoon to a frozen winter shore](Toronto-water.jpg)](../clock/lake.md)
 
-## Earlier portfolio camera
+## Weather at the tower
 
-The weather studies and game day film below show the earlier fixed camera. The [tower-left portfolio](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) uses the updated 3D architecture and keeps the original framing.
+The [tower-left view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) keeps the original composition and allows 3D navigation. The [20-second loop](Toronto-cycle.webp) follows a game day through rain, snow and sunrise. To compare all 18 presets, [play the interactive cycle](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather), [open the 36-second weather loop](Toronto-weather.webp) or [watch the 54-second film](Toronto-weather.mp4).
 
-[Weather loop](Toronto-weather.webp) · [Weather film, 54 seconds](Toronto-weather.mp4) · [Game day, 40 seconds](Toronto-game-day.mp4) · [Project home](../README.md)
+The [earlier 40-second game day film](Toronto-game-day.mp4) uses the fixed camera. The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) contains the updated desktop and mobile artwork.

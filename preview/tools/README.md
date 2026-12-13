@@ -35,17 +35,17 @@ node preview/tools/atlas.cjs ../toronto-player ../atlas
 
 The 90-second cinematic renders the 3D scene at 1920 × 1080 and 30 fps. It skips the title cards, event boards and outro text and includes dedicated shots of the station entrance, Old City Hall and CIBC Square. Its H.264 encoder caps the bit rate to keep the file under 100 MiB.
 
-The annotated camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 seconds at 60 fps. Both films are 1600 × 900. The supersampled 960 × 540 orbit runs for 16 seconds at 10 fps. Supply an output directory followed by sample times in seconds to render individual PNGs. The atlas command produces three JPEG studies covering the lake, daylight weather and night weather.
+The annotated camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 seconds at 60 fps. Both films are 1600 × 900. The supersampled 960 × 540 orbit runs for 16 seconds at 10 fps. Rain, snow and a thaw follow the camera around the harbour, with roof travel timed to the weather. Supply an output directory followed by sample times in seconds to render individual PNGs. The atlas command produces three JPEG studies covering the lake, daylight weather and night weather.
 
 [scene.cjs](scene.cjs) reads the same embedded shaders, survey mesh, textures and fixture tables that the player uses. The capture tools run with networking disabled. Browser versions and system fonts can affect individual pixels.
 
-## Rebuild the earlier Classic loops
+## Rebuild the 3D portfolio loops
 
 Use a Python virtual environment with NumPy and Pillow, plus Playwright, Chromium and `webpmux`.
 
 ```sh
 python3 -m pip install numpy pillow
-python3 preview/tools/build.py ../toronto-loops
+python3 preview/tools/build.py --film ../toronto-loops
 ```
 
-The script uses the clock assets offline, removes temporary frames and verifies the cycle (20 seconds) and weather gallery (36 seconds). Review both WebPs before replacing any earlier previews.
+The script builds the web player in a temporary directory, then renders the same 3D survey and tower-left camera offline. It checks the dimensions, frames, timing and infinite repeat of both 896 × 508 WebPs. The 20-second cycle follows the original game day timing at 12 fps. The 36-second gallery shows all 18 weather presets at 8 fps. The optional `--film` flag adds the 54-second weather film at 1920 × 1088 and 24 fps. Review the results before replacing the files in `preview/`.

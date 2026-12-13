@@ -111,10 +111,11 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
     ctx.fillText(match.code,32,87);ctx.fillText('TOR',120,87);
     ctx.restore();
   }
-  function scene({date=summer,minute=1140,kind='clear',camera,time,water={},follow,game}){
+  function scene({date=summer,minute=1140,kind='clear',weather=Weather.profile(kind),aperture,camera,time,water={},follow,game}){
     const d=range(date),at=d.start+minute*60000;
-    const m=Toronto.model(at),weather=Weather.profile(kind);
+    const m=Toronto.model(at);
     Object.assign(m,Toronto.stadium(at,d,games[date]||[],weather.closed),{weather});
+    if(aperture!=null)m.aperture=aperture;
     if(follow){
       m.cutaway=true;
       m.trains=Rail.active(spec.meta.rail,railway(date).near,at,train).frames;
@@ -221,10 +222,20 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
     ctx.restore();
   }
   const length=chapters.reduce((n,c)=>n+c[0],0);
+  // Compress a change in seasons into the README orbit. Close all three
+  // moving roof panels before the shower and open them after the thaw.
+  const sky=[[0,'clear'],[1.4,'clear'],[2.6,'partly'],[3.6,'overcast'],
+    [4.6,'rain'],[5.5,'rain'],[6.5,'mix'],[7.6,'snow'],[8.5,'snow'],
+    [9.6,'settled'],[10.4,'settled'],[11.8,'partly'],[13.5,'clear'],[16,'clear']];
   window.tourFrame=([seconds,still])=>{
     if(film==='orbit'){
       const u=seconds/16;
-      scene({minute:1212+113*Math.cos(2*Math.PI*u),camera:[122,64,204,8+360*u,38,1780],time:u*60});
+      const i=sky.findIndex(([t])=>t>seconds);
+      const [a,from]=sky[i-1],[b,to]=sky[i];
+      const weather=Weather.mix(Weather.profile(from),Weather.profile(to),(seconds-a)/(b-a));
+      const aperture=1-Toronto.smooth(1.1,3.6,seconds)+Toronto.smooth(11.8,14.3,seconds);
+      scene({minute:1212+113*Math.cos(2*Math.PI*u),camera:[122,64,204,8+360*u,38,1780],
+        time:u*60,weather,aperture});
     }else if(film==='roof'){
       pair(Camera.clamp(Math.min(seconds-.5,14.5-seconds)/6,0,1));
     }else{
