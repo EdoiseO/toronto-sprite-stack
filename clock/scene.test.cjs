@@ -177,3 +177,17 @@ test('event search can find earlier opponents and current concerts without knowi
   assert.equal(search('concert','Rogers Centre').later.length,12);
   assert.equal(search('concert','Scotiabank Arena').later.length,6);
 });
+
+test('the team browser reaches both clubs for every game and ignores concerts',()=>{
+  const clubs=Events.clubs(rows);
+  assert.equal(clubs.length,94);
+  assert.equal(new Set(clubs.map(c=>c.key)).size,clubs.length);
+  for(const club of clubs){
+    const {later,earlier}=Events.search(rows,'2026-12-13','',club.name);
+    assert.ok([...later,...earlier].some(r=>r.league===club.league&&
+      (r.code===club.code||(club.code==='TOR'&&r.home===club.name))),club.name);
+  }
+  assert.equal(Events.clubs(rows,'toronto').length,4);
+  assert.equal(Events.clubs(rows,'montreal','NHL')[0].name,'Montréal Canadiens');
+  assert.deepEqual(Events.clubs(rows,'trans siberian'),[]);
+});

@@ -8,6 +8,15 @@
 <style>/*STYLE*/</style>
 <body>
 <svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L9 15m0-10H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
   <symbol id="i-contract" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
@@ -171,17 +180,45 @@
   <small>Lake-wide means in metres (IGLD 1985), adapted from the <a href="https://doi.org/10.5281/zenodo.21908489" target="_blank" rel="noopener noreferrer">Great Lakes Coordinating Committee</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
 </dialog>
 <dialog id="fixtures" aria-labelledby="eventsTitle">
-  <div class="row"><h2 id="eventsTitle">Around the stadium</h2><button class="close" aria-label="Close events">×</button></div>
-  <input id="eventSearch" type="search" autocomplete="off" aria-label="Find a team, league or artist" placeholder="Find a team, league or artist">
-  <div class="row"><label><input type="checkbox" id="showBoard" checked> Show boards</label>
-   <label><input type="checkbox" id="showConfetti" checked> Confetti</label></div>
-  <div class="row"><select id="boardStyle" aria-label="Scoreboard style"><option value="bubble">Pixel bubble</option><option value="compact">Compact</option></select>
-   <button id="sample">June game preview</button></div>
-  <div class="row"><input id="eventDate" type="date" aria-label="Find events from date" min="2007-01-01" max="2099-12-31">
-  <select id="venue" aria-label="Filter events"><option value="">All venues</option><option>Rogers Centre</option><option>Scotiabank Arena</option></select></div>
-  <button id="scores" hidden>Check live MLB status</button><p id="scoreNote" role="status" hidden></p>
+  <div class="fixtureHead">
+    <h2 id="eventsTitle">Events</h2>
+    <div class="eventTabs" role="group" aria-label="Browse events">
+      <button id="seeSchedule" aria-pressed="true" aria-controls="eventList">Schedule</button>
+      <button id="seeTeams" aria-pressed="false" aria-controls="clubList">Teams</button>
+    </div>
+    <button id="eventOptions" class="round" title="Scoreboard settings" aria-label="Scoreboard settings" aria-pressed="false" aria-controls="boardOptions"><svg aria-hidden="true"><use href="#i-tune"/></svg></button>
+    <button class="close round" aria-label="Close events"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="browseEvents">
+    <label class="eventFind"><svg aria-hidden="true"><use href="#i-find"/></svg>
+      <input id="eventSearch" type="search" autocomplete="off" aria-label="Search events and teams" placeholder="Search teams, leagues or artists">
+    </label>
+    <div id="eventFilters">
+      <label><svg aria-hidden="true"><use href="#i-date"/></svg><span id="eventDay"></span>
+        <input id="eventDate" type="date" aria-label="Events from" min="2007-01-01" max="2099-12-31"></label>
+      <label><svg aria-hidden="true"><use href="#i-pin"/></svg><span id="venueLabel">All venues</span>
+        <svg class="more" aria-hidden="true"><use href="#i-more"/></svg>
+        <select id="venue" aria-label="Venue"><option value="">All venues</option><option>Rogers Centre</option><option>Scotiabank Arena</option></select>
+      </label>
+    </div>
+    <div id="leagueFilters" role="group" aria-label="Filter teams by league" hidden></div>
+    <div id="scoreCheck" hidden><button id="scores">Check live MLB status</button><span id="scoreNote" role="status" hidden></span></div>
+  </div>
   <ul id="eventList" aria-label="Events from selected date"></ul>
-  <p>Toronto time. Select an event to preview it. Projected durations are estimates. Schedules may change. <a href="https://www.mlb.com/bluejays/schedule" target="_blank" rel="noopener noreferrer">MLB</a> · <a href="https://www.scotiabankarena.com/events" target="_blank" rel="noopener noreferrer">Arena</a>. Team marks belong to their respective owners.</p>
+  <div id="clubList" aria-label="Teams by league" hidden></div>
+  <div id="boardOptions" hidden>
+    <h3>Scoreboard settings</h3>
+    <label><span>Show scoreboards</span><input type="checkbox" id="showBoard" checked></label>
+    <label><span>Board style</span><select id="boardStyle" aria-label="Scoreboard style"><option value="bubble">Pixel bubble</option><option value="compact">Compact</option></select></label>
+    <label><span>Stadium confetti</span><input type="checkbox" id="showConfetti" checked></label>
+    <p>Times are local to Toronto. Event durations are estimates and schedules may change. Check <a href="https://www.mlb.com/bluejays/schedule" target="_blank" rel="noopener noreferrer">MLB</a> or <a href="https://www.scotiabankarena.com/events" target="_blank" rel="noopener noreferrer">Scotiabank Arena</a> for updates.</p>
+    <p>Team marks belong to their respective owners.</p>
+    <button id="settingsDone">Done</button>
+  </div>
+  <div class="fixtureFoot" id="eventFoot">
+    <span id="eventContext"><svg aria-hidden="true"><use href="#i-clock"/></svg>Toronto time</span>
+    <button id="sample" title="Yankees at Blue Jays · June 12, 2026"><svg aria-hidden="true"><use href="#i-play"/></svg>June game preview</button>
+  </div>
 </dialog>
 <dialog id="timetable" aria-labelledby="trainTitle">
   <div class="row"><h2 id="trainTitle">Union Station</h2><button class="close" aria-label="Close trains">×</button></div>
@@ -265,6 +302,7 @@ const LakeReadings=/*LEVELS*/;
 /*ORBIT*/
 /*CRESTS*/
 /*EVENTS*/
+/*FIXTURES*/
 /*APP*/
 </script>
 </body>

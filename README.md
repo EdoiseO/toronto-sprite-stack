@@ -22,6 +22,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | --- | --- |
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
 | **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
+| **Events → Teams** | Browse 94 team marks. Choose a club to find its Toronto games and preview a matchup. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
 | **Trains → Union Station → Sample day** | Choose the 11:15 arrival from Aldershot to ride along the rail corridor. |
 | **Places** | Find 48 landmarks, artworks and viewpoints and 123 named streets and drives. Compare a pin with Google Maps or rotate to inspect the rooftops. |

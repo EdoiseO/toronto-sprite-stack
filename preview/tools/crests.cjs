@@ -1,4 +1,4 @@
-// Optional art refresh for the private concept. See clock/board.md for rights.
+// Optional scoreboard artwork refresh. See clock/board.md for rights.
 // The original SVGs stay in memory. Chromium only receives inert image URLs.
 const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
@@ -10,6 +10,11 @@ const mlb={ATH:133,PIT:134,SD:135,SEA:136,SF:137,STL:138,TB:139,TEX:140,TOR:141,
   PHI:143,ATL:144,CWS:145,MIA:146,NYY:147,MIL:158,LAA:108,AZ:109,BAL:110,BOS:111,
   CHC:112,CIN:113,CLE:114,COL:115,DET:116,HOU:117,KC:118,LAD:119,WSH:120,NYM:121};
 const nba='ATL BOS CLE NOP CHI DAL DEN GSW HOU LAC LAL MIA MIL MIN BKN NYK ORL IND PHI PHX POR SAC SAS OKC TOR UTA MEM WAS DET CHA'.split(' ');
+// The official Toronto Marlies site provides both logos in its fixtures.
+const ahl={
+  BEL:'https://cdn.prod.website-files.com/651e3b003db8bbacc1a6f974/654064d3e977b96808618784_logo_belleville-senators.svg',
+  TOR:'https://cdn.prod.website-files.com/651e049fdb03a9cdf5d05c8d/651f7bc84146dea778560a59_marlies-logo-white.svg'
+};
 function url(key){
   const [league,team]=key.split(':');
   // The solid orange Mets cap retains its counters on navy at sprite size.
@@ -17,6 +22,7 @@ function url(key){
     (team==='NYM'?'light':'dark')+'/'+mlb[team]+'.svg';
   if(league==='NBA'&&nba.includes(team))return 'https://cdn.nba.com/logos/nba/'+(1610612737+nba.indexOf(team))+'/primary/D/logo.svg';
   if(league==='NHL'&&/^[A-Z]{3}$/.test(team))return 'https://assets.nhle.com/logos/nhl/svg/'+team+'_dark.svg';
+  if(league==='AHL'&&Object.hasOwn(ahl,team))return ahl[team];
   throw Error('Missing team ID for '+key);
 }
 async function source(key){
@@ -25,7 +31,7 @@ async function source(key){
   return 'data:image/svg+xml;base64,'+Buffer.from(stdout).toString('base64');
 }
 const changed=['NBA:TOR','NBA:POR','NBA:CHI','NBA:HOU','NBA:NOP','NBA:PHI','NBA:ORL',
-    'NHL:VAN','NHL:OTT','NHL:CHI','NHL:VGK','NHL:UTA','NHL:LAK','NHL:TOR'];
+    'NHL:VAN','NHL:OTT','NHL:CHI','NHL:VGK','NHL:UTA','NHL:LAK','NHL:TOR','AHL:BEL','AHL:TOR'];
 
 // In Chromium, use the SVG's own view box and ignore any clear export margin.
 // Keep the reviewed 22 px sprites intact outside the targeted arena revisions.
@@ -176,12 +182,20 @@ async function main(){
   const rows=require('../../clock/events.js').fixtures({
     opponents:require('../../clock/data/opponents.json'),nearby:require('../../clock/data/nearby.json')
   });
-  const keys=[...new Set(rows.filter(row=>row.code&&row.league!=='AHL').flatMap(row=>[row.league+':'+row.code,row.league+':TOR']))].sort();
-  const arena=process.argv.includes('--arena'),mlb=process.argv.includes('--mlb');
-  if(arena&&mlb)throw Error('Use either --arena or --mlb, or omit both for a full refresh');
-  const base=arena||mlb?require('../../clock/crests.js'):null;
-  if(base&&(base.size!==22||base.columns!==12||keys.join()!==base.keys.join()))throw Error('Team list changed, run a full refresh');
-  const selected=base?keys.filter(k=>k.startsWith('MLB:')===mlb):keys,icons={};
+  // Preserve the reviewed top-league tile offsets. The two AHL marks
+  // fill empty slots at the end of both PNG sheets.
+  const teamKeys=minor=>[...new Set(rows.filter(r=>r.code&&(r.league==='AHL')===minor)
+    .flatMap(r=>[r.league+':'+r.code,r.league+':TOR']))].sort();
+  const original=teamKeys(false),keys=[...original,...teamKeys(true)];
+  const options=['--arena','--mlb','--ahl'].filter(name=>process.argv.includes(name));
+  if(options.length>1)throw Error('Choose --arena, --mlb or --ahl, or omit all for a full refresh');
+  const [filter]=options;
+  const base=filter?require('../../clock/crests.js'):null;
+  const upgrade=filter==='--ahl'&&base.keys.join()===original.join();
+  if(base&&(base.size!==22||base.columns!==12||(!upgrade&&keys.join()!==base.keys.join())))
+    throw Error('Team list changed, run a full refresh');
+  const selected=filter?keys.filter(k=>filter==='--arena'?/^(NBA|NHL):/.test(k):
+    k.startsWith(filter==='--mlb'?'MLB:':'AHL:')):keys,icons={};
   for(let i=0;i<selected.length;i+=4){
     await Promise.all(selected.slice(i,i+4).map(async key=>{icons[key]=await source(key)}));
   }
