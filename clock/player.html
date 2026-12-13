@@ -1,133 +1,225 @@
 <!doctype html>
 <html lang="en-CA">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Railway Lands · Toronto</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:#0b0e12;color:#f2f3f6;display:grid;place-items:center;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{width:min(1160px,94vw, max(690px, (100svh - 265px)*1.763));padding:20px 0}
-header,nav,.row,.controls,footer{display:flex;align-items:center;gap:10px}
-header{margin-bottom:15px;gap:16px}
-.mark{width:27px;display:flex;gap:3px;align-items:flex-end;transform:skew(-18deg);margin-left:5px}
-.mark i{width:6px;background:#f1a565;height:16px}.mark i:nth-child(2){height:30px}.mark i:last-child{height:22px}
-h1{font-size:23px;letter-spacing:-.9px;font-weight:550;margin:0}
-.muted,footer,.meta{color:#aab3c0}
-.meta,time,.timeline{font:12px ui-monospace,Menlo,monospace;letter-spacing:.02em}
-time{font-size:19px;letter-spacing:-.6px}#zone{margin-left:6px;letter-spacing:0}
-.push{margin-left:auto}
-#art{position:relative;aspect-ratio:1160/658;overflow:hidden;isolation:isolate;background:#141b26}
-canvas,#cover{display:block;position:absolute;width:100%;height:100%;inset:0}
-#cover{pointer-events:none;opacity:0;transition:opacity 650ms linear}
-#art:fullscreen{width:100vw;height:100vh;background:black}
-#art:fullscreen canvas,#art:fullscreen #cover{object-fit:contain;width:100%;left:0}
-#expand{position:absolute;right:12px;bottom:12px;background:#0b0e12b8;padding:8px;min-height:0;opacity:0}
-#art:hover #expand,#expand:focus-visible{opacity:1}
-nav{margin:17px 0 10px;justify-content:space-between;flex-wrap:wrap}
-.row{gap:8px}
-.timeline{position:relative;height:36px;display:flex;align-items:center}
-#rail{width:100%;height:5px;border-radius:3px;position:absolute;background:#384c73}
-input[type=range]{appearance:none;position:relative;width:100%;height:32px;background:none;cursor:ew-resize;margin:0}
-input::-webkit-slider-thumb{appearance:none;background:white;box-shadow:0 0 0 3px #0c1118ac;width:5px;height:21px;border-radius:2px}
-input::-moz-range-thumb{background:white;width:5px;height:21px;border:0;border-radius:2px}
-button,input,select{color:inherit;font:inherit;cursor:pointer}
-button,select,input[type=date]{border-radius:7px;background:#171c23;border:1px solid #303741;padding:8px 12px;min-height:36px;white-space:nowrap}
-button:disabled{opacity:.48;cursor:default}button:hover,select:hover,input[type=date]:hover{background:#252d37}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f9b57b;outline-offset:3px}
-button[aria-pressed=true]{color:#ffd3a8;border-color:#745539;background:#2a211a}
-#live:before{content:'';display:inline-block;background:#8793a2;border-radius:50%;width:7px;height:7px;margin-right:7px}
-#live[aria-pressed=true]:before{background:#88d6a8}
-#live[aria-pressed=true]{color:#baedcb;background:#14221e;border-color:#365448}
-.sun{background:none;border:0;padding-inline:4px;color:#f6c698}
-.controls{gap:8px;flex-wrap:wrap}
-#weather{appearance:none;background:#16232d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23c9e6fd' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;border-color:#354f64;color:#c9e6fd;min-width:152px;padding-right:32px}
-#reading{margin-top:12px;color:#c9e6fd;line-height:1.45}
-#reading[hidden]{display:none}
-@media(min-width:721px) and (max-width:1100px){.controls .push{margin-left:0}}
-footer{margin-top:16px;font-size:12px;line-height:1.45;justify-content:space-between}
-a{color:inherit}
-#message:empty{display:none}
-main[aria-busy=true] #message{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);margin:0;color:#c9e6fd;text-align:center}
-main[aria-busy=true] :is(nav,.controls,.timeline,header .push,#live,#bookmarks){visibility:hidden}
-main{position:relative}
-#minute{touch-action:pan-y}
-@media(max-width:370px){#weather{min-width:0;padding-right:23px;background-position:right 7px center}}
-@media(max-width:720px){
- main{width:94vw;padding:18px 0}
- h1{font-size:19px}.mark,#location{display:none}time{font-size:16px}header{gap:8px}
- nav{gap:0;margin-top:10px}button,select,input[type=date]{font-size:13px;min-height:40px;padding:8px}
- #status{order:3;width:100%;margin-bottom:6px} .meta{font-size:11px}.controls{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
- .controls>*{grid-column:span 3;margin:0;min-width:0}
- #dusk,#game,#replay{grid-column:span 2;padding-inline:1px}
- footer{display:block}footer span{display:block}.sun{padding-inline:2px}
- #art{aspect-ratio:346/208}canvas,#cover{width:105.98%;left:-1.295%}
-}
-#bookmarks{display:flex;align-items:center;gap:7px;padding-inline:10px}
-#bookmarks svg{color:#f6be85}
-dialog{width:min(410px,94vw);max-height:84svh;padding:20px;color:inherit;background:#10161f;border:1px solid #394351;border-radius:15px;box-shadow:0 16px 70px #03050990}
-dialog::backdrop{background:#040910a6}
-dialog h2{margin:0;font-size:20px;font-weight:550;letter-spacing:-.5px}
-#closeMarks{background:none;border:0;font-size:24px;line-height:1;padding:4px 8px}
-#saveMark{width:100%;background:#f9bd87;border-color:#f9bd87;color:#21170d;font-weight:550;margin-top:10px}
-#saveMark:disabled{background:#14221e;color:#baedcb;border-color:#365448;opacity:1}
-#markNow{margin:15px 0 0;line-height:1.6;color:#c9e6fd}
-#markList{margin:15px 0 0;padding:0;list-style:none}
-#markList li{border-top:1px solid #2b3644;display:flex;gap:6px;align-items:center;padding:6px 0}
-#markList button{background:none;border-color:transparent;text-align:left;padding:8px;white-space:normal}
-#markList button:hover{background:#202c39}
-#markList button:first-child{flex:1;min-width:0}
-#markList .meta{display:block;margin-top:5px}
-#markList button:last-child{color:#aab3c0;font-size:12px}
-#markNote{font-size:12px;margin:10px 0 0;line-height:1.5}
-@media(max-width:720px){#bookmarks span{display:none}#bookmarks{padding-inline:9px}}
-@media(max-width:375px){header{gap:5px}h1{font-size:16px}#zone{margin-left:3px;font-size:10px}}
-@media(prefers-reduced-motion:reduce){#cover{transition:none}}
-</style>
+<link rel="icon" href="data:,">
+<title>Toronto · Railway Lands</title>
+<style>/*STYLE*/</style>
+<svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-contract" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+  <symbol id="i-light" viewBox="0 0 24 24"><path d="M19 15a8 8 0 0 1-10-11 9 9 0 1 0 10 11z"/><path d="M17 2l1.4 4.6L23 8l-4.6 1.4L17 14l-1.4-4.6L11 8l4.6-1.4z"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M12 3v7m-4 7-3 4m11-4 3 4m-12-2h10M8 14h1m6 0h1"/></symbol>
+  <symbol id="i-event" viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
+  <symbol id="i-lake" viewBox="0 0 24 24"><path d="M2 8q3 3 6 0t6 0 7 0M2 13q3 3 6 0t6 0 7 0M2 18q3 3 6 0t6 0 7 0"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M18 17c5-2 6-8-5-9C1 7-3 16 8 17h6l-3-3m3 3-3 3"/><path d="M12 4v7"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M2 20h20M4 20V9h5v11m0 0V4h6v16m0 0V12h5v8M12 4V1"/></symbol>
+  <symbol id="i-dome" viewBox="0 0 24 24"><path d="M2 14q10 6 20 0v4q-10 6-20 0zM2 14a10 10 0 0 1 20 0M8 15q1-15 5-10m3 10q-1-15-5-10"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM4 16l5-5 4 4 2-2 5 5"/><circle cx="16" cy="9" r="1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/></symbol>
+</svg>
 <main aria-busy="true">
 <header>
-  <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
-  <h1>Railway Lands</h1><span class="meta" id="location">TORONTO, ON</span>
-  <div class="push"><time id="time"></time><span id="zone" class="meta"></span></div>
-  <button id="live" aria-pressed="true" title="Return to the current time in Toronto">Live</button>
-  <button id="bookmarks" aria-label="Bookmarks" title="Bookmarks" aria-haspopup="dialog" aria-controls="marks">
-    <svg aria-hidden="true" width="15" height="18" viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 1.5H13V16L7.5 12.2 2 16Z"/></svg>
-    <span>Bookmarks</span>
-  </button>
+  <div class="brand">
+    <svg class="logo" aria-hidden="true" viewBox="0 0 40 40" fill="currentColor" stroke="none">
+      <path d="M2 29h4v-6h3v6h4l2-11h-2v-3h3V8h1V2h1v6h1v7h3v3h-2l2 11h3V17h2v-3h5v15h2v-8h4v11H2zm0 5h25v2H2zm28 0h8v2h-8z"/>
+    </svg>
+    <h1>Toronto<span>Railway Lands</span></h1>
+  </div>
+  <nav id="views" aria-label="Camera views">
+    <button data-view="harbour"><svg><use href="#i-lake"/></svg>Harbour</button>
+    <button data-view="city"><svg><use href="#i-city"/></svg>Skyline</button>
+    <button data-view="roofs"><svg><use href="#i-sun"/></svg>Rooftops</button>
+    <button data-view="stadium"><svg><use href="#i-dome"/></svg>Stadium</button>
+    <button data-view="rail"><svg><use href="#i-train"/></svg>Trains</button>
+    <button data-view="classic" title="Original tower-left camera"><svg><use href="#i-photo"/></svg>Classic</button>
+  </nav>
+  <div class="tools">
+    <button id="events" aria-haspopup="dialog"><svg><use href="#i-event"/></svg>Events<i id="eventDot" hidden></i></button>
+    <button id="bookmarks" class="icon" aria-label="Bookmarks" title="Bookmarks" aria-haspopup="dialog" aria-controls="marks"><svg><use href="#i-book"/></svg></button>
+    <button id="help" class="icon" aria-label="Camera controls and credits" title="Camera controls and credits">?</button>
+  </div>
 </header>
-<dialog id="marks" aria-labelledby="marksTitle">
-  <div class="row"><h2 id="marksTitle">Bookmarks</h2><button class="push" id="closeMarks" aria-label="Close bookmarks">×</button></div>
-  <p id="markNow"></p>
-  <button id="saveMark">Save this scene</button>
-  <ul id="markList" aria-label="Saved scenes"></ul>
-  <p id="markNote" class="muted" role="status"></p>
-</dialog>
-<div id="art">
-  <canvas id="scene" width="2320" height="1316" aria-label="Toronto Railway Lands with the CN Tower, Rogers Centre, traffic and trains"></canvas>
+<section id="art" aria-label="Toronto">
+  <canvas id="scene" width="2320" height="1316" aria-label="Classic Railway Lands, CN Tower and Rogers Centre"></canvas>
   <canvas id="cover" width="2320" height="1316" aria-hidden="true"></canvas>
-  <button id="expand" title="Full screen" aria-label="Toggle full screen"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M1 6V1H6M10 1H15V6M15 10V15H10M6 15H1V10"/></svg></button>
-</div>
-<nav aria-label="Toronto sunlight">
-  <div class="row"><strong id="phase"></strong><span id="degrees" class="meta"></span></div>
-  <div class="meta" id="status"></div>
-  <div class="row"><button class="sun" id="rise">Sunrise</button><button class="sun" id="set">Sunset</button></div>
-</nav>
-<div class="timeline"><div id="rail"></div><input id="minute" type="range" min="0" max="1439" aria-label="Toronto time"></div>
-<div class="controls">
-  <input id="date" aria-label="Toronto date" type="date" min="2007-01-01" max="2099-12-31">
-  <button id="cycle" aria-pressed="false">Play 24 hours</button>
-  <button id="dusk" aria-pressed="false">Watch dusk</button>
-  <button id="game" aria-pressed="false" title="June 12, 2026 · 40-second preview">Game day</button>
-  <button id="replay" aria-pressed="false">Roof replay</button>
-  <select id="weather" class="push" aria-label="Weather" title="Weather in Toronto">
-    <option value="now">Toronto now</option>
-  </select>
-  <button id="motion">Pause motion</button>
-</div>
-<div id="reading" class="meta" role="status" hidden></div>
-<p id="message" role="status">Loading Toronto…</p>
-<footer><span>Illustrative roof and traffic · Weather by <a href="https://open-meteo.com/">Open-Meteo</a></span>
-<span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://open.toronto.ca/open-data-licence/">City of Toronto</a></span></footer>
+  <canvas id="world" tabindex="0" hidden aria-label="3D Toronto. Drag to orbit, Shift-drag to pan, scroll to zoom. Arrow keys rotate."></canvas>
+
+  <button class="scoreboard" id="board" hidden aria-haspopup="dialog" aria-controls="fixtures">
+    <canvas width="76" height="56" aria-hidden="true"></canvas><span></span>
+    <strong><b></b> <i></i> <b></b></strong>
+  </button>
+  <svg aria-hidden="true" viewBox="0 0 2000 2000" preserveAspectRatio="none" id="streetOverlay"><path vector-effect="non-scaling-stroke"/></svg>
+  <i hidden id="placeMarker" aria-hidden="true"></i>
+  <div class="glass" id="placeLabel" hidden>
+    <a id="verifyPlace" target="_blank" rel="noopener noreferrer"></a>
+    <button id="hidePlace" class="icon" aria-label="Dismiss marker">×</button>
+  </div>
+  <div id="sceneTools" class="glass" hidden>
+    <button id="places" aria-haspopup="dialog" aria-label="Places and streets" title="Places and streets">
+      <svg id="needle" viewBox="0 0 20 20"><path d="M10 0 16 19 10 14 4 19Z" fill="#c3ccdc" stroke="none"/><path d="M10 0 10 14 4 19Z" fill="#ffaf75" stroke="none"/></svg>
+      <span>Places</span>
+    </button>
+    <button id="lights" aria-haspopup="dialog" aria-controls="lightPanel" aria-label="Night lights" title="Night lights"><svg><use href="#i-light"/></svg><span>Lights</span></button>
+  </div>
+  <div class="glass" id="trainStrip" hidden>
+    <button id="trains" aria-haspopup="dialog" aria-controls="timetable">
+      <svg><use href="#i-train"/></svg><span><b>Union Station</b><small id="trainNote"></small></span><span aria-hidden="true">⌄</span>
+    </button>
+    <button id="watchTrain">Watch</button>
+  </div>
+  <div id="cameraBar" class="glass">
+    <button id="spin" aria-pressed="false"><svg><use href="#i-orbit"/></svg><span id="spinLabel">Orbit</span></button>
+    <button id="minus" class="icon" aria-label="Zoom out" title="Zoom out">−</button>
+    <button id="plus" class="icon" aria-label="Zoom in" title="Zoom in">+</button>
+    <button id="reset" class="icon" aria-label="Reset camera" title="Reset camera"><svg><use href="#i-reset"/></svg></button>
+  </div>
+  <button id="expand" class="glass icon" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg><use href="#i-full"/></svg></button>
+  <p id="message" role="status">Loading Toronto…</p>
+</section>
+<section class="console" aria-label="Scene controls">
+  <div class="readout">
+    <div class="clock"><time id="time"></time><span id="zone"></span>
+      <button id="live" aria-pressed="true" title="Return to Toronto's current time">Live</button>
+    </div>
+    <div class="info"><strong id="phase"></strong><span id="degrees"></span></div>
+    <span id="status"></span>
+    <div class="sun"><button id="rise">Sunrise</button><button id="set">Sunset</button></div>
+  </div>
+  <div class="timeline"><div id="rail"></div><div id="ticks"></div>
+    <input id="minute" type="range" min="0" max="1439" aria-label="Toronto time">
+  </div>
+  <div class="controls">
+    <div class="group clockTools">
+      <button id="motion" class="icon" title="Pause motion" aria-label="Pause motion"><svg><use href="#i-pause"/></svg></button>
+      <input id="date" aria-label="Toronto date" type="date" min="2007-01-01" max="2099-12-31">
+    </div>
+    <div class="group tours">
+      <button id="cycle" aria-pressed="false">24 hours</button>
+      <button id="dusk" aria-pressed="false">Watch dusk</button>
+      <button id="game" aria-pressed="false" title="Yankees at Blue Jays · June 12, 2026">Game day</button>
+      <button id="replay" aria-pressed="false">Roof replay</button>
+    </div>
+    <div class="group environment">
+      <label class="picker"><svg><use href="#i-cloud"/></svg><select id="weather" aria-label="Weather" title="Toronto weather"><option value="now">Toronto now</option></select></label>
+      <button id="water" aria-label="Water" title="Water" aria-haspopup="dialog"><svg><use href="#i-lake"/></svg>Water</button>
+    </div>
+  </div>
+  <div id="reading" role="status" hidden></div>
+</section>
+<footer><span id="hint">Drag to orbit · Scroll to zoom</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://open.toronto.ca/open-data-licence/">City of Toronto</a> · <a href="https://open-meteo.com/">Open-Meteo</a></span></footer>
+<dialog id="marks" aria-labelledby="marksTitle">
+  <div class="row"><h2 id="marksTitle">Bookmarks</h2><button class="close" id="closeMarks" aria-label="Close bookmarks">×</button></div>
+  <p id="markNow"></p>
+  <div class="row">
+    <button id="saveMark">Save this scene</button>
+    <a id="sceneLink" target="_blank" rel="noopener noreferrer" title="Open this scene in a new tab or copy the link">Scene link ↗</a>
+  </div>
+  <ul id="markList" aria-label="Saved scenes"></ul>
+  <p id="markNote" role="status"></p>
+</dialog>
+<dialog id="lakePanel" aria-labelledby="lakeTitle">
+  <div class="row"><h2 id="lakeTitle">Lake Ontario</h2><button class="close" aria-label="Close water controls">×</button></div>
+  <p>Wind shapes the waves. Rain ripples the surface and hail splashes on impact.</p>
+  <label>Lake level<select id="level"><option value="auto">Season & wind</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High water</option></select></label>
+  <label>Ice cover<select id="ice"><option value="auto">Weather</option><option value="open">Open water</option><option value="drift">Drifting ice</option><option value="frozen">Frozen harbour</option></select></label>
+  <figure id="waterChart">
+    <figcaption><span id="yearLabel"></span><strong id="monthLevel"></strong></figcaption>
+    <div id="months" role="group" aria-label="Preview a month at the shoreline"></div>
+    <small>Choose a month to view it at noon.</small>
+  </figure>
+  <div class="row" id="waterYears">
+    <button id="waterLow">Low · Dec 2012</button><button id="waterHigh">High · Jun 2019</button>
+  </div>
+  <div class="row"><button id="waterView">View shoreline</button><button id="waterReset">Reset water</button></div>
+  <p>Wind and seasonal changes matter more here than lunar tides. The shoreline is illustrated. <a href="https://tides.gc.ca/en/stations/13320" target="_blank" rel="noopener noreferrer">Toronto gauge ↗</a></p>
+  <small>Lake-wide means in metres (IGLD 1985), adapted from the <a href="https://doi.org/10.5281/zenodo.21908489" target="_blank" rel="noopener noreferrer">Great Lakes Coordinating Committee</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
+</dialog>
+<dialog id="fixtures" aria-labelledby="eventsTitle">
+  <div class="row"><h2 id="eventsTitle">Around the stadium</h2><button class="close" aria-label="Close events">×</button></div>
+  <input id="eventSearch" type="search" autocomplete="off" aria-label="Find a team, league or artist" placeholder="Find a team, league or artist">
+  <div class="row"><label><input type="checkbox" id="showBoard" checked> Show boards</label>
+   <label><input type="checkbox" id="showConfetti" checked> Confetti</label></div>
+  <div class="row"><select id="boardStyle" aria-label="Scoreboard style"><option value="bubble">Pixel bubble</option><option value="compact">Compact</option></select>
+   <button id="sample">June game preview</button></div>
+  <div class="row"><input id="eventDate" type="date" aria-label="Find events from date" min="2007-01-01" max="2099-12-31">
+  <select id="venue" aria-label="Filter events"><option value="">All venues</option><option>Rogers Centre</option><option>Scotiabank Arena</option></select></div>
+  <button id="scores" hidden>Check live MLB status</button><p id="scoreNote" role="status" hidden></p>
+  <ul id="eventList" aria-label="Events from selected date"></ul>
+  <p>Toronto time. Select an event to preview it. Projected durations are estimates. Schedules may change. <a href="https://www.mlb.com/bluejays/schedule" target="_blank" rel="noopener noreferrer">MLB</a> · <a href="https://www.scotiabankarena.com/events" target="_blank" rel="noopener noreferrer">Arena</a>. Team marks belong to their respective owners.</p>
+</dialog>
+<dialog id="timetable" aria-labelledby="trainTitle">
+  <div class="row"><h2 id="trainTitle">Union Station</h2><button class="close" aria-label="Close trains">×</button></div>
+  <p>Choose a train to follow its approach or departure. Times are scheduled in Toronto. Tracks and speeds are illustrative.</p>
+  <div class="row">
+    <input type="date" aria-label="Train date" id="trainDate">
+    <select aria-label="Service" id="trainLine">
+      <option value="">All services</option><option value="regional">Regional</option>
+      <option value="airport">Airport</option><option value="via">VIA Rail</option>
+    </select>
+    <select aria-label="Direction" id="trainDirection">
+      <option value="">Both ways</option><option value="out">Departures</option><option value="in">Arrivals</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="trainToday">Today</button><button id="trainSample">Sample day</button>
+    <button id="trainLoop" aria-pressed="false">Train loop</button>
+    <button id="checkTrain" hidden>Check delays</button>
+  </div>
+  <label><span>Show station cutaway in Trains</span><input type="checkbox" id="revealTracks" checked></label>
+  <p id="trainReport" role="status" hidden></p>
+  <p id="trainDates"></p>
+  <ul id="trainList" aria-label="Rail arrivals and departures"></ul>
+  <p id="transitNotice"></p>
+  <p><a href="https://www.gotransit.com/en/partner-with-us/software-developers">Metrolinx schedules</a> · Contains <a href="https://www.viarail.ca/en/developer-resources">VIA Rail Canada data</a> under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
+</dialog>
+<dialog id="placePanel" aria-labelledby="placeTitle">
+  <div class="row"><h2 id="placeTitle">Explore the map</h2><button class="close" aria-label="Close map search">×</button></div>
+  <p>Find a landmark or trace a surveyed street. Select the name on the scene to compare its location with Google Maps.</p>
+  <div class="row">
+    <input type="search" aria-label="Find a place or street" id="placeSearch" placeholder="Search Toronto">
+    <select id="placeFilter" aria-label="Place type"><option value="">All</option><option value="place">Places</option><option value="street">Streets</option></select>
+  </div>
+  <ul id="placeList" aria-label="Map results"></ul>
+  <p>Map coverage is limited to the Railway Lands and nearby blocks. Building details and heights are approximate.</p>
+</dialog>
+<dialog id="lightPanel" aria-labelledby="lightTitle">
+  <div class="row"><h2 id="lightTitle">Night lights</h2><button class="close" aria-label="Close night lights">×</button></div>
+  <p id="lightNow"></p>
+  <label>Preview from
+    <select id="lightView" aria-label="Lighting view">
+      <option value="tower">CN Tower</option>
+      <option value="deck">Observation deck</option>
+      <option value="harbour">Harbour</option>
+      <option value="keep">Current view</option>
+    </select>
+  </label>
+  <div id="lightGrid"></div>
+  <p>These scenes use selected dates from the <a href="https://www.cntower.ca/lighting-schedule" target="_blank" rel="noopener noreferrer">CN Tower calendar</a>. The light patterns are illustrated. Other nights use rose and ice blue.</p>
+  <p>The chase starts on the hour and the rainbow on the half-hour. <a href="https://www.toronto.ca/explore-enjoy/festivals-events/new-years-eve/" target="_blank" rel="noopener noreferrer">Midnight fireworks</a> appear in the harbour for the first ten minutes of 2027.</p>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle">Explore Toronto</h2><button class="close" aria-label="Close help">×</button></div>
+  <label>3D rendering
+    <select id="orbitQuality" aria-label="3D rendering">
+      <option value="smooth">Smooth · 4 samples</option>
+      <option value="native">Standard · lower GPU use</option>
+    </select>
+  </label>
+  <p>Use Places to visit the TD shield, BMO, the Gardiner pylon, the Toronto sign or the Canada Life weather beacon.</p>
+  <p>Drag to turn and tilt. Shift-drag or use two fingers to pan. Pinch or scroll to zoom. Use Orbit for a one-minute rotation. The controls fade while you watch. Move or tap to bring them back. Reset restores the chosen camera.</p>
+  <p>With the city focused, use arrow keys to turn, Shift + arrows to pan, + or − to zoom and Home to reset. Classic keeps the original portfolio framing.</p>
+  <p>Places marks buildings and traces streets. Lights previews the tower calendar and a midnight celebration. Events opens the home schedules and concert listings.</p>
+  <p>Choose Trains, then Union Station for arrivals and departures. Watch follows an individual train. Train loop runs a sample service outside the schedules.</p>
+  <p>Live follows Toronto time. Choose Toronto now under weather to request current Open-Meteo estimates. Water, traffic, roof positions and game effects are illustrations.</p>
+  <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</p>
+</dialog>
 </main>
 <script>
 /*SOLAR*/
@@ -135,6 +227,15 @@ dialog h2{margin:0;font-size:20px;font-weight:550;letter-spacing:-.5px}
 /*WEATHER*/
 /*RENDER*/
 /*BOOKMARKS*/
+/*CAMERA*/
+/*LANDMARKS*/
+/*PLACES*/
+const LakeReadings=/*LEVELS*/;
+/*LAKE*/
+/*RAIL*/
+/*ORBIT*/
+/*CRESTS*/
+/*EVENTS*/
 /*APP*/
 </script>
 </html>

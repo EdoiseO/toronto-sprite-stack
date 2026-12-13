@@ -1,24 +1,36 @@
 # Toronto Sprite Stack
 
-[![Open the interactive Railway Lands player. The city cycles through dusk, rain, snow and sunrise as the Rogers Centre roof closes and reopens.](preview/Toronto-cycle.webp)](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)
+[![A complete turn around the CN Tower, Rogers Centre and the Toronto waterfront at golden hour](preview/Toronto-orbit.webp)](clock/README.md)
 
-**[Open the interactive player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Watch all 18 weather presets](preview/README.md)
+The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The untouched portfolio version is on [feature/portfolio-tower-left](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left).
 
-Click the animation to open the private preview in your browser. Drag the timeline to change Toronto time, then open **Clear skies** to choose the weather. Use **Bookmarks** to save a favourite time and weather combination in this browser. Only the owner can access the player through ChatGPT sign-in.
+## Run this branch
 
-## Toronto solar clock · Experimental
+```sh
+python3 clock/build.py
+```
 
-The 20-second loop combines a game day with a few weather studies. **Live** returns the player to the current time in Toronto.
+Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the private team artwork.
 
-[Watch a June game day in 40 seconds](preview/Toronto-game-day.mp4) · [Full weather video](preview/Toronto-weather.mp4) · [Player and renderer notes](clock/README.md)
+## Try a scene
 
-**Game day** shows the roof opening, the sunset over the Railway Lands and the roof closing after an estimated game. **Roof replay** lets you inspect the moving panels at any hour.
+| Select | What to watch |
+| --- | --- |
+| **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
+| **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
+| **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
+| **Trains → Union Station → Sample day** | Choose the 11:15 arrival from Aldershot to ride along the rail corridor. |
+| **Places** | Find 39 landmarks and 123 named streets and drives. Compare a pin with Google Maps or rotate to inspect the rooftops. |
+| **Lights → Observation deck** | Switch between dated CN Tower colours. **Fireworks** takes you to midnight on New Year's Day 2027. |
+| **Bookmarks → Scene link** | Reopen a camera, Toronto minute and weather combination in another tab. |
 
-**Toronto now** connects to [Open-Meteo](https://open-meteo.com/en/docs) for the current weather estimate at the Railway Lands. The roof and traffic are illustrative.
+**Live** follows Toronto's clock. Choose **Toronto now** under weather for a current Open-Meteo estimate. Game windows and train schedules run from snapshots. Current MLB status and operator delay estimates require explicit checks. Train positions, roof decisions, lake levels and vessel movements are illustrated.
 
-For the offline version, run `python3 clock/build.py` from the repository root and open `clock/Toronto.html`.
+[Player guide](clock/README.md) · [Map audit](source/toronto-railway-lands/ORBIT-MAP.md) · [Water](clock/lake.md) · [Night lights](clock/lights.md) · [Events](clock/board.md) · [Trains](clock/rail.md) · [Previews](preview/README.md)
 
-The solar clock uses the original camera, building survey and moving sprites. The portfolio window stays separate. The files below remain available for the approved Figma prototype.
+## Earlier portfolio previews
+
+The [owner-only browser preview](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) contains the earlier fixed-camera clock. Use the local build above for the new 3D scene. The approved Student Market artwork and Figma positioning below are unchanged.
 
 ## Explore the skyline · Desktop and mobile
 
@@ -75,4 +87,4 @@ The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matc
 
 ## Credits
 
-Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. See [sources and credits](source/Sources%20and%20credits.md) for the full attribution.
+Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/). Lake Ontario levels adapted from the [Great Lakes Coordinating Committee’s monthly means](https://doi.org/10.5281/zenodo.21908489) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. See [sources and credits](source/Sources%20and%20credits.md) for the full attribution.

@@ -19,6 +19,33 @@ void main(){
     vec2 initial=vec2(hash(id+2u),hash(id+3u));
     vec2 size=vec2(textureSize(surface,0));
     float t=motion.x,w=motion.y;
+    if(kind==4){
+        // Six small bursts rise from the stands, then fall towards the turf.
+        // Anchor the trajectories in the fixed camera's registered bowl.
+        float angle=6.283185*(float(gl_InstanceID%6)/6.+.03+.15*(initial.x-.5));
+        vec2 radial=vec2(cos(angle),sin(angle));
+        float age=fract(t*(.18+.08*layer)+initial.y);
+        float lift=1.-pow(1.-min(age/.25,1.),2.);
+        float descent=max(0.,age-.25)/.75;
+        float height=23.+(11.+9.*layer)*lift-(29.+9.*layer)*descent;
+        vec2 offset=radial*(109.-(35.+44.*hash(id+6u))*sqrt(age));
+        offset+=vec2(-radial.y,radial.x)*(sin(phase+t*2.9)*6.+(hash(id+7u)-.5)*45.*age);
+        vec2 p=vec2(195.9,847.3)+offset*vec2(1.,.76148)-vec2(0.,height*1.44);
+        float flip=phase+t*(3.5+hash(id+8u)*2.);
+        vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)-.5;
+        vec2 paper=corner*vec2(1.+2.*abs(cos(flip)),4.8)*(1.+motion.w*.53);
+        p+=mat2(cos(flip),-sin(flip),sin(flip),cos(flip))*paper;
+        vec2 pos=p/size*2.-1.;
+        gl_Position=vec4(pos.x,-pos.y,0.,1.);
+        float dye=hash(id+9u);
+        vec3 ink=dye<.31?vec3(.15,.56,1.):dye<.5?vec3(1.,.22,.18):
+                 dye<.69?vec3(1.,.8,.29):vec3(.95,1.,1.);
+        tint=vec4(ink,smoothstep(0.,.04,age)*(1.-smoothstep(.74,1.,age)));
+        particle=vec2(p.y,height);
+        local=corner*2.;
+        form=kind;
+        return;
+    }
     float daylight=smoothstep(-6.,10.,motion.z);
     float cycle=6.283*(t-initial.x*2.)/18.;
     float gust=.5+.5*cos(cycle+1.48);

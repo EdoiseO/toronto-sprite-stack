@@ -59,3 +59,23 @@ test('slow or superseded motion reads do not disable the new scene',async t=>{
   assert.equal(failed,false);
   assert.ok(frameAt(85) instanceof Uint8Array);
 });
+
+test('large web maps retry a transient image failure once while offline assets decode once',async t=>{
+  const {sceneImage}=require('./render.js');
+  const old=globalThis.Image;
+  t.after(()=>{if(old)globalThis.Image=old;else delete globalThis.Image});
+  let count=0;
+  globalThis.Image=class{
+    async decode(){
+      count++;
+      if(count!==2)throw Error('decode failed');
+    }
+    removeAttribute(){this.src=''}
+  };
+  assert.equal((await sceneImage('map.png')).src,'map.png');
+  assert.equal(count,2);
+  await assert.rejects(sceneImage('data:image/png;base64,invalid'),/decode failed/);
+  assert.equal(count,3);
+  await assert.rejects(sceneImage('corrupt.png'),/decode failed/);
+  assert.equal(count,5);
+});

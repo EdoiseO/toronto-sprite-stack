@@ -1,6 +1,8 @@
 # Toronto Railway Lands · Student Market
 
-This edition renders the city's central and outer buildings on the same two-metre grid. Every roof is sampled from the included building survey. All high-rises share the same floor spacing, including Scotia Plaza and the two Bay Adelaide towers. The detailed CN Tower, stadium, trains and vehicles retain their own sprite scales.
+The [3D clock](../clock/README.md) builds a separate mesh from the day and night volumes. See the [export and asset layout](../clock/orbit.md) for rebuild instructions and the [survey audit](toronto-railway-lands/ORBIT-MAP.md) for roof, building, street and railway changes. The instructions below cover the original fixed-camera assets.
+
+The portfolio edition renders the city's central and outer buildings on the same two-metre grid. Every roof is sampled from the included building survey. All high-rises share the same floor spacing, including Scotia Plaza and the two Bay Adelaide towers. The detailed CN Tower, stadium, trains and vehicles retain their own sprite scales.
 
 ## Midnight shadows
 

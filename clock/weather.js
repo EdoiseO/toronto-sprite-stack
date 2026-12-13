@@ -25,6 +25,7 @@ const Weather=(()=>{
       ice:0,storm:0,hail:0,cover:0,...presets[kind]};
     p.closed=!!(p.rain||p.snow||p.hail||p.cover);
     if(report){
+      p.report=report;
       // Meteorological wind is the direction of origin. Project east/south
       // through the hero's camera yaw so north winds blow to screen left.
       const a=report.direction*Math.PI/180;
@@ -88,7 +89,7 @@ function weatherPass(gl,program,fullscreen,images,sky,vertex,fragment,camera){
     gl.uniform1f(u.depthSlope,1/(camera.zoom*(1+camera.squash**2)));
     uniforms.set(p,u);
   }
-  function draw(m,time,moving){
+  function draw(m,time,moving,confetti){
     const p=m.weather,small=gl.canvas.clientWidth>0 && gl.canvas.clientWidth<=550;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.useProgram(atmosphere);
@@ -98,14 +99,13 @@ function weatherPass(gl,program,fullscreen,images,sky,vertex,fragment,camera){
     gl.uniform4f(a.wind,time,p.wind,m.alt,moving?p.storm:0);
     gl.uniform1f(a.squall,p.snow);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    if(!(p.snow||p.rain||p.leaves||p.hail))return;
+    if(!(p.snow||p.rain||p.leaves||p.hail||confetti))return;
     const b=uniforms.get(particles);
     gl.useProgram(particles);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform4f(b.motion,time,p.wind,m.alt,small?1:0);
-    gl.uniform1i(b.pose,m.roofFrame);
-    for(const [type,amount,limit] of [[0,p.rain,4700],[1,p.snow,6600],[2,p.hail,1650],[3,p.leaves,205]]){
+    for(const [type,amount,limit] of [[0,p.rain,4700],[1,p.snow,6600],[2,p.hail,1650],[3,p.leaves,205],[4,confetti?1:0,190]]){
       if(!amount)continue;
       gl.uniform1i(b.kind,type);
       gl.uniform1f(b.amount,amount);

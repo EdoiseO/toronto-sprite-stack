@@ -1,0 +1,807 @@
+{
+  "2026-03-27T23:07:00Z": [
+    822839,
+    "ATH",
+    "Athletics"
+  ],
+  "2026-03-28T19:07:00Z": [
+    822838,
+    "ATH",
+    "Athletics"
+  ],
+  "2026-03-29T17:37:00Z": [
+    822837,
+    "ATH",
+    "Athletics"
+  ],
+  "2026-03-30T23:07:00Z": [
+    822834,
+    "COL",
+    "Colorado Rockies"
+  ],
+  "2026-03-31T23:07:00Z": [
+    822836,
+    "COL",
+    "Colorado Rockies"
+  ],
+  "2026-04-01T17:07:00Z": [
+    822835,
+    "COL",
+    "Colorado Rockies"
+  ],
+  "2026-04-06T23:07:00Z": [
+    822832,
+    "LAD",
+    "Los Angeles Dodgers"
+  ],
+  "2026-04-07T23:07:00Z": [
+    822831,
+    "LAD",
+    "Los Angeles Dodgers"
+  ],
+  "2026-04-08T19:07:00Z": [
+    822833,
+    "LAD",
+    "Los Angeles Dodgers"
+  ],
+  "2026-04-10T23:07:00Z": [
+    822829,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2026-04-11T19:07:00Z": [
+    822830,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2026-04-12T17:37:00Z": [
+    822828,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2026-04-24T23:07:00Z": [
+    822827,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2026-04-25T19:07:00Z": [
+    822826,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2026-04-26T17:37:00Z": [
+    822824,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2026-04-27T23:07:00Z": [
+    822825,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-04-28T23:07:00Z": [
+    822823,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-04-29T19:07:00Z": [
+    822821,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-05-08T23:07:00Z": [
+    822822,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2026-05-09T19:07:00Z": [
+    822820,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2026-05-10T17:37:00Z": [
+    822819,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2026-05-11T23:07:00Z": [
+    822818,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-05-12T23:07:00Z": [
+    822817,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-05-13T23:07:00Z": [
+    822815,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-05-22T23:07:00Z": [
+    822816,
+    "PIT",
+    "Pittsburgh Pirates"
+  ],
+  "2026-05-23T19:07:00Z": [
+    822814,
+    "PIT",
+    "Pittsburgh Pirates"
+  ],
+  "2026-05-24T16:15:00Z": [
+    822813,
+    "PIT",
+    "Pittsburgh Pirates"
+  ],
+  "2026-05-25T23:07:00Z": [
+    822812,
+    "MIA",
+    "Miami Marlins"
+  ],
+  "2026-05-26T23:07:00Z": [
+    822811,
+    "MIA",
+    "Miami Marlins"
+  ],
+  "2026-05-27T17:07:00Z": [
+    822809,
+    "MIA",
+    "Miami Marlins"
+  ],
+  "2026-06-05T23:07:00Z": [
+    822810,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-06-06T19:07:00Z": [
+    822808,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-06-07T17:37:00Z": [
+    822807,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-06-08T23:07:00Z": [
+    822806,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2026-06-09T23:07:00Z": [
+    822805,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2026-06-10T23:07:00Z": [
+    822804,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2026-06-12T23:37:00Z": [
+    822803,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-06-13T19:07:00Z": [
+    822802,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-06-14T17:37:00Z": [
+    822801,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-06-22T23:07:00Z": [
+    822800,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2026-06-23T20:07:00Z": [
+    822799,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2026-06-24T23:07:00Z": [
+    822798,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2026-06-25T23:07:00Z": [
+    822797,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2026-06-26T23:07:00Z": [
+    822796,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2026-06-27T19:07:00Z": [
+    822794,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2026-06-28T17:37:00Z": [
+    822795,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2026-06-29T23:07:00Z": [
+    822792,
+    "NYM",
+    "New York Mets"
+  ],
+  "2026-06-30T23:07:00Z": [
+    822793,
+    "NYM",
+    "New York Mets"
+  ],
+  "2026-07-01T19:07:00Z": [
+    822791,
+    "NYM",
+    "New York Mets"
+  ],
+  "2026-07-17T23:15:00Z": [
+    822789,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2026-07-18T19:07:00Z": [
+    822790,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2026-07-19T16:15:00Z": [
+    822786,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2026-07-20T23:07:00Z": [
+    822788,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-07-21T23:07:00Z": [
+    822787,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-07-22T23:07:00Z": [
+    822784,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-07-23T19:07:00Z": [
+    822785,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2026-07-31T23:07:00Z": [
+    822782,
+    "STL",
+    "St. Louis Cardinals"
+  ],
+  "2026-08-01T19:07:00Z": [
+    822781,
+    "STL",
+    "St. Louis Cardinals"
+  ],
+  "2026-08-02T17:37:00Z": [
+    822783,
+    "STL",
+    "St. Louis Cardinals"
+  ],
+  "2026-08-10T23:07:00Z": [
+    822780,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-08-11T23:07:00Z": [
+    822778,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-08-12T23:07:00Z": [
+    822779,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-08-13T19:07:00Z": [
+    822776,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2026-08-14T23:15:00Z": [
+    822777,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-08-15T19:07:00Z": [
+    822775,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-08-16T17:37:00Z": [
+    822774,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2026-08-25T23:07:00Z": [
+    822773,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2026-08-26T23:07:00Z": [
+    822772,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2026-08-27T23:07:00Z": [
+    822771,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2026-08-28T23:15:00Z": [
+    822769,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2026-08-29T19:07:00Z": [
+    822770,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2026-08-30T17:37:00Z": [
+    822766,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2026-09-11T23:07:00Z": [
+    822767,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-09-12T19:07:00Z": [
+    822768,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-09-13T17:37:00Z": [
+    822764,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2026-09-14T23:07:00Z": [
+    822765,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2026-09-15T23:07:00Z": [
+    822762,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2026-09-16T19:07:00Z": [
+    822763,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2026-09-25T23:07:00Z": [
+    822760,
+    "CIN",
+    "Cincinnati Reds"
+  ],
+  "2026-09-26T19:07:00Z": [
+    822759,
+    "CIN",
+    "Cincinnati Reds"
+  ],
+  "2026-09-27T19:07:00Z": [
+    822761,
+    "CIN",
+    "Cincinnati Reds"
+  ],
+  "2027-04-02T23:07:00Z": [
+    852260,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2027-04-03T19:07:00Z": [
+    852266,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2027-04-04T17:37:00Z": [
+    852265,
+    "SEA",
+    "Seattle Mariners"
+  ],
+  "2027-04-05T23:07:00Z": [
+    852269,
+    "MIL",
+    "Milwaukee Brewers"
+  ],
+  "2027-04-06T23:07:00Z": [
+    852257,
+    "MIL",
+    "Milwaukee Brewers"
+  ],
+  "2027-04-07T19:07:00Z": [
+    852256,
+    "MIL",
+    "Milwaukee Brewers"
+  ],
+  "2027-04-16T23:07:00Z": [
+    852246,
+    "ATH",
+    "Athletics"
+  ],
+  "2027-04-17T19:07:00Z": [
+    852247,
+    "ATH",
+    "Athletics"
+  ],
+  "2027-04-18T17:37:00Z": [
+    852251,
+    "ATH",
+    "Athletics"
+  ],
+  "2027-04-20T23:07:00Z": [
+    852253,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2027-04-21T23:07:00Z": [
+    852250,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2027-04-22T17:07:00Z": [
+    852254,
+    "CLE",
+    "Cleveland Guardians"
+  ],
+  "2027-04-30T23:07:00Z": [
+    852252,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2027-05-01T19:07:00Z": [
+    852249,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2027-05-02T17:37:00Z": [
+    852248,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2027-05-10T23:07:00Z": [
+    852255,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-05-11T23:07:00Z": [
+    852239,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-05-12T23:07:00Z": [
+    852240,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-05-13T23:07:00Z": [
+    852237,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-05-14T23:07:00Z": [
+    852243,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-05-15T19:07:00Z": [
+    852232,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-05-16T17:37:00Z": [
+    852233,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-05-17T17:07:00Z": [
+    852244,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-05-25T23:07:00Z": [
+    852234,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-05-26T23:07:00Z": [
+    852235,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-05-27T23:07:00Z": [
+    852245,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-05-28T23:07:00Z": [
+    852241,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2027-05-29T19:07:00Z": [
+    852242,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2027-05-30T17:37:00Z": [
+    852236,
+    "MIN",
+    "Minnesota Twins"
+  ],
+  "2027-06-08T23:07:00Z": [
+    852238,
+    "AZ",
+    "Arizona Diamondbacks"
+  ],
+  "2027-06-09T23:07:00Z": [
+    852223,
+    "AZ",
+    "Arizona Diamondbacks"
+  ],
+  "2027-06-10T23:07:00Z": [
+    852221,
+    "AZ",
+    "Arizona Diamondbacks"
+  ],
+  "2027-06-11T23:07:00Z": [
+    852228,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2027-06-12T19:07:00Z": [
+    852229,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2027-06-13T17:37:00Z": [
+    852220,
+    "PHI",
+    "Philadelphia Phillies"
+  ],
+  "2027-06-21T23:07:00Z": [
+    852231,
+    "SF",
+    "San Francisco Giants"
+  ],
+  "2027-06-22T23:07:00Z": [
+    852225,
+    "SF",
+    "San Francisco Giants"
+  ],
+  "2027-06-23T19:07:00Z": [
+    852226,
+    "SF",
+    "San Francisco Giants"
+  ],
+  "2027-06-25T23:07:00Z": [
+    852227,
+    "SD",
+    "San Diego Padres"
+  ],
+  "2027-06-26T19:07:00Z": [
+    852230,
+    "SD",
+    "San Diego Padres"
+  ],
+  "2027-06-27T17:37:00Z": [
+    852218,
+    "SD",
+    "San Diego Padres"
+  ],
+  "2027-06-29T23:07:00Z": [
+    852222,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2027-06-30T23:07:00Z": [
+    852219,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2027-07-01T19:07:00Z": [
+    852224,
+    "LAA",
+    "Los Angeles Angels"
+  ],
+  "2027-07-16T23:07:00Z": [
+    852208,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2027-07-17T19:07:00Z": [
+    852205,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2027-07-18T17:37:00Z": [
+    852214,
+    "DET",
+    "Detroit Tigers"
+  ],
+  "2027-07-19T23:07:00Z": [
+    852210,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2027-07-20T23:07:00Z": [
+    852209,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2027-07-21T23:07:00Z": [
+    852215,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2027-07-22T19:07:00Z": [
+    852216,
+    "CWS",
+    "Chicago White Sox"
+  ],
+  "2027-07-23T23:07:00Z": [
+    852204,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2027-07-24T19:07:00Z": [
+    852213,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2027-07-25T17:37:00Z": [
+    852217,
+    "TEX",
+    "Texas Rangers"
+  ],
+  "2027-08-06T23:07:00Z": [
+    852206,
+    "ATL",
+    "Atlanta Braves"
+  ],
+  "2027-08-07T19:07:00Z": [
+    852211,
+    "ATL",
+    "Atlanta Braves"
+  ],
+  "2027-08-08T17:37:00Z": [
+    852207,
+    "ATL",
+    "Atlanta Braves"
+  ],
+  "2027-08-10T23:07:00Z": [
+    852212,
+    "WSH",
+    "Washington Nationals"
+  ],
+  "2027-08-11T23:07:00Z": [
+    852202,
+    "WSH",
+    "Washington Nationals"
+  ],
+  "2027-08-12T19:07:00Z": [
+    852199,
+    "WSH",
+    "Washington Nationals"
+  ],
+  "2027-08-21T19:07:00Z": [
+    852196,
+    "CHC",
+    "Chicago Cubs"
+  ],
+  "2027-08-22T17:37:00Z": [
+    852203,
+    "CHC",
+    "Chicago Cubs"
+  ],
+  "2027-08-24T23:07:00Z": [
+    852193,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2027-08-25T23:07:00Z": [
+    852191,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2027-08-26T23:07:00Z": [
+    852194,
+    "KC",
+    "Kansas City Royals"
+  ],
+  "2027-08-27T23:07:00Z": [
+    852197,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-08-28T19:07:00Z": [
+    852192,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-08-29T17:37:00Z": [
+    852195,
+    "BAL",
+    "Baltimore Orioles"
+  ],
+  "2027-09-06T19:07:00Z": [
+    852198,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-09-07T23:07:00Z": [
+    852201,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-09-08T23:07:00Z": [
+    852184,
+    "BOS",
+    "Boston Red Sox"
+  ],
+  "2027-09-10T23:07:00Z": [
+    852189,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2027-09-11T19:07:00Z": [
+    852180,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2027-09-12T17:37:00Z": [
+    852179,
+    "HOU",
+    "Houston Astros"
+  ],
+  "2027-09-21T23:07:00Z": [
+    852181,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-09-22T23:07:00Z": [
+    852185,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-09-23T23:07:00Z": [
+    852190,
+    "NYY",
+    "New York Yankees"
+  ],
+  "2027-09-24T23:07:00Z": [
+    852182,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2027-09-25T19:07:00Z": [
+    852183,
+    "TB",
+    "Tampa Bay Rays"
+  ],
+  "2027-09-26T19:07:00Z": [
+    852186,
+    "TB",
+    "Tampa Bay Rays"
+  ]
+}

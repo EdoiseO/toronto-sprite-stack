@@ -1,0 +1,33 @@
+# Event boards
+
+Open **Events** and select **June game preview** for Yankees at Blue Jays on June 12, 2026. **Pixel bubble** shows the visitor on the left, Toronto on the right and a bouncing baseball, basketball or sliding puck below **VS**. **Compact** keeps the marks and team codes in a shorter bubble. Concerts get an equalizer. Open a bubble with a click, tap, Enter or Space to choose another event.
+
+Search by opponent, home team, artist or league. With no search term, the list starts on the selected date. During a search any earlier matches follow under their own heading. Try **Miami Marlins**, **MLB BAL**, **Raptors**, **Marlies** or **Trans Siberian**. Enter opens the first result. Use the venue selector to isolate concerts at one building.
+
+Scotiabank Arena has both [December 29 orchestra performances](https://www.scotiabankarena.com/events/detail/trans-siberian-orchestra-2), two dates for [Gracie Abrams](https://www.scotiabankarena.com/events/detail/gracie-abrams), [Konstantinos Argiros](https://www.scotiabankarena.com/events/detail/konstantinos-argiros) and [Sam Fender](https://www.scotiabankarena.com/events/detail/sam-fender). February 19, 2027 has a concert at each venue. Select either and switch to Harbour to see both.
+
+Each venue gets one board. When two would overlap, the selected fixture takes priority. When a bubble approaches the CN Tower or a camera control, it slides sideways while its pointer stays over the same venue. Close crops can trigger Compact or hide the board. On a narrow Classic view the stadium badge leaves the CN Tower visible. The train camera and the New Year fireworks keep upcoming boards out of view. Pausing motion freezes the bob and the animation inside the board. Reduced motion starts paused.
+
+**Projected** describes a scheduled game or concert during its estimated time window. Green **Live** and score digits require a recent, explicit MLB status check. The schedule and all artwork work offline. The confetti effect illustrates baseball activity when the roof is open.
+
+## Private artwork and portfolio exports
+
+The private preview uses team marks belonging to their respective clubs and leagues. No endorsement or redistribution licence is implied. For a portfolio export without the league artwork, run `python3 clock/build.py --no-crests` or `python3 clock/build.py --web --no-crests PATH`. These builds omit both logo sheets. Pixel bubble uses original jersey sprites above the team abbreviations. Compact uses abbreviations. Team names and fixture links remain available.
+
+The Marlies and Belleville Senators use original hockey jerseys in the AHL preview. The [offline artwork](crests.js) includes all 92 MLB, NBA and NHL team marks at both 22 × 22 and 54 × 54 pixels. Both sheets are rendered directly from league artwork. Choose a game and reopen **Events** to inspect the two featured team marks at 54 pixels.
+
+Game boards sample the detailed sheet at 44 or 33 pixels in Pixel bubble and 24 or 18 pixels in Compact. Tiny Classic badges use the smaller sheet. Each larger sprite averages 100 samples per pixel. Selective edge lighting keeps dark marks distinct from navy and leaves the Raptors’ three claw cuts transparent. These illustrations are for the private preview and are unsuitable as production brand artwork.
+
+| League | Club schedule | Example source artwork | Usage terms |
+| --- | --- | --- | --- |
+| MLB | [Blue Jays](https://www.mlb.com/bluejays/schedule) | [Toronto cap](https://www.mlbstatic.com/team-logos/team-cap-on-dark/141.svg), [Baltimore](https://www.mlbstatic.com/team-logos/team-cap-on-dark/110.svg), [Miami](https://www.mlbstatic.com/team-logos/team-cap-on-dark/146.svg), [solid orange Mets cap](https://www.mlbstatic.com/team-logos/team-cap-on-light/121.svg) | [MLB](https://www.mlb.com/official-information/terms-of-use) |
+| NBA | [Raptors](https://www.nba.com/raptors/schedule) | [Toronto primary for dark backgrounds](https://cdn.nba.com/logos/nba/1610612761/primary/D/logo.svg) | [NBA](https://www.nba.com/termsofuse) |
+| NHL | [Maple Leafs](https://www.nhl.com/mapleleafs/schedule) | [Toronto dark variant](https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg) | [NHL](https://www.nhl.com/info/terms-of-service) |
+
+## Refresh and verify
+
+The ordinary player build uses the checked-in sheets. To refresh the art, run `node preview/tools/crests.cjs` with Node.js including `zlib.crc32`, curl, Playwright and Chromium available. Add `--mlb` to refresh only the 30 large baseball sprites, or `--arena` for the 62 large arena sprites and 14 selected small marks. Either option preserves all other sprites pixel-for-pixel. Set `CHROMIUM_PATH` to select a local browser. This optional network operation follows the [team-to-source mapping](../preview/tools/crests.cjs), keeps the source SVGs in memory and writes the atlas only after every mark renders. The league and team code together identify each sprite. Unknown opponents fall back to jersey art and abbreviations.
+
+For a [standalone inspection page](../preview/tools/proof-crests.cjs), run `node preview/tools/proof-crests.cjs ../Toronto-scoreboard.html`. Select a league, then a team. The page shows all 92 marks at seven display sizes. For a close look at individual sprites, add `#MLB:BAL`, `#MLB:MIA` or `#NBA:TOR` to the file address.
+
+Run `node --test clock/crests.test.cjs clock/scene.test.cjs` to check fixture coverage, transparency, contrast, Baltimore’s eyes, Miami’s fin and sweep, the Raptors’ silhouette and three claw openings, placement, collisions, venue selection and status handling. To see simultaneous boards, select the February 12, 2027 concert and switch to Harbour.

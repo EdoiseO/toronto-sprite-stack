@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 precision highp sampler2D;
-uniform sampler2D city,surface,night;
+uniform sampler2D city,surface,night,field;
 uniform vec4 sky,water,wind;
 uniform float squall,depthSlope;
 /*SURFACE_HEIGHT*/
@@ -24,6 +24,12 @@ void main(){
     vec3 meta=texture(surface,point).rgb;
     int mat=int(round(meta.r*255.));
     float height=surfaceHeight(meta);
+    // Use the actual moving roof in the mist and freezing-rain passes.
+    float stadium=texelFetch(field,ivec2(gl_FragCoord.xy),0).a;
+    if(stadium>0.){
+        height=stadium*(255./2.)-.5;
+        mat=187;
+    }
     float t=wind.x, w=wind.y, daylight=smoothstep(-8.,11.,wind.z);
     vec2 advect=vec2(t*w*74.,t*3.);
     vec2 air=(floor(p*.33)*3.-advect)*vec2(.0021,.0037);
@@ -66,7 +72,10 @@ void main(){
             rgb=mix(rgb,rgb*vec3(.74,.85,.96),.57*wet);
         }
         if(water.y>0. && (mat==181||mat==188||mat==184||mat==187||hard)){
-            float edge=abs(surfaceHeight(texture(surface,point+vec2(0.,2.)/size).rgb)-height)/510.;
+            vec2 down=vec2(0.,2.)/size;
+            float s=texture(field,uv-down).a;
+            float other=s>0.?s*(255./2.)-.5:surfaceHeight(texture(surface,point+down).rgb);
+            float edge=abs(other-height)/510.;
             float sheen=.25+.75*pow(.5+.5*sin(p.x*.025+p.y*.011+t*.38),6.);
             rgb+=water.y*vec3(.29,.44,.55)*sheen*
                  (.135+.8*smoothstep(.003,.035,edge)+.47*step(.947,grain));

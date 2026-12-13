@@ -1,25 +1,38 @@
-async function start(urls,camera,shader,packets,games,weatherShaders){
+async function start(urls,camera,shader,packets,games,weatherShaders,worldData,eventData,trainData){
   const $=key=>document.getElementById(key);
   const canvas=$('scene'), cover=$('cover'), message=$('message');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const images={};
-  await Promise.all(Object.entries(urls).map(async ([key,url])=>{
-    const im=new Image();im.src=url;await im.decode();images[key]=im;
-  }));
-  let paint, supported=true;
-  try{paint=await renderer(canvas,images,camera,shader,weatherShaders)}
-  catch(e){
-    console.error(e);supported=false;
-    message.textContent='WebGL 2 unavailable. Showing a still preview.';
-    const still=$('cover').getContext('2d');
-    cover.style.opacity=1;
-    paint=m=>{
-      still.drawImage(images.night,0,0);
-      still.globalAlpha=Toronto.smooth(-9,10,m.alt);
-      still.drawImage(images.day,0,0);
-      still.globalAlpha=1;
-    };
+  const world=$('world');
+  const marks=sceneBookmarks(Weather.presets);
+  const linked=marks.fromLink(location.hash);
+  const initial=linked?.view||location.hash.slice(1);
+  const orbit=await orbitRenderer(world,worldData).catch(e=>{console.error(e);return null});
+  let paint,classicTask,supported=true;
+  async function loadClassic(){
+    const images={};
+    const files=Object.entries(urls);
+    for(let i=0;i<files.length;i+=3){
+      await Promise.all(files.slice(i,i+3).map(async ([key,url])=>{
+        images[key]=await sceneImage(url);
+      }));
+    }
+    try{
+      paint=await renderer(canvas,images,camera,shader,weatherShaders);
+      for(const image of Object.values(images))image.removeAttribute('src');
+    }catch(e){
+      console.error(e);supported=!!orbit;
+      const still=cover.getContext('2d');
+      cover.style.opacity=1;
+      paint=m=>{
+        still.drawImage(images.night,0,0);
+        still.globalAlpha=Toronto.smooth(-9,10,m.alt);
+        still.drawImage(images.day,0,0);
+        still.globalAlpha=1;
+      };
+      message.textContent='Classic graphics unavailable. Showing a still preview.';
+    }
   }
+  if(!orbit||initial==='classic')await loadClassic();
   const picker=$('weather');
   for(const [label,keys] of [
     ['Sky and visibility',['clear','partly','overcast','wind','haze','fog','low']],
@@ -44,6 +57,171 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
   let replay=null, model, lastUpdate=-Infinity, dirty=true, blend=false;
   let conditions=Weather.profile('clear'), roofTravel=null;
   let weatherTime=0;
+  const refresh=()=>{dirty=true};
+  const nav=navigator3D(world,()=>{refresh();motionButton()},reduce);
+  const water=()=>({level:$('level').value,ice:$('ice').value});
+  const places=placeControls(worldData.meta.anchors,worldData.streets,place=>{
+    view('city',place.pose,place,true);
+  });
+  function view(name,pose,place,fly=false){
+    if(mode==='ride')choose(chosen);
+    if(!orbit)name='classic';
+    const locked=name==='classic';
+    if(locked&&!paint){
+      message.textContent='Loading Classic…';
+      classicTask??=loadClassic().then(()=>{
+        if(message.textContent==='Loading Classic…')message.textContent='';
+        refresh();
+      }).catch(e=>{
+        console.error(e);classicTask=null;
+        if(nav.view==='classic')view('harbour');
+        message.textContent='Classic could not load. Choose Classic to retry.';
+      });
+    }else if(orbit)message.textContent='';
+    nav.go(name,pose,fly);
+    places.select(locked?null:place);
+    $('sceneTools').hidden=!supported;
+    $('places').hidden=locked;
+    $('art').classList.toggle('classic',locked);
+    canvas.hidden=cover.hidden=!locked;
+    world.hidden=$('cameraBar').hidden=locked;
+    $('water').disabled=!orbit;
+    for(const btn of document.querySelectorAll('[data-view]')){
+      btn.disabled=!orbit&&btn.dataset.view!=='classic';
+      const active=({water:'harbour',midnight:'harbour',tower:'city',deck:'city',arena:'city'})[name]||name;
+      btn.setAttribute('aria-pressed',String(btn.dataset.view===active));
+    }
+    $('hint').textContent=locked?'Original portfolio camera · Illustrative traffic and roof':
+      'Drag to orbit · Shift-drag to pan · Scroll to zoom';
+    refresh();
+  }
+  for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>view(btn.dataset.view);
+  const events=eventControls(eventData,row=>{
+    manualWeather('clear');choose(row.start+10*60000);
+    view(row.park?'stadium':'arena');
+  },refresh,worldData.meta.anchors);
+  function stopRide(){if(mode==='ride')choose(chosen)}
+  const trains=railControls(trainData,worldData.meta.rail,(row,[from,to])=>{
+    view('rail');
+    tour={row,from,to,age:0,length:21000};
+    choose(from,'ride');
+  },stopRide,refresh);
+  for(const event of ['pointerdown','wheel','keydown'])world.addEventListener(event,stopRide);
+  $('cameraBar').addEventListener('click',stopRide,true);
+  $('spin').onclick=nav.spin;
+  $('minus').onclick=()=>nav.zoom(1.28);
+  $('plus').onclick=()=>nav.zoom(1/1.28);
+  $('reset').onclick=()=>view(nav.view,places.current?.pose,places.current,true);
+  $('help').onclick=()=>$('guide').showModal();
+  const quality=$('orbitQuality');
+  quality.disabled=!orbit;
+  quality.onchange=()=>{
+    if(!orbit)return;
+    orbit.smooth=quality.value==='smooth';
+    refresh();
+  };
+  function previewWater(year,month,compare=false){
+    const day=year+'-'+String(month+1).padStart(2,'0')+'-15';
+    // Compare the same stretch of quay with matching clear skies. A month
+    // selected from the chart otherwise keeps the chosen weather and ice.
+    if(compare){manualWeather('clear');$('ice').value='open'}
+    choose(Toronto.atTime(Toronto.day(day),12));
+    $('level').value='auto';
+    view('water',[210,570,20,15,40,390],null,true);
+    updateWater();
+    $('lakePanel').close();
+  }
+  $('waterLow').onclick=()=>previewWater(2012,11,true);
+  $('waterHigh').onclick=()=>previewWater(2019,5,true);
+  $('water').onclick=()=>{
+    const {year,month,levels,recorded}=Lake.chart(date);
+    const names=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    $('yearLabel').textContent=recorded?year+' monthly means':'1991–2020 average';
+    $('monthLevel').textContent=names[month]+' · '+levels[month].toFixed(2)+' m';
+    $('months').replaceChildren(...levels.map((height,i)=>{
+      const bar=document.createElement('button');
+      const label=names[i]+' '+year+' · '+height.toFixed(2)+' m';
+      bar.textContent=names[i][0];
+      bar.style.setProperty('--level',Math.max(4,Math.min(100,(height-74.2)/1.8*100))+'%');
+      bar.title=label;
+      bar.setAttribute('aria-label','Preview '+label+(recorded?'':' seasonal average'));
+      if(i===month)bar.setAttribute('aria-current','date');
+      bar.onclick=()=>previewWater(year,i);
+      return bar;
+    }));
+    $('lakePanel').showModal();
+  };
+  const lightView=$('lightView');
+  $('lights').onclick=()=>{
+    const {name,program,show}=model.lights;
+    const preview=program==='rose'&&show!==2?' · illustrated':'';
+    $('lightNow').textContent=model.alt>=0?'The CN Tower lights up at sunset. Pick a night to see it.':
+      'CN Tower · '+name+(show===1?' · hourly chase':'')+preview;
+    lightView.value=nav.view==='classic'?'keep':['harbour','tower','deck'].includes(nav.view)?nav.view:'tower';
+    lightView.disabled=!orbit;
+    $('lightPanel').showModal();
+  };
+  for(const [date,hour,title,when] of [
+    ['2026-12-12',20.25,'Ice & violet','12 Dec · 20:15'],
+    ['2026-12-13',21.25,'Red','13 Dec · 21:15'],
+    ['2026-12-21',19,'Winter solstice','21 Dec · 19:00'],
+    ['2026-12-25',20.25,'Christmas','25 Dec · 20:15'],
+    ['2026-12-31',23.5,'Rainbow','31 Dec · 23:30'],
+    ['2027-01-01',1/60,'Fireworks','1 Jan · 00:01']
+  ]){
+    const {palette,fireworks,show}=Toronto.illumination(date,hour);
+    const b=document.createElement('button');
+    const label=document.createElement('span'),meta=document.createElement('span');
+    label.textContent=title;meta.textContent=when;meta.className='meta';
+    const icon=document.createElement('canvas');
+    icon.width=15;icon.height=23;icon.setAttribute('aria-hidden','true');
+    const g=icon.getContext('2d');
+    const dot=(x,y,w,h,colour)=>{g.fillStyle=colour;g.fillRect(x,y,w,h)};
+    const spectrum=['#ff5063','#ffba46','#efe943','#41e282','#50cffe','#777eff','#b975ff'];
+    if(fireworks){
+      for(let k=0;k<12;k++)for(const d of [3,5,7]){
+        const a=Math.PI*k/6;
+        dot(7+Math.round(d*Math.sin(a)),10+Math.round(d*Math.cos(a)),1,1,spectrum[k%7]);
+      }
+      dot(7,10,1,1,'white');
+    }else{
+      for(let y=0;y<22;y++){
+        const w=y<15?0:y<20?1:2;
+        const c=show===2?spectrum[Math.floor(y*7/22)]:palette[y<5?3:y<10?2:0];
+        dot(7-w,y,2*w+1,1,c);
+      }
+      dot(6,5,3,1,palette[2]);dot(4,9,7,2,palette[1]);dot(5,11,5,1,palette[1]);
+      dot(5,10,5,1,'#edf9ff');dot(7,0,1,1,'#ff665d');
+    }
+    label.append(meta);b.append(icon,label);
+    b.disabled=fireworks&&!orbit;
+    b.onclick=()=>{
+      $('lightPanel').close();
+      choose(Toronto.atTime(Toronto.day(date),hour));
+      if(fireworks)view('midnight');
+      else if(lightView.value!=='keep')view(lightView.value);
+      blend=true;
+    };
+    $('lightGrid').append(b);
+  }
+  for(const close of document.querySelectorAll('dialog .close'))close.onclick=()=>close.closest('dialog').close();
+  for(const dialog of document.querySelectorAll('dialog'))dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  };
+  function updateWater(){
+    if(!['water','harbour'].includes(nav.view))view('water');
+    $('water').setAttribute('aria-pressed',String($('ice').value!=='auto'||$('level').value!=='auto'));
+    refresh();
+  }
+  $('ice').onchange=$('level').onchange=updateWater;
+  $('waterView').onclick=()=>{view('water');$('lakePanel').close()};
+  $('waterReset').onclick=()=>{$('ice').value=$('level').value='auto';updateWater()};
+  new ResizeObserver(refresh).observe($('art'));
+  world.addEventListener('webglcontextrestored',()=>location.reload());
+  view(initial==='classic'||Object.hasOwn(Camera.presets,initial)?initial:'harbour',linked?.pose);
+  if(!orbit&&supported)message.textContent='3D unavailable. Showing Classic. Reload to retry.';
   const station=weatherStation(()=>{
     if(picker.value==='now')setWeather(station.current());
   });
@@ -64,16 +242,35 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       setWeather(station.current());
     }else manualWeather(picker.value);
   };
-  const marks=sceneBookmarks(Weather.presets),dialog=$('marks'),save=$('saveMark');
+  const dialog=$('marks'),save=$('saveMark');
   let current;
-  const stamp=({time})=>{
+  const stamp=({time,view='classic',level='auto',ice='auto'})=>{
     const local=Toronto.civil(time);
-    return local.date+' · '+local.time+' '+local.zone;
+    return local.date+' · '+local.time+' '+local.zone+' · '+view+[level,ice].filter(x=>x!=='auto').map(x=>' · '+x).join('');
   };
+  function recall(item){
+    manualWeather(item.kind);
+    choose(item.time);
+    $('level').value=item.level||'auto';$('ice').value=item.ice||'auto';
+    $('water').setAttribute('aria-pressed',String($('ice').value!=='auto'||$('level').value!=='auto'));
+    const name=item.view||'classic';
+    view(name,item.pose||Camera.presets[name],places.find(item.place));
+  }
+  window.addEventListener('hashchange',()=>{
+    const item=marks.fromLink(location.hash);
+    if(item)recall(item);
+    else{
+      const name=location.hash.slice(1);
+      if(name==='classic'||Object.hasOwn(Camera.presets,name))view(name);
+    }
+  });
   function showMarks(){
     const list=$('markList');
     list.replaceChildren();
     const saved=marks.has(current);
+    const url=marks.link(current);
+    $('sceneLink').hidden=!url;
+    if(url)$('sceneLink').setAttribute('href',url);
     save.disabled=saved;
     save.textContent=saved?'Saved':'Save this scene';
     $('markNow').textContent=Weather.presets[current.kind].name+' · '+stamp(current);
@@ -85,11 +282,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       open.textContent=name;
       const when=document.createElement('span');
       when.className='meta';when.textContent=stamp(item);open.append(when);
-      open.onclick=()=>{
-        manualWeather(item.kind);
-        choose(item.time);
-        dialog.close();
-      };
+      open.onclick=()=>{recall(item);dialog.close()};
       const remove=document.createElement('button');
       remove.textContent='Remove';
       remove.setAttribute('aria-label','Remove '+name+' '+stamp(item));
@@ -102,7 +295,9 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
   }
   $('bookmarks').disabled=!supported;
   $('bookmarks').onclick=()=>{
-    current={time:Math.floor(chosen/60000)*60000,kind:conditions.kind};
+    current={time:Math.floor(chosen/60000)*60000,kind:conditions.kind,view:nav.view,...water()};
+    if(places.current)current.place=places.current.name;
+    if(nav.view!=='classic')current.pose=nav.pose.map(v=>Math.round(v*100)/100);
     marks.refresh();showMarks();dialog.showModal();
     (save.disabled?$('closeMarks'):save).focus();
   };
@@ -123,6 +318,17 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       ', #f1b69a '+at(range.rise,0)+', #f8d496 '+at(range.rise,75)+', #f5c477 '+at(range.set,-90)+
       ', #ef8a69 '+at(range.set,0)+', #6460a0 '+at(range.set,40)+', #414978)';
   }
+  function touring(){return mode==='cycle'||mode==='dusk'||mode==='game'||mode==='ride'}
+  function running(){
+    return moving||nav.spinning||!!(replay&&!replay.paused)||!!(touring()&&!tour.paused);
+  }
+  function motionButton(){
+    const active=running();
+    $('motion').title=active?'Pause motion':'Play motion';
+    $('motion').setAttribute('aria-label',$('motion').title);
+    $('motion').querySelector('use').setAttribute('href',active?'#i-pause':'#i-play');
+    $('motion').disabled=!supported;
+  }
   function controls(){
     for(const k of ['live','dusk','cycle','game'])button(k,k===mode);
     $('reading').hidden=picker.value!=='now';
@@ -132,10 +338,9 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
     $('replay').disabled=conditions.closed||!supported;
     $('replay').textContent=replay?'End replay':'Roof replay';
     button('live',mode==='live'&&!replay);
-    $('motion').textContent=moving?'Pause motion':'Play motion';
-    $('motion').disabled=!supported;
+    motionButton();
     $('game').textContent=mode==='game'?'Stop game day':'Game day';
-    $('cycle').textContent=mode==='cycle'?'Stop day':'Play 24 hours';
+    $('cycle').textContent=mode==='cycle'?'Stop day':'24 hours';
     $('dusk').textContent=mode==='dusk'?'Stop dusk':'Watch dusk';
   }
   function choose(ms,kind='manual'){
@@ -147,6 +352,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
     if(mode===kind){choose(chosen);return}
     if(kind==='game'){
       manualWeather('clear');
+      if(nav.view!=='classic')view('stadium');
       // The June home date for this preview is picked for its late sunset.
       const start=Toronto.day('2026-06-12').start;
       tour={age:0,length:40000,from:start,beats:[[0,26],[1.5,231],[4,326],[6,355],[8,432],[10,639],
@@ -171,24 +377,70 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
   $('live').onclick=()=>{blend=true;choose(Date.now(),'live')};
   $('replay').onclick=()=>{
     roofTravel=null;
-    if(replay){replay=null;blend=true}
+    if(replay){
+      replay=null;
+      if(!reduce.matches)roofTravel={start:model.aperture,age:0};
+      else blend=true;
+    }
     else{
       if(mode!=='live')choose(chosen);
-      replay={age:0,initial:model.aperture>=.5?1:0};
+      replay={age:0,initial:model.aperture};
+      if(nav.view!=='classic'&&nav.view!=='stadium')view('stadium');
     }
     dirty=true;controls();
   };
   $('motion').onclick=()=>{
-    moving=!moving;
-    if(!moving)roofTravel=null;
-    if(!moving && replay){replay=null;blend=true}
-    if(!moving && tour && mode!=='manual' && mode!=='live')choose(chosen);
+    // Pause at the actual panel or carriage position. Ending the tour
+    // is a separate action, so resuming never jumps to a schedule pose.
+    moving=!running();
+    if(replay)replay.paused=!moving;
+    if(touring())tour.paused=!moving;
+    if(roofTravel)roofTravel.paused=!moving;
+    if(!moving)nav.stop();
     dirty=true;controls();
   };
-  $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('art').requestFullscreen();
-  if(!document.fullscreenEnabled)$('expand').hidden=true;
+  // Keep the waterline clear during long orbits and in full screen.
+  // Tabbing to a control or moving the pointer always brings it back.
+  const art=$('art');
+  let touched=performance.now();
+  function reveal(){touched=performance.now();art.classList.remove('immersive')}
+  for(const e of ['pointerdown','pointermove','keydown','focusin','wheel'])
+    art.addEventListener(e,reveal,{passive:true});
+  const expand=$('expand');
+  const expanded=()=>document.fullscreenElement===art||art.classList.contains('fill');
+  function syncDisplay(){
+    const on=expanded();
+    button('expand',on);
+    expand.title=on?'Exit full screen':'Full screen';
+    expand.querySelector('use').setAttribute('href',on?'#i-contract':'#i-full');
+    reveal();refresh();
+  }
+  function fillWindow(on){
+    art.classList.toggle('fill',on);
+    document.body.classList.toggle('filled',on);
+    for(const element of document.querySelectorAll('main > header,main > .console,main > footer')){
+      element.inert=on;
+    }
+    syncDisplay();
+    expand.focus({preventScroll:true});
+  }
+  document.addEventListener('fullscreenchange',syncDisplay);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&art.classList.contains('fill')&&!document.querySelector('dialog[open]')){
+      e.preventDefault();fillWindow(false);
+    }
+  });
+  expand.onclick=async()=>{
+    if(art.classList.contains('fill'))return fillWindow(false);
+    if(document.fullscreenElement===art)return document.exitFullscreen();
+    if(document.fullscreenEnabled&&art.requestFullscreen){
+      try{await art.requestFullscreen();return}
+      catch{/* Embedded previews can decline native full screen. */}
+    }
+    fillWindow(true);
+  };
   reduce.onchange=()=>{
-    if(reduce.matches){moving=false;roofTravel=null;replay=null;if(mode!=='live')choose(chosen);controls();dirty=true}
+    if(reduce.matches){moving=false;nav.stop();roofTravel=null;replay=null;if(mode!=='live')choose(chosen);controls();dirty=true}
   };
   function wake(){
     previous=performance.now();
@@ -197,14 +449,18 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
   window.addEventListener('focus',wake);
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
+  if(linked)recall(linked);
   controls();
+  let wasMoving=false,trainTime=chosen;
   function tick(t){
     requestAnimationFrame(tick);
     if(document.hidden)return;
+    const idle=(nav.spinning||expanded())&&t-touched>2900;
+    if(art.classList.contains('immersive')!==idle)art.classList.toggle('immersive',idle);
     const now=Date.now(), elapsed=t-previous;
     previous=t;
     if(picker.value==='now' && range)station.check(now,range);
-    const playing=mode==='cycle'||mode==='dusk'||mode==='game';
+    const playing=touring()&&!tour.paused;
     if(mode==='live'&&Math.abs(now-lastWall)>60000){dirty=true;blend=true}
     lastWall=now;
     if(elapsed>=0&&elapsed<1000){
@@ -212,13 +468,22 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
         if(!buffering)playhead+=elapsed;
         weatherTime+=elapsed/1000;
       }
-      if(roofTravel)roofTravel.age+=elapsed;
+      if(roofTravel&&!roofTravel.paused)roofTravel.age+=elapsed;
       if(playing)tour.age+=elapsed;
-      if(replay)replay.age+=elapsed;
+      if(replay&&!replay.paused)replay.age+=elapsed;
     }
-    if(!dirty && Math.floor(t*.016)===Math.floor(lastDraw*.016))return;
-    if(roofTravel)dirty=true;
-    if(replay){
+    const classic=nav.view==='classic';
+    if(classic&&!paint)return;
+    // During a smooth orbit, present each new camera angle at up to 60 Hz.
+    // Idle scenes and the lower-cost setting retain their usual cadence.
+    const smoothTurn=!classic&&orbit.smooth&&nav.active;
+    const speed=smoothTurn ? .06 : classic&&!replay&&!roofTravel&&!playing ? .016 : .03;
+    if(!dirty && Math.floor(t*speed)===Math.floor(lastDraw*speed))return;
+    let pose=nav.tick(Math.max(0,Math.min(90,t-lastDraw)));
+    const cameraMoving=nav.active||wasMoving;
+    wasMoving=nav.active;
+    if(roofTravel&&!roofTravel.paused)dirty=true;
+    if(replay&&!replay.paused){
       dirty=true;
       if(replay.age>=15000){replay=null;blend=true;controls()}
     }
@@ -234,11 +499,24 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       if(u===1)choose(chosen);
       dirty=true;
     }
-    if(!replay&&mode==='live'&&(now-lastUpdate>=10000||dirty||now<lastUpdate)){
-      chosen=now;dirty=true;lastUpdate=now;
+    if(!replay&&mode==='live'){
+      // The sun can wait ten seconds between readings. A twenty-minute
+      // roof movement would jump several metres at a time on that timer.
+      // Keep the status, weather locks and confetti threshold in sync at
+      // transitions. Between them only the panel transforms need to move.
+      if(moving&&!dirty&&!roofTravel&&model?.timedRoof){
+        const next=Toronto.roofAt(now,model.open,model.close),a=model.aperture;
+        if(next!==a){
+          if(!a||a===1||!next||next===1||(a>.01)!==(next>.01))dirty=true;
+          else model.aperture=next;
+        }
+      }
+      if(dirty||now<lastUpdate||Math.floor(now/10000)!==Math.floor(lastUpdate/10000)){
+        chosen=now;dirty=true;lastUpdate=now;
+      }
     }
-    if(!moving&&!dirty)return;
-    const frame=frameAt(Math.floor(playhead*.016));
+    if(!moving&&!dirty&&!cameraMoving)return;
+    const frame=classic&&supported&&frameAt(Math.floor(playhead*.016));
     buffering=!frame;
     if(frame)spriteFrame=frame;
     if(dirty){
@@ -250,7 +528,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       if(roofTravel){
         const u=Math.min(1,roofTravel.age/(picker.value==='now'?8000:2800));
         const gap=roof.aperture-roofTravel.start;
-        if(!moving||u===1||Math.abs(gap)<.001)roofTravel=null;
+        if(u===1||Math.abs(gap)<.001)roofTravel=null;
         else{
           roof.label=gap<0?'Closing':'Opening';
           roof.aperture=roofTravel.start+u*gap;
@@ -258,9 +536,12 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       }
       if(replay){
         const sweep=Math.max(0,Math.min(1,replay.age/6200,(15000-replay.age)/6200));
-        roof.aperture=replay.initial?1-sweep:sweep;
+        roof.aperture=replay.initial+((replay.initial>=.5?0:1)-replay.initial)*sweep;
       }
-      Object.assign(model,roof,{weather:conditions,roofFrame:Math.round((1-roof.aperture)*95)});
+      Object.assign(model,roof,{weather:conditions});
+      events.update(model,chosen,mode==='live'&&!replay,nav.view);
+      trains.update(model.date,chosen,mode,mode==='ride'?tour.row:null);
+      if(mode!=='live'||moving||!old||old.time!==model.time)trainTime=chosen;
       const note=starts.length?' · Home game '+starts.map(t=>Toronto.civil(Date.parse(t)).time).join(' / '):'';
       $('status').textContent=!supported?'Still preview':replay?'Roof replay · '+Math.round(roof.aperture*100)+'% open':
         'Roof '+roof.label.toLowerCase()+(conditions.closed && roof.label==='Closed'?' for weather':'')+note;
@@ -270,7 +551,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       $('degrees').textContent=model.alt.toFixed(1)+'°';
       $('minute').value=Math.floor((chosen-range.start)/60000);
       $('minute').setAttribute('aria-valuetext',model.time+' '+model.zone);
-      if(blend && old && !reduce.matches && supported && (Math.abs(old.alt-model.alt)>1 || old.roofFrame!==model.roofFrame || old.weather!==conditions)){
+      if(classic && blend && old && !reduce.matches && supported && (Math.abs(old.alt-model.alt)>1 || old.aperture!==model.aperture || old.weather!==conditions)){
         paint(old,false,spriteFrame,weatherTime,moving);
         cover.getContext('2d').drawImage(canvas,0,0);
         cover.style.transition='none';cover.style.opacity=1;
@@ -278,7 +559,21 @@ async function start(urls,camera,shader,packets,games,weatherShaders){
       }
       blend=false;
     }
-    paint(model,false,spriteFrame,weatherTime,moving);
+    let b;
+    if(moving&&mode==='live'&&!replay)trainTime=now;
+    trains.draw(model,nav.view,trainTime,weatherTime);
+    if(mode==='ride'&&orbit?.paths){
+      const lane=tour.row.lane;
+      nav.follow(Rail.follow(orbit.paths[lane],model.trains[lane]));
+      pose=nav.pose;
+    }
+    if(classic)paint(model,false,spriteFrame,weatherTime,moving);
+    else{
+      b=orbit(model,pose,weatherTime,moving,water(),model.celebrate);
+      if(!orbit.smooth&&quality.value==='smooth')quality.value='native';
+    }
+    events.draw(b,camera,weatherTime,moving,nav.view);
+    places.draw(b);
     if(lastDraw===-Infinity)canvas.closest('main').setAttribute('aria-busy','false');
     lastDraw=t;dirty=false;
   }

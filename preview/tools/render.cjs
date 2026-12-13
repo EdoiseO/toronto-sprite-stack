@@ -38,7 +38,6 @@ async function setup({urls, camera, shader, games, weatherShaders, kind}) {
     const model = Toronto.model(time);
     model.weather = Weather.profile(preset);
     Object.assign(model, Toronto.stadium(time, range, games[date], model.weather.closed));
-    model.roofFrame = Math.round((1 - model.aperture) * 95);
     paint(model, false, motion, seconds, true);
   }
   function png() {

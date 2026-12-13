@@ -57,6 +57,41 @@ const Toronto = (() => {
     const t = Math.min(1,Math.max(0,(x-a)/(b-a)));
     return t*t*(3-2*t);
   }
+  // A dated subset of the December 2026 schedule. The assignment to LED
+  // zones and the duration of the half-hour rainbow are artistic choices.
+  const colours={
+    red:'#ff233f',white:'#f6fcff',green:'#21e990',blue:'#327bff',ice:'#73dfff',
+    violet:'#ab57ff',rose:'#fb427e',sky:'#5bafff',black:'#070b17',lilac:'#a3a9ff'
+  };
+  const themes={
+    rose:['Rose & ice','rose','ice','violet','sky'],
+    red:['Red','red','red','red','red'],
+    blue:['Blue','blue','blue','blue','blue'],
+    violet:['Purple','violet','violet','violet','violet'],
+    lilac:['Periwinkle','lilac','lilac','lilac','lilac'],
+    vigil:['Purple & white','violet','white','violet','white'],
+    ice:['Light blue & purple','ice','violet','ice','violet'],
+    winter:['Blue & white','blue','white','blue','white'],
+    christmas:['Red, white & green','red','white','red','green'],
+    kwanzaa:['Red, black & green','red','black','green','green'],
+    rainbow:['Rainbow','red','violet','ice','green']
+  };
+  const calendar={
+    '2026-11-30':'lilac','2026-12-01':'red','2026-12-03':'violet','2026-12-04':'winter',
+    '2026-12-06':'vigil','2026-12-10':'blue','2026-12-12':'ice','2026-12-13':'red',
+    '2026-12-21':'winter','2026-12-25':'christmas','2026-12-26':'kwanzaa','2026-12-31':'rainbow'
+  };
+  function illumination(date,hour,alt=-20){
+    const evening=hour<12&&alt<0 ? new Date(Date.parse(date+'T00:00Z')-86400000).toISOString().slice(0,10) : date;
+    const minute=Math.floor(hour*60+1e-6)%60;
+    const rainbow=minute>=30&&minute<35;
+    const program=calendar[evening]||'rose';
+    const theme=rainbow?'rainbow':program;
+    const [name,...palette]=themes[theme];
+    return {theme,program,name,evening,palette:palette.map(c=>colours[c]),
+      show:theme==='rainbow'?2:minute<10?1:0,
+      fireworks:date==='2027-01-01'&&hour<10/60};
+  }
   function model(ms) {
     const p=civil(ms), s=sun(ms), h=p.hour;
     const date = new Date(p.date+'T12:00Z');
@@ -76,7 +111,14 @@ const Toronto = (() => {
     const spring = smooth(.89,.998,Math.cos(phase-2.13));
     const name = s.alt < -8 ? 'Night' : s.alt < -1 ? 'Blue hour' :
       s.alt < 4 ? (s.rising?'Dawn':'Dusk') : s.alt < 12 ? 'Golden hour' : (s.rising?'Morning':'Afternoon');
-    return {...p, ...s, traffic, occupied, winter, autumn, spring, name};
+    return {...p, ...s, traffic, occupied, winter, autumn, spring, name,
+      lights:illumination(p.date,h,s.alt)};
+  }
+  // The live player can evaluate just the mechanical motion on every
+  // frame without rebuilding the solar, rail and event model.
+  function roofAt(ms,open,close){
+    const duration=20*60000;
+    return Math.max(0,Math.min(1,(ms-open)/duration,(close+duration-ms)/duration));
   }
   function stadium(ms, range, starts, snow=false) {
     const minute=60000;
@@ -96,9 +138,9 @@ const Toronto = (() => {
     }
     close=Math.min(close,range.end-25*minute);
     const fade=1-smooth(range.end-20*minute,range.end,ms);
-    const aperture=warm?Math.max(0,Math.min(1,(ms-open)/(20*minute),(close+20*minute-ms)/(20*minute))):0;
+    const aperture=warm?roofAt(ms,open,close):0;
     const label=aperture===0?'Closed':aperture===1?'Open':ms<close?'Opening':'Closing';
-    return {aperture, crowd:crowd*fade, event:event*fade, label, open, close};
+    return {aperture, crowd:crowd*fade, event:event*fade, label, open, close, timedRoof:warm};
   }
   function atTime(range,hour){
     const minute=Math.floor(hour*60+.00001);
@@ -109,6 +151,6 @@ const Toronto = (() => {
     // The requested local time fell in the spring-forward gap.
     return range.start+2*3600000;
   }
-  return {civil,day,sun,model,smooth,stadium,atTime};
+  return {civil,day,sun,model,smooth,stadium,roofAt,atTime,illumination};
 })();
 if (typeof module !== 'undefined') module.exports = Toronto;

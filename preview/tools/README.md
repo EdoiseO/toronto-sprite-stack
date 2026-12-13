@@ -1,12 +1,48 @@
-# Rebuild the README animations
+# Render and test the Toronto player
 
-Use Node.js with Playwright and Chromium, Python 3 with NumPy and Pillow, and the WebP command-line tool `webpmux`. Run from the repository root with the Python packages installed in a virtual environment.
+Run from the repository root. Use Python 3, Node.js, Playwright with a WebGL 2 Chromium browser, FFmpeg with libx264 for video and `webpmux` for animated WebP. An existing Chromium executable can be selected with `CHROMIUM_PATH`. Use new output directories and filenames.
 
 ```sh
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
+python3 clock/build.py --web ../toronto-player
+```
+
+## Check the player
+
+```sh
+node preview/tools/player-check.cjs ../toronto-player ../web-check
+python3 clock/build.py
+node preview/tools/player-check.cjs clock/Toronto.html ../file-check
+node preview/tools/roof-check.cjs ../toronto-player 360
+node preview/tools/proof-crests.cjs ../Toronto-scoreboard.html
+```
+
+- The player check drives the actual controls at fourteen viewport sizes. It checks scheduled roof travel in subsecond steps, opening a saved scene from a fresh page, landscape controls and a full-window fallback. The optional last argument saves screenshots. The web check simulates a connection reset and fresh, delayed and expired Union feed data. It never needs a Metrolinx key.
+- The roof check holds all other movement still at 13:00 and 23:00. It compares the stadium pixels on the way out and back and counts repeated steps for each renderer.
+- The [club sheet inspector](../../clock/board.md) runs in a local HTML file. Its generator needs only Node.js and the checked-in artwork. It makes no requests to the leagues.
+
+## Render films and stills
+
+```sh
+node preview/tools/tour.cjs ../toronto-player story ../Toronto-tour.mp4
+node preview/tools/tour.cjs ../toronto-player orbit ../Toronto-orbit.webp
+node preview/tools/tour.cjs ../toronto-player roof ../Rogers-Centre.mp4
+node preview/tools/tour.cjs ../toronto-player story ../frames 1 10 16 30 40 58 66 73
+node preview/tools/atlas.cjs ../toronto-player ../atlas
+```
+
+The camera tour runs for 81 seconds at 30 fps. The roof comparison runs for 15 seconds at 60 fps. Both films are 1600 × 900. The supersampled 704 × 396 orbit runs for 16 seconds at 12 fps. Supply an output directory followed by sample times in seconds to render individual PNGs. The atlas command produces three JPEG studies covering the lake, daylight weather and night weather.
+
+[scene.cjs](scene.cjs) reads the same embedded shaders, survey mesh, textures and fixture tables that the player uses. The capture tools run with networking disabled. Browser versions and system fonts can affect individual pixels.
+
+## Rebuild the earlier Classic loops
+
+Use a Python virtual environment with NumPy and Pillow, plus Playwright, Chromium and `webpmux`.
+
+```sh
 python3 -m pip install numpy pillow
 python3 preview/tools/build.py ../toronto-loops
 ```
 
-Choose a new output directory. The script uses the checked-in clock assets offline, removes temporary frames, and verifies the cycle (20 seconds) and weather gallery (36 seconds). Review both WebPs before replacing the files in `preview/`. Set `CHROMIUM_PATH` to use an existing Chromium executable. System fonts and browser versions can affect the rendered pixels.
+The script uses the clock assets offline, removes temporary frames and verifies the cycle (20 seconds) and weather gallery (36 seconds). Review both WebPs before replacing any earlier previews.

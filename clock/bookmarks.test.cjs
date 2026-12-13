@@ -43,3 +43,23 @@ test('unavailable or full storage keeps the current tab usable',()=>{
     assert.deepEqual(list.items,[]);
   }
 });
+
+test('scene links preserve a pose and the actual minute without activating services',()=>{
+  const list=bookmarks(presets,memory());
+  for(const gap of [0,3600000]){
+    const saved={...scene,time:scene.time+gap,view:'city',place:'Queens Quay West',
+      level:'high',ice:'drift',pose:[81,-322,218,-17.24,39,784]};
+    const href=list.link(saved);
+    assert.match(href,/^#city\?at=/);
+    assert.deepEqual(list.fromLink(href),saved);
+  }
+  assert.deepEqual(list.fromLink('#arena?at=2026-12-17T00:40Z'),{
+    view:'arena',time:Date.parse('2026-12-17T00:40Z'),kind:'clear',level:'auto',ice:'auto'});
+  const base='#water?at=2026-05-26T00:00Z';
+  for(const bad of ['#water', '#water?at=2026-02-31T01:00Z','#constructor?at=2026-11-01T05:30Z',
+    base+'&sky=now',base+'&pose=0,0,0,0,0,0',base+'&pose=0,0,0,0,40,Infinity',
+    base+'&ice=wrong',base+'&level=flood','https://invalid.example/'+base]){
+    assert.equal(list.fromLink(bad),undefined);
+  }
+  assert.equal(list.items.length,0);
+});

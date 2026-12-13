@@ -1,11 +1,19 @@
-# Weather over the Railway Lands
+# Toronto from the harbour
 
-[![Open the interactive player to try these 18 weather presets, from clear skies and lake fog to downpours, freezing rain and snowstorms.](Toronto-weather.webp)](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)
+[![A turn around the Railway Lands at dusk](Toronto-orbit.webp)](../clock/README.md)
 
-**[Try the weather controls](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Back to the day and night cycle](../README.md)
+[Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 
-Click the animation to open the owner-only player. Pick a time on the slider and choose a preset from **Clear skies**.
+## Explore the 3D scene
 
-Watch the CN Tower as low cloud hides its upper floors, then lake fog fills the streets below. During rain, headlights reflect on the roads. The last four scenes move from light snow to steady snow, a snowstorm and the quiet after it passes.
+- [Rogers Centre roof replay](Rogers-Centre.mp4) shows the three moving panels side by side. The left view uses 3D at 13:00, the right uses Classic at 23:00. The same motion runs in both directions.
+- [Map audit](Toronto-map-audit.png) compares the building survey with corrected footprints and heights. The [survey notes](../source/toronto-railway-lands/ORBIT-MAP.md) explain what changed.
+- The [18 daylight](Toronto-weather-day.jpg) and [18 night](Toronto-weather-night.jpg) scenes hold the camera at the harbour to show how visibility, water and light respond to weather. The close views below show how waves break up reflections and how ice changes the shoreline.
 
-[Full weather video · 54 seconds](Toronto-weather.mp4) · [Game day · 40 seconds](Toronto-game-day.mp4) · [Player notes](../clock/README.md)
+[![Water and ice in the harbour, from a clear afternoon to a frozen winter shore](Toronto-water.jpg)](../clock/lake.md)
+
+## Earlier portfolio camera
+
+The [owner-only preview](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) contains the earlier fixed-camera clock. Its weather studies and game day film predate the 3D scene and the continuous roof.
+
+[Weather loop](Toronto-weather.webp) · [Weather film, 54 seconds](Toronto-weather.mp4) · [Game day, 40 seconds](Toronto-game-day.mp4) · [Project home](../README.md)

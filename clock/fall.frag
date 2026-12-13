@@ -2,8 +2,7 @@
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-uniform sampler2D surface,dome;
-uniform int pose;
+uniform sampler2D surface,field;
 uniform float depthSlope;
 flat in vec2 particle;
 in vec4 tint;
@@ -17,10 +16,11 @@ void main(){
     ivec2 pos=ivec2(gl_FragCoord.x,float(textureSize(surface,0).y)-gl_FragCoord.y);
     vec3 meta=texelFetch(surface,pos,0).rgb;
     float z=surfaceHeight(meta);
-    if(int(round(meta.r*255.))==187){
-        ivec2 at=pos-ivec2(24,616)+336*ivec2(pose%12,pose/12);
-        z=max(z,texelFetch(dome,at,0).b*255.);
-    }
+    // The cached light field carries the exact visible stadium height,
+    // including the exposed playing field and the moving roof overhangs.
+    float stadium=texelFetch(field,ivec2(gl_FragCoord.xy),0).a;
+    if(stadium>0.)z=stadium*(255./2.)-.5;
+    if(form==4 && (stadium<=0. || z>39.))discard;
     float gap=particle.y-z+(particle.x-float(pos.y)-.5)*depthSlope;
     float visibility=smoothstep(0.,10.,gap);
     if(form==3)visibility*=1.-smoothstep(0.,28.,z);
