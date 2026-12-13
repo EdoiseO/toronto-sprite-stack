@@ -12,6 +12,7 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
   // Supersample the small README loop so individual lit windows remain
   // stable as the camera sweeps past narrow, oblique façades.
   const scale=film==='orbit'?2:1;
+  const clean=film==='cinematic';
   canvas.style.width=width*scale+'px';
   canvas.style.height=height*scale+'px';
   const paint=await orbitRenderer(canvas,spec);
@@ -127,7 +128,7 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
     m.arena=Events.arenaProgram(choices);
     const b=paint(m,camera,time,true,water,game?.league==='MLB');
     ctx.drawImage(canvas,0,0,width,height);
-    if(game)showBoard(game,b,at,time);
+    if(game&&!clean)showBoard(game,b,at,time);
     return m;
   }
   // Scene lengths in seconds. Sample indices and the full movie take the
@@ -149,6 +150,11 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
       date:winter,minute:(train.at-range(winter).start)/60000+(-95+97*u)/60,
       camera:590-64*smooth(u),follow:true,time:26+t
     })],
+    ...(clean?[
+      [5,'Front Street','UNION STATION',(u,t)=>({
+        date:winter,minute:690,camera:[520-4*u,-299-11*u,15,192+9*u,57-2*u,262-110*smooth(u)],time:36+t
+      })]
+    ]:[]),
     [6,'Inner Harbour','GOLDEN HOUR',(u,t)=>({
       minute:1235,camera:[574-80*u,790+32*u,28,54+12*u,29,585-78*u],time:456+2*t
     })],
@@ -164,9 +170,19 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
       date:winter,minute:803,camera:[476+74*u,631,21,-2+9*u,33,555+160*smooth(u)],time:54+t,
       kind:'snow',water:{ice:'frozen'}
     })],
+    ...(clean?[
+      [5,'Old City Hall','CLOCK TOWER',(u,t)=>({
+        date:winter,minute:890+32*u,camera:[432,-1081,50+8*u,-33+15*u,48-3*u,228-40*smooth(u)],time:58+t
+      })]
+    ]:[]),
     [5,'Above Bay Street','THE FINANCIAL DISTRICT',(u,t)=>({
       date:winter,minute:1275,camera:[552,-556,201,-32+34*u,51,983],time:62+t
     })],
+    ...(clean?[
+      [5,'CIBC Square','BAY STREET',(u,t)=>({
+        date:winter,minute:1220,camera:[737,-260,137,12+18*u,46-5*u,584-79*smooth(u)],time:64+t
+      })]
+    ]:[]),
     [4,'Scotiabank Arena','DUCKS AT MAPLE LEAFS',(u,t)=>({
       date:hockey.date,minute:1185,camera:[646,-96,78,-31+11*u,57,554-61*u],time:62+t,game:hockey
     })],
@@ -216,10 +232,10 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
       for(const [duration,title,note,frame] of chapters){
         if(t>=duration){t-=duration;continue}
         scene(frame(t/duration,t));
-        label(title,note,Math.min(1,(duration-t)*3));
+        if(!clean)label(title,note,Math.min(1,(duration-t)*3));
         break;
       }
-      if(seconds>=length){
+      if(!clean&&seconds>=length){
         scene({date:'2027-01-01',minute:1,camera:[146,505,201,9,29,2234],time:78+seconds-length});
         credit();
       }
@@ -229,17 +245,17 @@ async function prepare({spec,games,events,rail,width,height,film,classic}){
     if(!still&&film==='orbit')return output.toDataURL('image/webp',.60).split(',')[1];
     return output.toDataURL(still?'image/png':'image/jpeg',.975).split(',')[1];
   };
-  return film==='orbit'?16:film==='roof'?15:length+6;
+  return film==='orbit'?16:film==='roof'?15:clean?length:length+6;
 }
 
 
 async function main(root,film,output,...samples){
-  if(!['story','orbit','roof'].includes(film)||!output)
-    throw Error('Use tour.cjs WEB_DIRECTORY story|orbit|roof FILE [sample seconds …]');
+  if(!['story','cinematic','orbit','roof'].includes(film)||!output)
+    throw Error('Use tour.cjs WEB_DIRECTORY story|cinematic|orbit|roof FILE [sample seconds …]');
   const {html,data}=scene(root);
   const loop=film==='orbit';
   if(film==='roof')data.classic=scene(root,true).data;
-  const [width,height,fps]=loop?[704,396,12]:[1600,900,film==='roof'?60:30];
+  const [width,height,fps]=loop?[704,396,12]:film==='cinematic'?[1920,1080,30]:[1600,900,film==='roof'?60:30];
   const browser=await launch();
   let encoder;
   try{
@@ -277,7 +293,12 @@ async function main(root,film,output,...samples){
       }
       return;
     }
-    const quality=film==='roof'?['-crf','14']:['-crf','18','-maxrate','9M','-bufsize','15M'];
+    // Keep the clean 90 s master below GitHub's per-file limit.
+    const quality=film==='roof'?['-crf','14']:film==='cinematic'
+      ?['-crf','18','-maxrate','8050k','-bufsize','14M','-vf','fade=t=out:st=89:d=1',
+        '-metadata','title=Toronto · Railway Lands',
+        '-metadata','comment=© OpenStreetMap contributors. Open Government Licence – Toronto. VIA Rail Canada. Lake levels adapted from the Great Lakes Coordinating Committee, CC BY 4.0, doi.org/10.5281/zenodo.21908489. '+data.rail.notice]
+      :['-crf','18','-maxrate','9M','-bufsize','15M'];
     const codec=['-c:v','libx264','-preset','fast','-threads','2',...quality,'-pix_fmt','yuv420p','-movflags','+faststart'];
     encoder=spawn('ffmpeg',['-v','error','-n','-f','image2pipe','-framerate',String(fps),'-i','pipe:0',...codec,output],
       {stdio:['pipe','inherit','inherit']});

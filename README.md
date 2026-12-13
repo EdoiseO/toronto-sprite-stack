@@ -2,9 +2,11 @@
 
 [![A complete turn around the CN Tower, Rogers Centre and the Toronto waterfront at golden hour](preview/Toronto-orbit.webp)](clock/README.md)
 
-[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+[Watch the 90-second cinematic](preview/Toronto-cinematic.mp4) · [Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
 
 The Railway Lands are a rotating 3D miniature. Watch the roof retract, follow a train into Union Station or look back at the city from Lake Ontario. **Classic** keeps the original tower-left camera. The [portfolio branch](https://github.com/EdoiseO/toronto-sprite-stack/tree/feature/portfolio-tower-left) opens the same 3D model with the tower on the left.
+
+The [cinematic](preview/README.md#cinematic) moves from the retracting roof to Union Station, along the lake and back through the illuminated city. The film is exclusive to this branch.
 
 ## Run this branch
 
