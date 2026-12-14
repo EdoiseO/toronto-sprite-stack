@@ -113,6 +113,19 @@ const PublicBoard = (() => {
       const response = await request(api+'/'+path,{headers,credentials:'omit',referrerPolicy:'no-referrer',
         cache:'no-store',redirect:'error',signal});
       if (optional && response.status===404) return null;
+      if (response.status===403 || response.status===429) {
+        // GitHub reports the primary reset in epoch seconds and Retry-After
+        // as a duration. A shared mobile address can exhaust either quota.
+        const header = key => response.headers?.get(key);
+        const reset = header('x-ratelimit-remaining')==='0' ?
+          Number(header('x-ratelimit-reset'))*1000 : 0;
+        const at = Date.now();
+        const wait = Number(header('retry-after'))*1000;
+        const retryAt = Math.max(reset || 0,wait>0 ? at+wait : 0);
+        throw Object.assign(new Error('GitHub unavailable'),{
+          retryAt: Number.isFinite(retryAt) && retryAt>at ? retryAt+1000 : at+5*60*1000
+        });
+      }
       if (!response.ok) throw new Error('GitHub unavailable');
       return file ? response.text() : response.json();
     }

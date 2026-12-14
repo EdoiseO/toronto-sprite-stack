@@ -24,6 +24,7 @@ DRIVER = r"""
 const {read} = require('./public_board.js');
 const assert = require('node:assert/strict');
 const {config,base,heads,rounds,now} = JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+Date.now = () => Date.parse(now);
 let current, files=0, pages=0, revisions=0;
 async function request(url,options) {
   assert.ok(url.startsWith('https://api.github.com/repos/EdoiseO/toronto-sprite-stack/'));
@@ -49,11 +50,12 @@ async function request(url,options) {
     else { revisions++; body = heads[ref]; }
   }
   assert.notEqual(body,undefined);
+  if (body.status) return {ok:false,status:body.status,headers:{get:name=>body.headers[name]}};
   if (typeof body==='number') return {ok:false,status:body};
   return {ok:true, text:async()=>body, json:async()=>body};
 }
 (async()=>{
-  const boards=[];
+  const boards=[], pauses=[];
   for (current of rounds) {
     try {
       const board=await read(config,request,Date.parse(now));
@@ -62,9 +64,10 @@ async function request(url,options) {
     } catch (e) {
       if (!['Invalid coverage data','GitHub unavailable'].includes(e.message)) throw e;
       boards.push(e.message);
+      if (e.retryAt) pauses.push((e.retryAt-Date.now())/1000);
     }
   }
-  process.stdout.write(JSON.stringify({boards,files,pages,revisions}));
+  process.stdout.write(JSON.stringify({boards,files,pages,revisions,pauses}));
 })().catch(error=>{ console.error(error); process.exitCode=1; });
 """
 
@@ -173,3 +176,14 @@ class Hosted(unittest.TestCase):
         self.assertEqual(self.run_js([], base=429)['boards'], ['GitHub unavailable'])
         bad = grid.encode(self.base).replace('"Polygon"', '"Point"', 1)
         self.assertEqual(self.run_js([], base=bad)['boards'], ['Invalid coverage data'])
+
+    def test_github_rate_limit_respects_latest_deadline(self):
+        reset = str(int(AT.timestamp()) + 1200)
+        for status, headers, seconds in (
+                (403, {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': reset,
+                       'retry-after': '90'}, 1201),
+                (429, {'x-ratelimit-remaining': '15', 'x-ratelimit-reset': reset,
+                       'retry-after': '90'}, 91),
+                (403, {}, 300)):
+            result = self.run_js([], base=dict(status=status, headers=headers))
+            self.assertEqual(result['pauses'], [seconds])

@@ -165,7 +165,8 @@ function drawChart() {
     [button('',home,icon('back'),'All Toronto'), mono(areaName(area))] :
     [el('h1','','Choose an area')]));
   $('directions').replaceChildren(...(zoomed ? navigation():[]));
-  $('hint').textContent = zoomed ? 'Each tile is 128 m wide' : 'Select an area to see its 16 tiles.';
+  $('hint').textContent = zoomed ? (config.hosted ? size+' m tiles' : 'Each tile is 128 m wide') :
+    'Select an area to see its 16 tiles.';
   $('cells').setAttribute('aria-label',zoomed?'Choose one of 16 tiles':'Choose an area to see its tiles');
   const cells = zoomed ? Array.from({length:16},(_,i) => tileCell(rows[idAt(r+(i>>2),c+i%4)]))
                        : Array.from({length:64},(_,i) => areaCell(i));
@@ -516,7 +517,7 @@ function guide() {
     div('group',el('h3','','1. Find a tile'),text('Select an area, then one of its 16 tiles. You can also search by place, street stop or ID. The arrow keys move through the map. Escape goes back.')),
     div('group',el('h3','','2. Start a claim'),text('Copy the command for your tile. Run it in your checkout to open a public draft PR. That PR holds your place until it closes or merges.')),
     div('group',el('h3','','3. Check and submit'),text('Compare the scene by day and night at desktop and phone size. Submit your finding in the draft. Only Phillip can approve a fix by someone else.')),
-    config.hosted ? small('Claims refresh on opening and every five minutes while you’re here. Use Refresh for a new check. The 3D scene is the version published with this map. Use your checkout to verify edits.') : null,
+    config.hosted ? small('Claims refresh on opening and every five minutes while visible. The 3D scene is the published version. Check edits in your checkout. The player can fetch public scores and, if you choose live weather, Toronto conditions from Open-Meteo.') : null,
     link(readme,'Open the step-by-step guide'));
 }
 function info() {
@@ -536,11 +537,13 @@ function sourceInfo() {
 }
 function sourceLabel(failed=false) {
   const live = board.live && config.server && !failed;
+  const paused = Date.now()<retryAt;
   $('sync').classList.toggle('verified',live);
   $('sync').classList.toggle('failed',failed);
   $('sync').setAttribute('aria-busy',busy);
   const time = new Date(board.asOf).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'});
-  $('source').textContent = busy?'Checking…':failed?'Retry':live?'GitHub':config.server?'Local file':'Saved copy';
+  $('sync').setAttribute('aria-disabled',paused || busy);
+  $('source').textContent = busy?'Checking…':paused?'Paused':failed?'Retry':live?'GitHub':config.server?'Local file':'Saved copy';
   if (live && !busy) $('source').append(el('span','stamp',' · '+time));
   $('sync').title = config.server?'Refresh coverage':'About this snapshot';
   $('sync').setAttribute('aria-label',$('sync').title+' · '+$('source').textContent);
@@ -552,14 +555,15 @@ async function localBoard() {
   return res.json();
 }
 const refreshPeriod = 5*60*1000;
-let lastAttempt = 0, refreshTimer;
+let lastAttempt = 0, retryAt = 0, refreshTimer;
 function checkIfDue() {
-  if (!document.hidden && Date.now()-lastAttempt>=refreshPeriod) refresh();
+  if (!document.hidden && Date.now()>=(retryAt || lastAttempt+refreshPeriod)) refresh();
 }
 async function refresh() {
   if (!config.server) return sourceInfo();
-  if (busy) return;
+  if (busy || Date.now()<retryAt) return;
   busy = true;
+  retryAt = 0;
   lastAttempt = Date.now();
   sourceLabel();
   const message = $('notice');
@@ -582,15 +586,21 @@ async function refresh() {
     }
     message.hidden = true;
     $('announce').textContent = board.live?'GitHub claims refreshed':'Local register refreshed';
-  } catch {
-    message.textContent = config.online?'Could not check GitHub. Showing a saved copy. Retry before choosing a tile.':'Could not refresh. Check the local register and server.';
+  } catch (error) {
+    if (config.hosted && error.retryAt) {
+      retryAt = error.retryAt;
+      const time = new Date(retryAt).toLocaleTimeString('en-CA');
+      message.textContent = 'GitHub asked us to wait. Showing a saved copy. Automatic checks resume at '+time;
+    } else {
+      message.textContent = config.online?'Could not check GitHub. Showing a saved copy. Retry before choosing a tile.':'Could not refresh. Check the local register and server.';
+    }
     message.hidden = false;
   } finally {
     busy = false;
     sourceLabel(!message.hidden);
     if (config.hosted) {
       clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(checkIfDue,refreshPeriod);
+      refreshTimer = setTimeout(checkIfDue,retryAt ? Math.max(0,retryAt-Date.now()) : refreshPeriod);
     }
   }
 }

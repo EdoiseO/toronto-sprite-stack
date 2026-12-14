@@ -77,6 +77,8 @@ Both exports use the same snapshot. Add `--offline` for local rows only. The por
 
 To build a hosted copy, run `python3 coverage/build_site.py ../toronto-map` with an empty output directory. Serve its contents at the web root. The export contains the player and phone view. Rebuild it after scene or map code changes. The browser reads the public register and open pull requests directly from GitHub on opening, on **Refresh** and about every five minutes while visible. Newly merged rows and open claims appear without a rebuild. If a request fails or GitHub limits traffic, a warning identifies the saved view. Check live status before claiming a tile. No GitHub token or account is needed to browse. The claim command runs in a contributor's checkout.
 
+The hosted map pauses for [GitHub’s rate limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#exceeding-the-rate-limit) when it receives a 403 or 429. It waits for the reported reset or retry time, falling back to five minutes if neither is available. The page shows the next check time.
+
 The map image and search index contain no claim data. The renderer reads upward-facing roof and ground surfaces from the packed mesh and daytime textures. It samples each metre, keeps the highest surface, shades the original roof colours and uses the shoreline mask for water. The roof is closed and moving actors are omitted. Place names and camera poses come from the scene and street tools.
 
 When the scene inputs change, `--check` fails and the local map warns about the image and search index. Refresh these two generated files with the [renderer dependencies](#changing-the-physical-city) and Node. To preview outside the checkout, add `--output ../map-preview`.

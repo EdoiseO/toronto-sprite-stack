@@ -5,7 +5,10 @@ p,.card p,.row { font-size:1rem }
 .cap { text-transform:none; letter-spacing:normal }
 .row { gap:10px }
 .row .mono { white-space:nowrap }
+#directions button,#dismiss { width:44px; height:44px }
 #directions button { font-size:.875rem; font-weight:650; color:var(--green) }
+#home,#sync,#guide,.bar button,#content label,.link { min-height:44px }
+#sync[aria-disabled=true] { cursor:default }
 .north,.scale,#labels .lake { font-size:.75rem }
 select.action {
   appearance:none; background-color:white; padding:10px 42px 10px 12px;
@@ -14,6 +17,7 @@ select.action {
 }
 @media (max-width:610px) {
   #sync { font-size:.875rem }
+  #guide { width:44px }
   #labels { font-size:.75rem }
   #labels .lake { letter-spacing:.06em }
   .below,.row .mono,#areaTitle .mono,.tileID { font-size:.75rem }
@@ -25,5 +29,10 @@ select.action {
   #areaTitle .mono { padding-left:5px; letter-spacing:-.045em }
   .row { padding:12px 10px; gap:8px }
   .tileID { padding-inline:3px; letter-spacing:-.035em }
-  #directions button { width:34px }
+}
+@media (max-width:345px) {
+  #areaTitle button .icon { display:none }
+  #areaTitle button { white-space:nowrap }
+  .bar { gap:4px }
+  #home .skyline { width:25px }
 }
