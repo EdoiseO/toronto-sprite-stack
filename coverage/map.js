@@ -390,13 +390,22 @@ function detail(t) {
   panel.append(head);
   if (inUse(t)) {
     const since = new Date(t.claimed_at).toLocaleDateString('en-CA',{day:'numeric',month:'short',timeZone:'UTC'});
-    panel.append(div('group',el('strong','','@'+t.owner+' · Since '+since),
-      t.pr?link(repo+'/pull/'+t.pr,'View pull request #'+t.pr):small('Unlinked claims expire after 14 days.')));
+    const advice = t.status==='claimed' ? 'Someone is working on this tile.' :
+      'This submission is under review. Only Phillip can approve a fix.';
+    panel.append(div('group',el('strong','','@'+t.owner+' · Since '+since), text(advice),
+      t.pr?link(repo+'/pull/'+t.pr,'View pull request #'+t.pr):small('Unlinked claims expire after 14 days.'),
+      button('link',home,icon('tiles'),'Choose another tile')));
+  } else if (t.status==='ok' || t.status==='approved') {
+    const result = t.status==='ok'?'Checked. No changes needed.':
+      board.live?'Fixed and approved.':'Marked approved locally. Confirm the merge on GitHub.';
+    panel.append(div('group',el('strong','',result),
+      t.pr ? link(repo+'/pull/'+t.pr,'See the report (#'+t.pr+')') : null,
+      button('link',() => claim(t,target),'Start a fresh review')));
   } else {
-    panel.append(button('action primary',() => claim(t,target),icon('flag'),'Start a claim',icon('arrow')));
+    panel.append(div('group',button('action primary',() => claim(t,target),icon('flag'),'Start a claim',icon('arrow')),
+      t.pr ? link(repo+'/pull/'+t.pr,'See the report (#'+t.pr+')') : null));
   }
   if (t.notes.trim()) panel.append(finding(t));
-  if (t.pr && !inUse(t)) panel.append(link(repo+'/pull/'+t.pr,'Review pull request #'+t.pr));
   panel.append(views(t));
   const here = places(t.id), nearby = landmarks.filter(p => p.other_tiles.includes(t.id));
   if (here.length || nearby.length) {
@@ -435,7 +444,11 @@ function phone(pose) {
   switchTo(false);
 }
 function commandBox(value) {
-  const code = el('code','command',value);
+  const code = el('code','command');
+  // Break only between arguments. Copy the original ASCII spaces and hyphens.
+  const set = command => code.replaceChildren(...command.split(/( +)/).map(
+    token => token.startsWith(' ') ? token : el('span','',token)));
+  set(value);
   const copy = button('action primary',async () => {
     try {
       await navigator.clipboard.writeText(code.textContent);
@@ -451,7 +464,7 @@ function commandBox(value) {
   },icon('copy'),'Copy command');
   const box = div('group',code,copy);
   box.setValue = next => {
-    code.textContent = next;
+    set(next);
     copy.replaceChildren(icon('copy'),'Copy command');
   };
   return box;
@@ -498,7 +511,7 @@ function legend() {
 function guide() {
   modal('How it works',
     div('group',el('h3','','1. Find a tile'),text('Select an area, then one of its 16 tiles. You can also search by place, street stop or ID. The arrow keys move through the map. Escape goes back.')),
-    div('group',el('h3','','2. Start a claim'),text('Copy the command for your tile. Run it in your checkout to open a public draft PR. The same draft holds your place until you submit or close it.')),
+    div('group',el('h3','','2. Start a claim'),text('Copy the command for your tile. Run it in your checkout to open a public draft PR. That PR holds your place until it closes or merges.')),
     div('group',el('h3','','3. Check and submit'),text('Compare the local scene by day and night at desktop and phone size. Submit your finding in the draft. Only Phillip can approve a fix by someone else.')),
     link(readme,'Open the step-by-step guide'));
 }
@@ -513,7 +526,7 @@ function info() {
 function sourceInfo() {
   const asOf = new Date(board.asOf).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
   modal('Saved copy',
-    text((board.live?'GitHub snapshot':'Local register')+' · '+asOf+'. This file does not refresh.'),
+    text((board.live?'GitHub snapshot':'Local register')+' · '+asOf.replace(/\.$/,'')+'. This file does not refresh.'),
     text('Open the map from your checkout to include active pull requests. Use Refresh after opening or updating a draft.'),
     commandBox('python3 coverage/map.py'),link(readme,'Setup and claim instructions'));
 }

@@ -178,6 +178,14 @@ class Flow(unittest.TestCase):
         self.pr['user']['login'] = rules.APPROVER.upper()
         self.assertFalse(rules.review_ok(self.pr, [APPROVAL], []))
 
+    def test_bookmark_pose_from_the_player(self):
+        scene = '#city?at=2026-12-13T18%3A00Z&pose=82%2C-409%2C50%2C-344%2C38%2C310'
+        body = EVIDENCE.split('Scene: ')[0] + 'Scene: ' + scene
+        for link in (body, body.replace('%2C', ','), body.replace('%2C', '%2c')):
+            self.assertTrue(rules.review_ok(self.pr, [dict(APPROVAL, body=link)], []))
+        broken = dict(APPROVAL, body=body.replace('%2C310', ''))
+        self.assertFalse(rules.review_ok(self.pr, [broken], []))
+
     def test_maintenance_cannot_be_used_to_skip_review(self):
         self.pr['body'] += '\nCoverage refresh: yes'
         later = deepcopy(self.base)

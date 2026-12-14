@@ -73,6 +73,7 @@ def head(pr):
     try:
         return snapshot(sha)
     except HTTPError as exc:
+        exc.close()  # Repeated map refreshes must release failed responses too.
         if exc.code == 404:
             return None  # That PR removed the ledger. It cannot reserve a tile.
         raise

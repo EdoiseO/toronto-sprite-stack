@@ -20,7 +20,7 @@ The [cinematic](preview/README.md#cinematic) moves from the retracting roof to U
 
 ### 1. Open the map
 
-Use a computer with Git, Python 3.12+ and a browser. Already on this branch? Run just the last command from the repository root.
+On a phone, [browse the GitHub grid](coverage/tiles.geojson) or open a shared HTML snapshot in a browser that runs local HTML. A file preview may show only the title. The live map and claim commands run on a computer with Git, Python 3.12+ and a browser. Already on this branch? Run just the last command from the repository root.
 
 ```sh
 git clone --filter=blob:none --single-branch --branch feature/toronto-coverage-map https://github.com/EdoiseO/toronto-sprite-stack.git

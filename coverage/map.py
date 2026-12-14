@@ -79,8 +79,9 @@ def handler(root, online):
 
     class Map(player(root, None)):
         def do_GET(self):
-            if self.headers.get('Host') != '127.0.0.1:' + str(self.server.server_port):
-                return self.send_error(403)
+            port = self.server.server_port
+            if self.headers.get('Host') not in (f'127.0.0.1:{port}', f'localhost:{port}'):
+                return self.send_error(403, 'Use the local address printed in the terminal')
             if self.path == '/':
                 content = page(read_board(False), server=True, online=online, stale=stale)
                 mime = 'text/html'

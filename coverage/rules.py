@@ -156,7 +156,9 @@ def review_ok(pr, reviews, owners):
             decision = review
     if not decision or decision['state'] != 'APPROVED' or decision['commit_id'] != pr['head']['sha']:
         return False
-    lines = {line.strip().casefold() for line in (decision['body'] or '').splitlines()}
+    # The player's Bookmarks link uses URLSearchParams, which escapes pose commas.
+    lines = {line.strip().casefold().replace('%2c', ',')
+             for line in (decision['body'] or '').splitlines()}
     return ('manifesto: checked' in lines and 'phone: 346x208 day and night' in lines
             and any(re.fullmatch(r'scene: #(city|harbour|portfolio)\?(?:[^ ]*&)?pose='
                                  r'(?:-?\d+(?:\.\d+)?,){5}\d+(?:\.\d+)?(?:&[^ ]*)?', line)

@@ -155,7 +155,8 @@ dialog::backdrop { background:#031d28a6 }
 #content .pin { width:25px; height:25px; font-size:14px; border-radius:8px }
 #content label { display:flex; align-items:center; gap:9px; font-size:15px; cursor:pointer; min-height:36px }
 input[type=checkbox] { width:18px; height:18px; flex:none; accent-color:var(--green) }
-.command { background:#eef3f2; border-radius:9px; padding:13px; user-select:all; word-break:break-word; line-height:1.6 }
+.command { background:#eef3f2; border-radius:9px; padding:13px; user-select:all; line-height:1.6; overflow-x:auto }
+.command span { white-space:nowrap }
 #phoneView { max-width:100%; overflow:auto }
 dialog:has(#phoneView) { width:min(430px,100vw); padding-inline:clamp(0px,(100vw - 346px)/2,24px) }
 dialog:has(#phoneView) > .dialogBar,dialog:has(#phoneView) :is(.actions,p) { margin-inline:10px }

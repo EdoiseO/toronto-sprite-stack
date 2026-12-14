@@ -114,6 +114,9 @@ class MapTests(unittest.TestCase):
 
                 try:
                     self.assertEqual(fetch('/')[0], 200)
+                    self.assertEqual(fetch('/', Host=f'localhost:{server.server_port}')[0], 200)
+                    self.assertEqual(fetch('/', Host='localhost:1')[0], 403)
+                    self.assertEqual(fetch('/', Host=f'localhost.invalid:{server.server_port}')[0], 403)
                     self.assertEqual(fetch('/', Host='outside.invalid')[0], 403)
                     self.assertEqual(fetch('/../.git/config')[0], 404)
                     self.assertEqual(fetch('/tiles')[0], 403)
