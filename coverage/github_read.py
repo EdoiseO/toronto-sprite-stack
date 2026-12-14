@@ -1,8 +1,10 @@
 """Read the ledger and pending changes from GitHub. Never run a contributor's code."""
+from functools import lru_cache
 import json
 import os
 import re
-from urllib.error import HTTPError
+import shutil
+import subprocess
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -10,11 +12,34 @@ import grid
 import rules
 
 
+@lru_cache(None)
+def signed_in():
+    """Keep credentials in GitHub CLI. No token export or local credential files."""
+    if not shutil.which('gh'):
+        return False
+    try:
+        return subprocess.run(['gh', 'auth', 'status', '--active', '--hostname', 'github.com'],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=15).returncode == 0
+    except subprocess.TimeoutExpired as exc:
+        raise OSError('GitHub sign-in check timed out') from exc
+
+
 def get(path, raw=False):
     headers = {'Accept': 'application/vnd.github.raw+json' if raw else 'application/vnd.github+json',
                'User-Agent': 'TorontoSpriteStackCoverage'}
     if token := os.getenv('GH_TOKEN'):
         headers['Authorization'] = 'Bearer ' + token
+    elif signed_in():
+        try:
+            result = subprocess.run(['gh', 'api', '--hostname', 'github.com', '-H',
+                                     'Accept: ' + headers['Accept'], f'repos/{rules.REPO}/{path}'],
+                                    capture_output=True, timeout=25)
+        except subprocess.TimeoutExpired as exc:
+            raise OSError('GitHub request timed out') from exc
+        if result.returncode:
+            raise OSError('Cannot read from GitHub. Check gh auth status and retry.')
+        return result.stdout if raw else json.loads(result.stdout)
     req = Request(f'https://api.github.com/repos/{rules.REPO}/{path}', headers=headers)
     with urlopen(req, timeout=15) as response:
         return response.read() if raw else json.load(response)
@@ -42,10 +67,6 @@ def head(pr):
         raise ValueError('Invalid PR revision')
     try:
         return snapshot(sha)
-    except HTTPError as exc:
-        if exc.code == 404:  # deleted register or branch
-            return None
-        raise
     except (ValueError, UnicodeError):
         return None
 

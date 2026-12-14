@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -188,6 +189,30 @@ class Flow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'separate'):
             self.verify(later, [SCENE, rules.REGISTER])
 
+    def test_cli_authentication_keeps_tokens_out_of_process_arguments(self):
+        page = subprocess.CompletedProcess([], 0, stdout=b'[1, 2]')
+        with patch.dict(os.environ, {}, clear=True), patch.object(github_read, 'signed_in', return_value=True), \
+                patch.object(github_read.subprocess, 'run', return_value=page) as run:
+            self.assertEqual(github_read.get('pulls'), [1, 2])
+            self.assertEqual(run.call_args.args[0][:4], ['gh', 'api', '--hostname', 'github.com'])
+            self.assertNotIn('token', ' '.join(run.call_args.args[0]))
+            run.return_value = subprocess.CompletedProcess([], 1)
+            with self.assertRaises(OSError):
+                github_read.get('pulls')
+
+    def test_pull_request_structure_is_separate_from_approval(self):
+        self.pr['draft'] = False
+        proposal = work.result(self.data, self.pr, 'fix', 'Fixed the gap')
+        args = [self.base, proposal, [SCENE, rules.REGISTER], self.pr, {TILE: 17}, [], AT]
+        self.assertIn('Awaiting', rules.verify(*args, structure_only=True))
+        with self.assertRaisesRegex(ValueError, 'approval'):
+            rules.verify(*args)
+        args[-2] = [APPROVAL]
+        self.assertIn(TILE, rules.verify(*args))
+        self.pr['user']['login'] = rules.APPROVER
+        with self.assertRaisesRegex(ValueError, 'his own'):
+            rules.verify(*args, structure_only=True)
+
     def test_real_merge_commit_in_an_isolated_git_repository(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -203,15 +228,35 @@ class Flow(unittest.TestCase):
             git('commit', '-m', 'Base')
             self.pr['base']['sha'] = git('rev-parse', 'HEAD')
             git('switch', '-c', 'feature/demo')
-            ledger.write_text(grid.encode(self.data))
-            git('commit', '-am', 'Claim')
+            self.pr['draft'] = False
+            proposal = work.result(self.data, self.pr, 'fix', 'Test roof change')
+            ledger.write_text(grid.encode(proposal))
+            (root / 'clock').mkdir()
+            (root / 'clock/scene.js').write_text('/* fixture */')
+            git('add', 'clock/scene.js')
+            git('commit', '-am', 'Fix')
             self.pr['head']['sha'] = git('rev-parse', 'HEAD')
             git('switch', 'base')
+            # An unrelated change lands after the PR opened and before review.
+            (root / 'README.md').write_text('Concurrent branch update')
+            git('add', 'README.md')
+            git('commit', '-m', 'Other PR')
+            latest = git('rev-parse', 'HEAD')
             git('merge', '--no-ff', '-m', 'Test merge', 'feature/demo')
             def read(*args):
                 return subprocess.check_output(['git', *args], cwd=root)
-            with patch.object(check_pr, 'git', read), patch.object(github_read, 'pages', return_value=[self.pr]):
-                self.assertIn('Draft', check_pr.check(self.pr))
+            def pages(path, **params):
+                if path == 'pulls':
+                    return [self.pr]
+                return [dict(APPROVAL, commit_id=self.pr['head']['sha'])]
+            with patch.object(check_pr, 'git', read), patch.object(github_read, 'pages', pages):
+                with patch.object(github_read, 'get', return_value={'commit': {'sha': latest}}):
+                    self.assertIn(TILE, check_pr.check(self.pr))
+                with patch.object(github_read, 'get', return_value={'commit': {'sha': 'other'}}):
+                    with self.assertRaisesRegex(ValueError, 'advanced'):
+                        check_pr.check(self.pr)
+                self.pr['base']['sha'] = latest
+                self.assertIn(TILE, check_pr.check(self.pr))
                 self.pr['head']['sha'] = 'b' * 40
                 with self.assertRaisesRegex(ValueError, 'Refresh'):
                     check_pr.check(self.pr)

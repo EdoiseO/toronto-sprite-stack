@@ -54,7 +54,7 @@ Phone: 346x208 day and night
 Scene: #harbour?at=2026-12-13T18:00Z&pose=100,53,161,13,33,1922
 ```
 
-5. **Merge** only after the coverage check for the latest revision passes. Review submissions, edits and dismissals trigger a check. A new commit requires a new approval. A failed check is visible on GitHub. Making it a required merge condition needs a repository rule. Closing without merging frees the tile. To revise a submitted fix, commit and push the corrections to the same topic branch and request a new review.
+5. **Merge** a fix only after both **Toronto coverage** and **Phillip approval** pass on the latest revision. The first check can pass while the second is still pending. For a survey, only the coverage check is needed. Review submissions, edits and dismissals trigger a check. A new commit requires a new approval. A failed check is visible on GitHub. Making it a required merge condition needs a repository rule. Closing without merging frees the tile. To revise a submitted fix, commit and push the corrections to the same topic branch and request a new review.
 
 ### Maintenance
 

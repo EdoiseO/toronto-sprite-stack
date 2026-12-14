@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   register:
-    name: Check Toronto coverage
+    name: ${{ github.event_name == 'pull_request_review' && 'Phillip approval' || 'Toronto coverage' }}
     if: >-
       github.repository == 'EdoiseO/toronto-sprite-stack' &&
       (github.event_name == 'push' || github.event.pull_request.base.ref == 'feature/toronto-coverage-map')

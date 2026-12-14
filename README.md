@@ -20,7 +20,7 @@ The [cinematic](preview/README.md#cinematic) moves from the retracting roof to U
 
 ### 1. Check the tile
 
-Use Git, Python 3.12+ and the [GitHub CLI](https://cli.github.com/). If this is your first time using the CLI, run `gh auth login`, choose GitHub.com and HTTPS, and let it authenticate Git. Start from a clean checkout.
+Browse on a phone or desktop. To claim a tile, use a computer with Git, Python 3.12+ and the [GitHub CLI](https://cli.github.com/). If this is your first time using the CLI, run `gh auth login`, choose GitHub.com and HTTPS, and let it authenticate Git. Set your Git author name and email before the first commit. Start from a clean checkout. Phillip can inspect or report a tile, but his own fixes cannot be approved under the independent-review rule.
 
 ```sh
 git clone --filter=blob:none --single-branch --branch feature/toronto-coverage-map https://github.com/EdoiseO/toronto-sprite-stack.git
@@ -56,9 +56,9 @@ For a fix, stage the intended scene files, run `python3 coverage/work.py hashes`
 
 ### 4. See the change
 
-Repeat `python3 coverage/work.py status R16-C16 --live` or open your draft’s `coverage/tiles.geojson` on GitHub. The live status changes from **Claimed** to **In review**. A proposed result in the PR becomes final on the shared map after merge. A first contribution may wait for GitHub Actions to be allowed to run.
+Repeat `python3 coverage/work.py status R16-C16 --live` or open your draft’s `coverage/tiles.geojson` on GitHub. The live status changes from **Claimed** to **In review**. A proposed result in the PR becomes final on the shared map after merge. A first contribution can show **Approval required** while Phillip allows GitHub Actions to run. Your draft still holds the tile. For fixes, a green **Toronto coverage** check verifies the rows. Wait for the separate **Phillip approval** check too.
 
-Close an unmerged PR to release it. Claims **without** a PR lapse after 14 days. Linked drafts stay reserved. If linking was interrupted after the draft opened, run `python3 coverage/work.py link 123 --publish` with its real number.
+Your draft holds the tile until it is merged or closed. Close it if you stop. If linking was interrupted after the draft opened, run `python3 coverage/work.py link 123 --publish` with its real number.
 
 <details>
 <summary>Another tile, an offline trial or a failed check</summary>

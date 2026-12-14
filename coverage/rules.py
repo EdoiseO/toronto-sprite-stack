@@ -187,7 +187,7 @@ def verify_refresh(before, after, paths, pr, winners):
     return 'Reviewed register structure and unchanged review fields'
 
 
-def verify(before, after, paths, pr, winners, reviews, at):
+def verify(before, after, paths, pr, winners, reviews, at, *, structure_only=False):
     """Validate a PR without executing its code or granting a write token."""
     scene = any(map(scene_file, paths))
     if REGISTER not in paths:
@@ -232,7 +232,13 @@ def verify(before, after, paths, pr, winners, reviews, at):
     if pr['draft']:
         return 'Draft reserved · the live view shows the GitHub author'
     if scene or any(new[k]['status'] == 'approved' for k in touched):
-        if not review_ok(pr, reviews, [old[t]['owner'] for t in tiles]):
+        owners = [old[t]['owner'] for t in tiles]
+        if any(name and name.casefold() == APPROVER.casefold()
+               for name in [pr['user']['login'], *owners]):
+            raise ValueError('Phillip cannot approve his own work')
+        if structure_only:
+            return 'Rows checked. Awaiting the separate Phillip approval check before merging.'
+        if not review_ok(pr, reviews, owners):
             raise ValueError('Waiting for an independent approval by Phillip on this revision. '
                              'Include the manifesto, phone check and scene link in the review.')
     return 'Checked ' + ', '.join(sorted(touched))
