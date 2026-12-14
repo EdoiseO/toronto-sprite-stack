@@ -3,6 +3,7 @@
 *.png binary
 *.mp4 binary
 *.json -text
+*.geojson -text
 *.py -text
 *.cpp -text
 *.md -text
