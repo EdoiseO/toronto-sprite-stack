@@ -43,7 +43,7 @@ A landmark has its own result and one `home_tile`. The home tile’s PR may also
 
 ### Claim → PR → review → approved
 
-1. **Claim** with the README helper. The first valid open PR wins, with the lower PR number breaking a tie. Use GitHub’s author, creation time in UTC and PR number. A reservation without a PR expires exactly 14 days after `claimed_at`. The next view or claim treats it as available and preserves notes. A linked draft or review stays active until the PR closes.
+1. **Claim** with the README helper. The first valid open PR wins, with the lower PR number breaking a tie. Use GitHub’s author, creation time in UTC and PR number. A reservation without a PR expires exactly 14 days after `claimed_at`. The next view treats that unlinked tile as unreviewed and preserves its notes. A linked draft or review stays active until the PR closes.
 2. **Open the draft** using the helper or copy the [template](.github/pull_request_template.md) by hand. The helper supplies it explicitly because [automatic templates depend on the default branch](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository). Put `Tiles: R16-C16` and `Landmarks: L-TOWER` on separate lines, substituting your IDs. Space or comma separators work. Use `none` for an empty list. Unrelated changes use `Tiles: none`.
 3. **Submit** a survey as `ok` or `needs-work` with a specific finding. A scene fix proposes `approved` as the result **after merge**. The live view shows the PR author and `in-review` until merge, even if the proposed row says `approved`. The read-only check compares the actual merge diff with its base, checks each named row and rejects a scene edit without coverage. It checks both paths of a rename.
 4. **Review** the latest revision. Only Phillip ([@EdoiseO](https://github.com/EdoiseO)) may approve. The author and tile owner are excluded. This leaves Phillip’s own fixes pending unless the approval policy changes. Open the same player pose on both builds. Compare the [manifesto](AGENTS.md#building-art-manifesto), then inspect the 346 × 208 view by day and night. Orbit slowly to check the silhouette, room groupings and stability of the lit suites. Include the following three lines in the **Approve** review, substituting the actual scene fragment. Add observations or screenshots from the player as appropriate.
@@ -55,6 +55,10 @@ Scene: #harbour?at=2026-12-13T18:00Z&pose=100,53,161,13,33,1922
 ```
 
 5. **Merge** a fix only after both **Toronto coverage** and **Phillip approval** pass on the latest revision. The first check can pass while the second is still pending. For a survey, only the coverage check is needed. Review submissions, edits and dismissals trigger a check. A new commit requires a new approval. A failed check is visible on GitHub. Making it a required merge condition needs a repository rule. Closing without merging frees the tile. To revise a submitted fix, commit and push the corrections to the same topic branch and request a new review.
+
+### Earlier street reports
+
+The [old street thread](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) had two completed findings and no active reservations on December 14, 2026. The TD Terrace and RBC Centre reports describe a different scene build. Both notes keep the source model, stop key and direct comment link. They are useful places to start. Check the current artwork before deciding whether either building needs work. An unreviewed tile with notes is a recheck. Closing a draft restores the merged row.
 
 ### Maintenance
 

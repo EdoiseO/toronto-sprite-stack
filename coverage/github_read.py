@@ -41,6 +41,8 @@ def get(path, raw=False):
         if result.returncode:
             if b'HTTP 404' in result.stderr:
                 raise HTTPError(path, 404, 'Not Found', {}, None)
+            if any(code in result.stderr for code in (b'HTTP 403', b'HTTP 429', b'HTTP 5')):
+                raise OSError('GitHub refused the request or is unavailable. Wait and retry.')
             raise OSError('Cannot read from GitHub. Check gh auth status and retry.')
         return result.stdout if raw else json.loads(result.stdout)
     req = Request(f'https://api.github.com/repos/{rules.REPO}/{path}', headers=headers)

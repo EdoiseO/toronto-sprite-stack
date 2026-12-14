@@ -75,7 +75,8 @@ class Flow(unittest.TestCase):
         self.assertEqual(row(renewed)['notes'], 'Check the spire')
         self.assertEqual(row(renewed)['owner'], 'two')
         rules.release_expired(data, AT + timedelta(days=14))
-        self.assertEqual(row(data)['status'], 'needs-work')
+        self.assertEqual(row(data)['status'], 'unreviewed')
+        self.assertEqual(row(data)['notes'], 'Check the spire')
         self.assertIsNone(row(data)['owner'])
         self.assertFalse(rules.expired(row(self.data), AT + timedelta(days=99)))
 

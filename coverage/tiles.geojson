@@ -799,7 +799,7 @@
 
 {"type":"Feature","id":"R13-C16","properties":{"id":"R13-C16","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38791452,43.64659748],[-79.38791452,43.64544539],[-79.38632558,43.64544539],[-79.38632558,43.64659748],[-79.38791452,43.64659748]]]}},
 
-{"type":"Feature","id":"R13-C17","properties":{"id":"R13-C17","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38632558,43.64659748],[-79.38632558,43.64544539],[-79.38473664,43.64544539],[-79.38473664,43.64659748],[-79.38632558,43.64659748]]]}},
+{"type":"Feature","id":"R13-C17","properties":{"id":"R13-C17","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"RBC Centre · Recheck the shield near the west corner of the south face and the raised glass edge along Simcoe. Wellington Street West, stop 17 (a2fae85198832645). Needs changes reported on model bdcf785a94be320e. https://github.com/EdoiseO/toronto-sprite-stack/issues/1#issuecomment-7700913065","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38632558,43.64659748],[-79.38632558,43.64544539],[-79.38473664,43.64544539],[-79.38473664,43.64659748],[-79.38632558,43.64659748]]]}},
 
 {"type":"Feature","id":"R13-C18","properties":{"id":"R13-C18","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38473664,43.64659748],[-79.38473664,43.64544539],[-79.3831477,43.64544539],[-79.3831477,43.64659748],[-79.38473664,43.64659748]]]}},
 
@@ -865,7 +865,7 @@
 
 {"type":"Feature","id":"R14-C17","properties":{"id":"R14-C17","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38632558,43.64544539],[-79.38632558,43.64429329],[-79.38473664,43.64429329],[-79.38473664,43.64544539],[-79.38632558,43.64544539]]]}},
 
-{"type":"Feature","id":"R14-C18","properties":{"id":"R14-C18","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38473664,43.64544539],[-79.38473664,43.64429329],[-79.3831477,43.64429329],[-79.3831477,43.64544539],[-79.38473664,43.64544539]]]}},
+{"type":"Feature","id":"R14-C18","properties":{"id":"R14-C18","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"TD Terrace · Recheck the bowed profile, east terraces, split above the brick frontage, TD signs and grouped office lights. Front Street West, stop 22 (8dc3494352ca38ca). Needs changes reported on model bdcf785a94be320e. https://github.com/EdoiseO/toronto-sprite-stack/issues/1#issuecomment-7700383802","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.38473664,43.64544539],[-79.38473664,43.64429329],[-79.3831477,43.64429329],[-79.3831477,43.64544539],[-79.38473664,43.64544539]]]}},
 
 {"type":"Feature","id":"R14-C19","properties":{"id":"R14-C19","status":"unreviewed","owner":null,"claimed_at":null,"pr":null,"notes":"","surface":"land"},"geometry":{"type":"Polygon","coordinates":[[[-79.3831477,43.64544539],[-79.3831477,43.64429329],[-79.38155876,43.64429329],[-79.38155876,43.64544539],[-79.3831477,43.64544539]]]}},
 

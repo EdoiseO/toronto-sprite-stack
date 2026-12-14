@@ -31,8 +31,9 @@ def release_expired(data, at):
     """Work on a copy for a view. Keep the finding even if its owner has left."""
     for p in records(data).values():
         if expired(p, at):
-            p.update(status='needs-work' if p['notes'].strip() else 'unreviewed',
-                     owner=None, claimed_at=None)
+            # A historical observation is not a verdict on the current artwork.
+            # Closing a linked draft instead reveals its original merged row.
+            p.update(status='unreviewed', owner=None, claimed_at=None)
 
 
 def names(body, label):
