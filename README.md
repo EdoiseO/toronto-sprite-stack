@@ -1,5 +1,9 @@
 # Toronto Sprite Stack
 
+Build a pixel-art model of downtown Toronto. The sun follows Toronto time, the stadium roof slides open, and trains pass beneath the skyline. This branch pairs a rotating WebGL 2 city with the original fixed-camera artwork.
+
+**[Give your agent one block](preview/tools/STREET-REVIEW.md#copy-this-prompt)** · [Shared findings](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) · [Contribute a change](CONTRIBUTING.md) · [Coding assistants](AGENTS.md) · [3D renderer](clock/orbit.md) · [Data and artwork](CONTRIBUTING.md#data-and-artwork)
+
 <a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="preview/Toronto-orbit.webp" width="100%" alt="Toronto Harbour, the CN Tower and Rogers Centre through rain, snow and sunset"></a>
 
 **[Open the public 3D clock](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)** · [Watch the 90-second cinematic](preview/Toronto-cinematic.mp4) · [Cycle all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#weather) · [Browse teams](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams)
@@ -10,13 +14,27 @@ The [tower-left view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt
 
 The [cinematic](preview/README.md#cinematic) moves from the retracting roof to Union Station, along the lake and back through the illuminated city. The film is exclusive to this branch.
 
-## Run this branch
+## Run the city locally
+
+The interactive clock lives on `feature/toronto-solar-clock`. Use Git, Python 3.12 or newer and a browser with WebGL 2. The repository includes the city models and schedules. You can explore them without an API key or an npm install.
+
+To explore the city without a checkout, [open the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/). To help check a block, [use a coding assistant](preview/tools/STREET-REVIEW.md) or [open the street review map](CONTRIBUTING.md#review-a-street).
+
+```sh
+git clone --branch feature/toronto-solar-clock --single-branch --depth 1 https://github.com/EdoiseO/toronto-sprite-stack.git
+cd toronto-sprite-stack
+python3 clock/serve.py
+```
+
+Already on this branch? Run just the last command from the repository root. Open [the local player](http://127.0.0.1:8053/) and select **Harbour → Orbit**. Stop the server with Ctrl+C. Restart it after editing the player because it builds the page at startup.
+
+### Make a standalone copy
 
 ```sh
 python3 clock/build.py
 ```
 
-Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the club marks.
+Open `clock/Toronto.html` directly in your browser. This copy works offline. Add `--no-crests` to use original jersey sprites in place of the club marks. The [player guide](clock/README.md) also covers static web builds, weather, scores and rail estimates.
 
 ## Try a scene
 
