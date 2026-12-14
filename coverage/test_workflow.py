@@ -8,6 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import check_pr
 import github_read
@@ -196,9 +197,30 @@ class Flow(unittest.TestCase):
             self.assertEqual(github_read.get('pulls'), [1, 2])
             self.assertEqual(run.call_args.args[0][:4], ['gh', 'api', '--hostname', 'github.com'])
             self.assertNotIn('token', ' '.join(run.call_args.args[0]))
-            run.return_value = subprocess.CompletedProcess([], 1)
+            run.return_value = subprocess.CompletedProcess([], 1, stderr=b'offline')
             with self.assertRaises(OSError):
                 github_read.get('pulls')
+
+    def test_deleted_ledger_in_one_pr_does_not_break_the_next(self):
+        broken = dict(self.pr, number=16, head={'sha': 'b' * 40})
+        missing = HTTPError('contents', 404, 'Not Found', {}, None)
+        with patch.object(github_read, 'pages', return_value=[broken, self.pr]):
+            with patch.object(github_read, 'snapshot', side_effect=[missing, self.data]):
+                _, winners = github_read.live(self.base)
+                self.assertEqual(winners, {TILE: 17})
+            with patch.dict(os.environ, {}, clear=True), patch.object(github_read, 'signed_in', return_value=True):
+                gone = subprocess.CompletedProcess([], 1, stderr=b'gh: Not Found (HTTP 404)')
+                valid = subprocess.CompletedProcess([], 0, stdout=grid.encode(self.data).encode())
+                with patch.object(github_read.subprocess, 'run', side_effect=[gone, valid]):
+                    _, winners = github_read.live(self.base)
+                    self.assertEqual(winners, {TILE: 17})
+                limited = subprocess.CompletedProcess([], 1, stderr=b'gh: rate limit (HTTP 403)')
+                with patch.object(github_read.subprocess, 'run', return_value=limited):
+                    with self.assertRaises(OSError):
+                        github_read.live(self.base)
+            with patch.object(github_read, 'snapshot', side_effect=HTTPError('contents', 503, 'Down', {}, None)):
+                with self.assertRaises(HTTPError):
+                    github_read.live(self.base)
 
     def test_pull_request_structure_is_separate_from_approval(self):
         self.pr['draft'] = False

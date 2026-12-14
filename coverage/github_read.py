@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -18,7 +19,7 @@ def signed_in():
     if not shutil.which('gh'):
         return False
     try:
-        return subprocess.run(['gh', 'auth', 'status', '--active', '--hostname', 'github.com'],
+        return subprocess.run(['gh', 'auth', 'status', '--hostname', 'github.com'],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               timeout=15).returncode == 0
     except subprocess.TimeoutExpired as exc:
@@ -38,6 +39,8 @@ def get(path, raw=False):
         except subprocess.TimeoutExpired as exc:
             raise OSError('GitHub request timed out') from exc
         if result.returncode:
+            if b'HTTP 404' in result.stderr:
+                raise HTTPError(path, 404, 'Not Found', {}, None)
             raise OSError('Cannot read from GitHub. Check gh auth status and retry.')
         return result.stdout if raw else json.loads(result.stdout)
     req = Request(f'https://api.github.com/repos/{rules.REPO}/{path}', headers=headers)
@@ -67,6 +70,10 @@ def head(pr):
         raise ValueError('Invalid PR revision')
     try:
         return snapshot(sha)
+    except HTTPError as exc:
+        if exc.code == 404:
+            return None  # That PR removed the ledger. It cannot reserve a tile.
+        raise
     except (ValueError, UnicodeError):
         return None
 
