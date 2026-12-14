@@ -20,7 +20,7 @@ void main(){
         tint=pigment/radius;
         p+=radius*(across*(uv.x-.5)+up*(uv.y-.5))+eye*.14;
     }
-    gl_Position=vec4(landmarkPass==2?shadowSpace(p):project(p),1.);
+    gl_Position=landmarkPass==2?vec4(shadowSpace(p),1.):clipPoint(p);
 }
 // @signLight
 flat in float surface;

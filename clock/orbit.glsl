@@ -1,5 +1,5 @@
 #version 300 es
-// Orthographic projection of actual voxel faces in east/south/up metres.
+// Voxel faces in east/south/up metres. The portfolio lens shifts the axis.
 // Each section compiles with the shared header before it.
 precision highp float;
 precision highp int;
@@ -19,9 +19,19 @@ vec3 colour(vec4 p,int row){return p.rgb;}
 #endif
 uniform float seconds,waterLevel;
 uniform vec2 park;
-vec3 project(vec3 world){
+// xy = off-axis offset, z = inverse horizontal distance, w = portfolio mix.
+// Keeping vertical lines parallel preserves the tower and window alignment.
+uniform vec4 harbourLens;
+vec2 forwardAxis(){return vec2(-across.y,across.x);}
+vec4 clipPoint(vec3 world){
     vec3 p=world-focus;
-    return vec3(vec2(dot(p,across),dot(p,up))*2./extent,-dot(p,eye)/4096.);
+    float w=1.-harbourLens.z*dot(p.xy,forwardAxis());
+    vec2 screen=vec2(dot(p,across),dot(p,up))*2./extent;
+    return vec4(screen+harbourLens.xy*w,-dot(p,eye)/4096.,w);
+}
+vec3 project(vec3 world){
+    vec4 clip=clipPoint(world);
+    return clip.xyz/max(.0001,clip.w);
 }
 vec3 shadowSpace(vec3 p){
     return (solarBasis*p)/vec3(1630.,1630.,-3200.);
@@ -136,7 +146,7 @@ void main(){
     tile=uvec4(sizeRole.xy,tag,index);
     address=uv*vec2(sizeRole.xy);
     if(pass==1)p.z=waterLevel*2.-p.z;
-    gl_Position=vec4(pass==2?shadowSpace(p):project(p),1.);
+    gl_Position=pass==2?vec4(shadowSpace(p),1.):clipPoint(p);
 }
 // @shadow
 void main(){}
@@ -271,6 +281,15 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
         float pulse=.5+.5*cos(seconds*3.13+floor(p.x/60.));
         n=vec3(.49+.7*pulse,.037+.099*pulse,.046+.05*pulse);
     }
+    // A few occupied offices change brightness over a minute. Anchor each
+    // suite to the building, so it moves with the geometry and its reflection.
+    if(role==1u && abs(norm.z)<.1 && p.z>15. && day<1. && harbourLens.w>0.){
+        vec2 suite=floor(p.xy/5.)+floor(p.z/3.8)*vec2(4.,11.);
+        float seed=hash(suite);
+        float lit=smoothstep(.28,.58,max(n.g,n.r));
+        float phase=6.2831853*(seed*37.+seconds*(1.+floor(seed*31.))/60.);
+        n*=1.-.22*harbourLens.w*lit*step(seed,.085)*(.5+.5*sin(phase));
+    }
     float bulb=smoothstep(.26,.72,max(n.r,n.g));
     n=n*(.93+.15*facing)+vec3(.009,.014,.029)+snow*vec3(.063,.098,.14);
     if(role!=3u&&!turf)n+=bulb*vec3(.17,.084,.027);
@@ -299,7 +318,9 @@ float vapour(vec2 p){
 }
 vec3 atmosphere(vec3 rgb,vec3 p){
     float day=smoothstep(-8.,12.,light.w);
-    float farSide=smoothstep(-600.,1450.,dot(focus-p,eye));
+    float distanceBack=dot(focus-p,eye);
+    float farSide=mix(smoothstep(-600.,1450.,distanceBack),
+                      smoothstep(-325.,1120.5,distanceBack),harbourLens.w);
     float gold=(1.-smoothstep(.0,13.,abs(light.w-3.)))*(1.-sky.x);
     float fog=.045*farSide+sky.y*(.18+.69*farSide);
     vec3 tint=mix(vec3(.102,.143,.25),vec3(.73,.827,.896),day);
@@ -354,6 +375,13 @@ vec3 atmosphere(vec3 rgb,vec3 p){
         rgb*=1.+weather.z*vec3(-.082,.01,.096);
     }
     rgb=mix(rgb,tint,min(.966,fog));
+    if(harbourLens.w>0.){
+        // Let the distant blocks recede a little without washing out the shore.
+        float edge=smoothstep(1340.,1983.,max(-p.x,-p.y));
+        float haze=.23*smoothstep(160.,2230.,distanceBack)+.32*edge;
+        vec3 horizon=mix(vec3(.112,.147,.227),vec3(.57,.68,.80),day);
+        rgb=mix(rgb,horizon,harbourLens.w*haze);
+    }
     if(air.w>0.){
         // One softly lit patch of cloud, no alternating or full-frame flash.
         float age=mod(seconds,19.)-6.;
@@ -429,9 +457,11 @@ void main(){
 uniform sampler2D ground,dark,shoreMap;
 void main(){
     vec2 uv=gl_FragCoord.xy/resolution;
-    vec2 relative=(uv-.5)*extent;
-    vec3 ray=focus+across*relative.x+up*relative.y;
-    vec3 p=ray-eye*(ray.z/eye.z);
+    // Ground intersection of the same ray used by clipPoint and Camera.ground.
+    vec2 relative=(uv-.5-.5*harbourLens.xy)*extent;
+    float along=-(relative.y+focus.z*up.z)/(eye.z-harbourLens.z*relative.y);
+    float side=relative.x*(1.-harbourLens.z*along);
+    vec3 p=vec3(focus.xy+across.xy*side+forwardAxis()*along,0.);
     vec2 st=(p.xy-bounds.xy)/(bounds.zw-bounds.xy);
     vec3 data=texture(shoreMap,st).rgb;
     float shore=data.g*255.-127.5;
@@ -451,7 +481,7 @@ void main(){
         vec3 day=colour(texture(ground,st),0);
         rgb=grade(day,night,p,vec3(0.,0.,1.),data.b>.8?2u:0u);
     }
-    gl_FragDepth=.5+.5*project(p).z;
+    gl_FragDepth=clamp(.5+.5*project(p).z,0.,1.);
     color=vec4(atmosphere(rgb,p),1.);
 }
 // @particles
@@ -610,4 +640,51 @@ void main(){
         if(d.x+.82*d.y>1.12)discard;
         if(coord.x<-.12)color.rgb*=.66;
     }
+}
+
+// @harbourGlow
+uniform highp sampler2D negative;
+out vec4 exposed;
+void main(){
+  vec2 uv=gl_FragCoord.xy/resolution;
+  vec2 texel=1./vec2(textureSize(negative,0));
+  vec3 lightSum=vec3(0.);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+   vec3 c=textureLod(negative,uv+vec2(float(i),float(j))*texel*1.18,.28).rgb;
+   float peak=max(c.r,max(c.g,c.b));
+   float cut=.4+.37*smoothstep(-6.,4.,light.w);
+   lightSum+=c*smoothstep(cut-.13,cut+.32,peak);
+  }
+  exposed=vec4(lightSum*.111111,1.);
+}
+// @harbourFinish
+uniform highp sampler2D negative, halation;
+out vec4 exposed;
+vec3 tonemap(vec3 rgb){
+  vec3 c=max(vec3(0.),rgb);
+  float y=dot(c,vec3(.24,.68,.08));
+  vec3 high=c+(c-y)*(.185+.15*(1.-smoothstep(.0,.65,y)));
+  float day=smoothstep(-8.,10.,light.w);
+  float sunset=exp(-.011*pow(abs(light.w-2.),2.))*(1.-sky.x);
+  float sh=1.-smoothstep(.0,.45,y);
+  high+=vec3(-.008,.006,.019)*sh;
+  high+=vec3(.034,.002,-.03)*.16*(.48+.7*y);
+  high*=mix(vec3(1.06,1.,.993),vec3(1.,.982,.965),day);
+  high*=1.048;
+  high+=(.023+.037*sunset)*sin(clamp(high,0.,1.)*3.14159);
+  high=mix(high,(high*.94+.047)*high*1.28,vec3(.115,.136,.16));
+  high+=vec3(.003,.007,.017)*sh;
+  return min(high,mix(high,vec3(1.)-.135*exp(-(max(high,.865)-.865)*7.407),step(.865,high)));
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/resolution;
+ vec3 base=textureLod(negative,uv,0.).rgb;
+ vec3 rgb=base;
+ vec3 haze=textureLod(halation,uv,1.35).rgb*.44+textureLod(halation,uv,2.84).rgb*.41+textureLod(halation,uv,4.5).rgb*.46+textureLod(halation,uv,5.75).rgb*.37;
+ vec3 b=haze*.46;
+ rgb+=b*(1.-rgb*.64);
+ float vignette=1.-.21*smoothstep(.18,.794,length(uv-.5));
+ rgb=tonemap(rgb)*vignette;
+ float grain=(hash(gl_FragCoord.xy)-.5)*.008;
+ exposed=vec4(mix(base,rgb+grain,harbourLens.w),1.);
 }

@@ -1,14 +1,10 @@
-# Toronto Sprite Stack
+# Toronto Sprite Stack · Harbour Lights
 
-<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="preview/Toronto-cycle.webp" width="100%" alt="Toronto with the CN Tower on the left. The stadium closes after the game, rain turns to snow, and morning light returns."></a>
+<a href="preview/Student-Market-shadows.mp4"><img src="preview/Harbour-Lights.gif" width="100%" alt="Student Market centred over Toronto at night, with a red CN Tower, a violet Rogers Centre and their lights on the harbour."></a>
 
-**[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio)** · [Cycle all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather) · [Browse teams](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) · [Open Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site)
+**[Watch the one-minute preview](preview/Student-Market-shadows.mp4)** · [Desktop in Figma](https://www.figma.com/design/RYtaMatsm0ejS71YcamffN/Phillip-Onofua-Portfolio-Directions?node-id=498-11051) · [Mobile in Figma](https://www.figma.com/design/RYtaMatsm0ejS71YcamffN/Phillip-Onofua-Portfolio-Directions?node-id=498-11073) · [Explore the skyline](skyline/README.md)
 
-In this 20-second loop, the Rogers Centre roof closes after a game, rain turns to snow, and the sun comes up over downtown. The camera keeps the CN Tower and stadium on the left so the Student Market window can sit on the right.
-
-The player and both portfolio viewers use the updated 3D buildings. In the player, choose **Skyline** for this angle or **Classic** for the original fixed camera. To see the weather change without moving the camera, open **Clear skies → Cycle all 18**. Select a condition to stay there.
-
-[Watch the weather film](preview/Toronto-weather.mp4) · [View the weather loop](preview/Toronto-weather.webp) · [Jump to Union Station](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#rail) · [Explore the lake](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#water)
+The **Harbour Lights** view looks down at Toronto from 34° above the lake. Student Market stays in the middle while elevators move, cars follow the waterfront and the tower’s red reflection ripples across the water. Tap the skyline to switch between day and night. Select the browser window to visit Student Market.
 
 ## Run this branch
 
@@ -17,7 +13,17 @@ python3 clock/build.py
 python3 skyline/build.py
 ```
 
-Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the club marks.
+For the portfolio, open `skyline/dist/Explore-the-skyline.html` or `skyline/dist/Explore-the-skyline-mobile.html`. Both files work offline and honour reduced motion.
+
+For the interactive 3D clock, open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller first load, run `python3 clock/serve.py` and open [the local player](http://127.0.0.1:8053/). There is no package install for either build. Use `--no-crests` with the builder to substitute original jersey sprites for the club marks.
+
+## Weather and game day
+
+<a href="preview/Toronto-weather.mp4"><img src="preview/Toronto-cycle.webp" width="100%" alt="The stadium roof closes after the game, rain turns to snow and the sun rises over Toronto."></a>
+
+The clock on this branch opens on **Skyline → Harbour Lights**. Choose **Classic** for the original fixed camera. Use **Clear skies → Cycle all 18** for a weather tour from the same angle. Select a condition to stay there.
+
+[Watch the 54-second film](preview/Toronto-weather.mp4) · [View the weather loop](preview/Toronto-weather.webp) · [Open the separate public Panorama player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) · [Browse teams](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams)
 
 ## Try a scene
 
@@ -39,7 +45,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 
 ## Portfolio framing
 
-The camera is registered against the 2320 × 1316 artwork. The base of the tower sits at (370, 1020) on desktop and (336, 1020) in the portrait crop. The marketplace stays on its own layer. Both viewers have matching day and night motion. Desktop includes rail traffic and the phone keeps its train-free composition.
+On the 2320 × 1316 plate the tower base sits near (436, 711), or (402, 711) in the portrait crop. Student Market has its own centred layer. Day and night share the same camera and traffic timing. Desktop includes rail traffic. The phone keeps roads, light and water in motion without trains.
 
 ## Explore the skyline · Desktop and mobile
 
@@ -49,7 +55,7 @@ Tap the white corners to reveal **Explore the skyline**. Tap again to hide the m
 
 [Watch the transition](preview/Explore-the-skyline.mp4) · [Build both viewers](skyline/README.md) · [Mobile artwork](skyline/mobile) · [Rebuild the README loops](preview/tools/README.md)
 
-## Student Market · Tower left
+## Harbour Lights · Background
 
 The tower, animated vehicles and stadium in the following artwork come from the [3D clock](clock/README.md). The [render guide](skyline/README.md) explains how to rebuild it.
 
@@ -62,11 +68,11 @@ The tower, animated vehicles and stadium in the following artwork come from the 
 | [Midnight PNG](assets/Toronto-midnight.png) | Night background and animation poster |
 | [Daylight PNG](assets/Toronto-daylight.png) | Day background at the same camera position |
 | [Animated GIF](assets/Toronto-lights.gif) | 15-second light study for Figma |
-| [Night MP4](assets/Toronto-motion.mp4) | Tower colour cycle and traffic at 24 fps for one minute |
+| [Night MP4](assets/Toronto-motion.mp4) | Red tower, rippling reflections and traffic at 24 fps for one minute |
 | [Day MP4](assets/Toronto-day-motion.mp4) | Daylight motion with matching vehicle positions |
 | [Student Market preview](preview/Student-Market-shadows.mp4) | Animation with the marketplace window in place |
 
-The five desktop city assets are 2320 × 1316. All share the same framing. Keep the marketplace window on a separate layer so its link and size remain editable. The preview shows the desktop composition at 1160 × 658.
+The PNG and MP4 plates are 2320 × 1316. The Figma GIF and animated README preview are 1160 × 658. Keep the marketplace window on a separate layer so its link and size remain editable. The preview shows the desktop composition at 1160 × 658.
 
 ## Recreate the portfolio layout
 

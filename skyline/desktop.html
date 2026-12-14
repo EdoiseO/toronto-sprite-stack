@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Explore the skyline · Toronto Railway Lands</title>
+<title>Student Market · Harbour Lights</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -55,8 +55,8 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;strok
 #stage.day #noon,#stage.day #dayFilm.playing{opacity:1}
 .shade{background:linear-gradient(90deg,rgba(4,10,18,.025),rgba(4,10,18,0) 17%,rgba(4,10,18,.12) 27%,rgba(4,10,18,.22) 64%,rgba(4,10,18,.05));transition:opacity .4s}
 #market{
-  display:block;position:absolute;left:25.51724%;top:18.16945%;
-  width:48.96552%;aspect-ratio:568/418.89;border-radius:1%;
+  display:block;position:absolute;inset:0;margin:auto;
+  width:calc(100% * 568 / 1160);height:calc(100% * 418.89 / 658);border-radius:1%;
   transition:opacity .3s .13s ease,transform .53s .09s var(--ease),visibility 0s .09s;
 }
 #shop-image{position:absolute;width:107.92254%;height:110.768%;left:-3.87324%;top:-2.14853%;pointer-events:none;user-select:none}
@@ -144,7 +144,7 @@ svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;strok
   #art{--edge:12px}
   #stage:not(.viewing) #art{aspect-ratio:346/208}
   #stage:not(.viewing) .plate{width:105.98%;left:-1.295%}
-  #stage:not(.viewing) #market{left:25.4335%;width:49.133%;top:19.026%}
+  #stage:not(.viewing) #market{width:calc(100% * 170 / 346);height:calc(100% * 128.8492 / 208)}
   #viewer .row{gap:6px}
   #viewer button,#viewer a{padding:0 12px}
   .long-back{display:none}

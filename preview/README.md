@@ -1,10 +1,14 @@
-# Toronto · Tower-left portfolio
+# Toronto · Harbour Lights
 
-<a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio"><img src="Toronto-cycle.webp" width="100%" alt="A game day, rain, snow and sunrise over Toronto, with the CN Tower on the left"></a>
+[![Student Market centred above Toronto, with a red tower and violet dome to the left](Harbour-Lights.gif)](Student-Market-shadows.mp4)
 
-[Open the tower-left player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) · [Play all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
+[Watch the full minute](Student-Market-shadows.mp4) · [Preview the corner button](Explore-the-skyline.mp4) · [Build the desktop and mobile viewers](../skyline/README.md)
 
 ## Weather at the tower
+
+<a href="Toronto-weather.mp4"><img src="Toronto-cycle.webp" width="100%" alt="A game day, rain, snow and sunrise over Toronto, with the CN Tower on the left"></a>
+
+[Open the public tower-left view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) · [Play all 18 weather presets](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather) · [Build the interactive player](../clock/README.md) · [Recreate these views](tools/README.md)
 
 [Watch the 54-second film](Toronto-weather.mp4) or open the [36-second weather loop](Toronto-weather.webp). Both show the 18 presets in order, moving from afternoon into a storm and then through snow to a thaw. The 20-second animation above follows a June game day with a few weather studies. These scenes illustrate the effects of different conditions.
 

@@ -2,9 +2,15 @@
 const fs=require('node:fs'), cp=require('node:child_process');
 const {chromium}=require('playwright');
 const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {tmpdir}=require('node:os');
 const output=path.resolve(process.argv[2] || path.join(__dirname,'dist','Explore-the-skyline.mp4'));
 if (fs.existsSync(output)) throw Error('Choose a new output path');
-const doc=fs.readFileSync(path.join(__dirname,'dist','Explore-the-skyline.html'),'utf8').split('<script>')[0]+
+// Let Chrome stream the films from disk. Sending an entire standalone HTML
+// bundle through DevTools exceeds the message limit at full resolution.
+const base=pathToFileURL(path.join(__dirname,'desktop.html')).href;
+const doc=fs.readFileSync(path.join(__dirname,'desktop.html'),'utf8')
+  .split('<script src="motion.js">')[0].replace('<head>','<head><base href="'+base+'">')+
 `<style>
 #pointer{position:fixed;z-index:30;width:20px;height:25px;filter:drop-shadow(0px 1px 2px #000b);pointer-events:none;transform-origin:2px 2px}
 #tap{position:fixed;z-index:29;width:44px;height:44px;pointer-events:none;border:1.7px solid #ddecff;background:#9fceff38;border-radius:100%}
@@ -49,9 +55,12 @@ window.drawFrame=async f=>{
 </script></body></html>`;
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || undefined,args:['--disable-background-networking']});
+ const temp=fs.mkdtempSync(path.join(tmpdir(),'skyline-film-'));
+ const file=path.join(temp,'scene.html');
  try{
-  const page=await b.newPage({viewport:{width:960,height:562},deviceScaleFactor:1.5});
-  await page.setContent(doc);
+  fs.writeFileSync(file,doc);
+  const page=await b.newPage({offline:true,viewport:{width:960,height:562},deviceScaleFactor:1.5});
+  await page.goto(pathToFileURL(file).href);
   await page.evaluate(()=>window.startFilm());
   const enc=cp.spawn('ffmpeg',['-nostdin','-n','-loglevel','error','-f','image2pipe','-vcodec','mjpeg','-framerate','30','-i','-','-vf','scale=1440:844:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-crf','13','-preset','fast','-threads','2','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',output],{stdio:['pipe','inherit','inherit']});
   for(let f=0;f<222;f++){
@@ -62,5 +71,9 @@ window.drawFrame=async f=>{
   }
   enc.stdin.end();
   await new Promise((res,rej)=>enc.on('exit',status=>status===0?res():rej(Error('ffmpeg failure'))));
- }finally{await b.close()}
+ }finally{
+  await b.close();
+  fs.rmSync(file,{force:true});
+  fs.rmdirSync(temp);
+ }
 })().catch(err=>{console.log(err.message.slice(0,400));process.exitCode=1})

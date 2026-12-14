@@ -129,9 +129,31 @@ vec2 lakeDrops(vec2 p,float t,float amount,float hail,float pixel){
                      (.31+.6*hail)*splash);
 }
 
+// Low night sky and the warmer horizon reflected across the open harbour.
+vec3 reflectedSky(float h){
+  float sundown=exp2(-.013*pow(abs(light.w+0.7),2.))*(1.-sky.x*.67);
+  float day=smoothstep(-8.,13.,light.w);
+  vec3 cool=mix(vec3(.022,.038,.121),vec3(.121,.478,.763),day);
+  vec3 low=mix(vec3(.29,.197,.38),vec3(1.,.785,.573),day);
+  vec3 line=mix(vec3(.182,.149,.318),vec3(.975,.88,.764),day);
+  vec3 dome=mix(cool,vec3(.175,.125,.368),sundown*.78);
+  low=mix(low,vec3(1.,.432,.244),sundown*.9);
+  line=mix(line,vec3(1.,.693,.388),sundown*.94);
+  float airDepth=max(0.,h+.016);
+  vec3 result=mix(dome,low,exp(-airDepth*7.9));
+  result=mix(result,line,exp(-airDepth*24.));
+  result+=vec3(.155,.21,.292)*exp(-airDepth*4.2)*day*(1.-sundown);
+  vec3 cloud=mix(vec3(.064,.088,.158),vec3(.52,.63,.74),day)+(.13+.13*day)*exp(-airDepth*4.);
+  result=mix(result,cloud,smoothstep(.15,1.,sky.x)*.92);
+  result=mix(result,mix(vec3(.161,.187,.255),vec3(.695,.815,.887),day),sky.y*.82);
+  return result;
+}
+
+
 vec3 lakeColor(vec2 worldXY,float shore,vec2 uv,vec3 nightTexel){
     vec2 p=(floor(worldXY*2.)+.5)*.5;
-    vec3 view=normalize(lakeView);
+    float harbour=harbourLens.w;
+    vec3 view=normalize(lakeView+(focus-vec3(worldXY,waterLevel))*(harbour/7350.));
     float sun=lakeSun.w,cloud=lakeAir.x;
     float day=smoothstep(-9.,10.,sun);
     float gold=smoothstep(-5.,1.,sun)*(1.-smoothstep(5.,18.,sun))*(1.-.86*cloud);
@@ -213,11 +235,15 @@ vec3 lakeColor(vec2 worldXY,float shore,vec2 uv,vec3 nightTexel){
     // Sample the real mirrored city, offset by the world-space slopes.
     // Distortion grows toward grazing views and in open, gusty water.
     vec2 shift=vec2(dot(slope,acrossView),dot(slope,ahead));
-    vec2 offset=shift*vec2(.029,.078)*(.7+.66*grazing);
+    vec2 offset=shift*mix(vec2(.029,.078)*(.7+.66*grazing),
+                          vec2(.027,.049)*(.72+.67*grazing),harbour);
     offset.y+=(chop-.5)*(.002+.018*rough);
     vec4 mirror=textureLod(lakeReflection,clamp(uv+offset,.001,.999),0.);
-    vec3 reflection=mirror.rgb*vec3(.71,.84,.92);
-    float strength=(.46+.3*grazing)*(1.-.48*rough)*(1.-.19*rain);
+    vec3 reflection=mirror.rgb*mix(vec3(.71,.84,.92),vec3(.87,.928,.987),harbour);
+    float strength=mix((.46+.3*grazing)*(1.-.48*rough),
+                       (.59+.32*grazing)*(1.-.41*rough),harbour)*(1.-.19*rain);
+    if(harbour>0.)base=mix(base,reflectedSky(max(.034,abs(ray.z)))*vec3(.86,.91,.978),
+                            harbour*(.16+.45*grazing)*(1.-.66*rough));
     vec3 rgb=mix(base,reflection,strength*mirror.a);
     rgb+=max(vec3(0.),mirror.rgb-.28)*mirror.a*(1.-day)*(.12+.49*chopMark);
     vec3 lights=max(nightTexel-vec3(.083,.143,.202),vec3(0.));

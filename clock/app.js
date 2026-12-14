@@ -74,7 +74,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     if(!orbit)name='classic';
     if(name==='portfolio'||(name==='city'&&!place)){
       skyline.dataset.view=angle.value=name;
-      skyline.title=name==='portfolio'?'Skyline · Tower on the left':'Skyline · Downtown';
+      skyline.title=name==='portfolio'?'Skyline · Harbour Lights, tower on the left':'Skyline · Downtown';
     }
     const locked=name==='classic';
     if(locked&&!paint){

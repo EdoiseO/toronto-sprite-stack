@@ -178,16 +178,33 @@ test('event search can find earlier opponents and current concerts without knowi
   assert.equal(search('concert','Scotiabank Arena').later.length,6);
 });
 
-test('portfolio projection registers with the original desktop and portrait crops',()=>{
-  const original=require('./data/camera.json');
-  const [c,s]=original.rotation;
-  const {zoom,squash,origin}=original;
+test('Harbour Lights keeps the red tower and dome clear of the centred window',()=>{
+  const pose=Camera.presets.portfolio;
+  assert.deepEqual(pose,[0,0,0,17.9558,34,2070]);
   for(const [width,left] of [[2320,0],[740,34]]){
-    const b=Camera.basis(Camera.presets.portfolio,width/1316,1);
-    for(const point of [[0,0,0],[0,0,553.33],[-170,102,82],[516,-311,35]]){
-      const [x,y,z]=point,mark=Camera.project(b,point);
-      assert.ok(Math.abs(mark.x*width-(origin[0]-left+zoom*(x*c-y*s)))<.02);
-      assert.ok(Math.abs(mark.y*1316-(origin[1]+zoom*((x*s+y*c)*squash-z)))<.02);
+    const b=Camera.basis(pose,width/1316,1);
+    const foot=Camera.project(b,[0,0,0]),top=Camera.project(b,[0,0,553.33]);
+    assert.ok(Math.abs(foot.x*width-(.188*2320-left))<.02);
+    assert.ok(Math.abs(foot.y-.54)<1e-8);
+    assert.ok(Math.abs(foot.x-top.x)<1e-8);
+    assert.ok(top.y>.1 && top.y<.18);
+    const dome=Camera.project(b,require('./data/orbit.json').anchors.stadium);
+    assert.ok(dome.x>0 && dome.x<foot.x);
+    if(width===2320)assert.ok(foot.x*1160<296);
+  }
+});
+
+test('Harbour Lights projects the same ground positions during zoom, rotation and camera flights',()=>{
+  for(const aspect of [.32,.46,.84,1.76,2.4,3,5]){
+    for(const framing of [0,.25,.65,1])for(const pitch of [24,34,78]){
+      for(let turn=-180;turn<180;turn+=30){
+        const b=Camera.basis([1750,-1750,350,turn,pitch,2420],aspect,framing);
+        for(const x of [0,.5,1])for(const y of [0,.5,1]){
+          const point=Camera.ground(b,x,y),mark=Camera.project(b,point);
+          assert.ok(point.every(v=>v>=-1984&&v<=2112));
+          assert.ok(Math.abs(mark.x-x)+Math.abs(mark.y-y)<1e-9);
+        }
+      }
     }
   }
 });

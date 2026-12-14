@@ -126,7 +126,43 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
   const mirror=texture(5,gl.LINEAR),z=gl.createRenderbuffer();
   // Resolve true subpixel coverage *after* palette lookup. Filtering the
   // indexed atlases instead would mix unrelated faces and palette indices.
-  const samples=gl.createFramebuffer(),rgba=gl.createRenderbuffer(),depth2=gl.createRenderbuffer();
+  const samples=gl.createFramebuffer(),rgba=texture(9,gl.LINEAR),depth2=gl.createRenderbuffer();
+  const glowFBO=gl.createFramebuffer(),glowMap=texture(10,gl.LINEAR);
+  const glow=create(screen,source.harbourGlow),finish=create(screen,source.harbourFinish);
+  // Only the Harbour Lights camera needs the half-size window glow pass.
+  // Cache the request separately. A device that can't allocate the extra
+  // texture should render directly until the size or camera changes.
+  let requestedGlow=false,illuminated=false;
+  function colourTarget(slot,image,w,h){
+    gl.activeTexture(gl.TEXTURE0+slot);
+    gl.bindTexture(tex,image);
+    gl.texImage2D(tex,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,image,0);
+  }
+  function develop(m,b){
+    gl.disable(gl.DEPTH_TEST);
+    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(tex,rgba);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,glowFBO);
+    gl.viewport(0,0,width>>1,height>>1);
+    gl.useProgram(glow.p);
+    gl.uniform1i(glow.u.negative,9);
+    gl.uniform4f(glow.u.light,0,0,0,m.alt);
+    gl.uniform2f(glow.u.resolution,width>>1,height>>1);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.activeTexture(gl.TEXTURE10);gl.bindTexture(tex,glowMap);
+    gl.generateMipmap(tex);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.useProgram(finish.p);
+    const u=finish.u;
+    gl.uniform1i(u.negative,9);gl.uniform1i(u.halation,10);
+    gl.uniform4fv(u.harbourLens,b.lens);
+    gl.uniform4f(u.light,0,0,0,m.alt);
+    gl.uniform4f(u.sky,m.weather.cloud,m.weather.mist,0,0);
+    gl.uniform2f(u.resolution,canvas.width,canvas.height);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.DEPTH_TEST);
+  }
   const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE));
   let width,height,smooth,stamp='',lastReflection='';
   function allocate(buffer,format,attachment,w,h){
@@ -134,26 +170,35 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
     gl.renderbufferStorage(gl.RENDERBUFFER,format,w,h);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,buffer);
   }
-  function resize(){
+  function resize(lit){
     const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
     // Only the offline artwork renderer requests the native portfolio resolution.
     const side=printSize?2320:1920, pixels=printSize?2320*1316:1920*1080;
     const scale=Math.min(window.devicePixelRatio||1,2,side/cw,side/ch,
       Math.sqrt(pixels/(cw*ch)),limit/(2*Math.max(cw,ch)));
     const w=Math.max(2,Math.round(cw*scale)),h=Math.max(2,Math.round(ch*scale));
-    if(smooth===paint.smooth&&canvas.width===w&&canvas.height===h)return;
+    if(smooth===paint.smooth&&requestedGlow===lit&&canvas.width===w&&canvas.height===h)return;
+    requestedGlow=illuminated=lit;
     canvas.width=w;canvas.height=h;smooth=paint.smooth;
     gl.bindFramebuffer(gl.FRAMEBUFFER,samples);
-    const sw=smooth?w*2:1,sh=smooth?h*2:1;
-    allocate(rgba,gl.RGBA8,gl.COLOR_ATTACHMENT0,sw,sh);
-    allocate(depth2,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT,sw,sh);
-    if(smooth&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
-      // A memory-constrained device can still draw the regular view.
-      smooth=paint.smooth=false;
-      allocate(rgba,gl.RGBA8,gl.COLOR_ATTACHMENT0,1,1);
-      allocate(depth2,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT,1,1);
+    function targets(){
+      width=smooth?w*2:w;height=smooth?h*2:h;
+      const sw=smooth||illuminated?width:1,sh=smooth||illuminated?height:1;
+      colourTarget(9,rgba,sw,sh);
+      allocate(depth2,gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT,sw,sh);
+      return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
     }
-    width=smooth?w*2:w;height=smooth?h*2:h;
+    if(!targets()){
+      // Keep the base scene available on memory-constrained devices.
+      smooth=paint.smooth=false;
+      if(!targets())illuminated=false;
+    }
+    if(illuminated){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,glowFBO);
+      colourTarget(10,glowMap,width>>1,height>>1);
+      gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)illuminated=false;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorFBO);
     gl.activeTexture(gl.TEXTURE5);gl.bindTexture(tex,mirror);
     gl.texImage2D(tex,0,gl.RGBA8,w>>1,h>>1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -166,7 +211,7 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
   gl.disable(gl.DITHER);gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0,0,0,0);gl.depthFunc(gl.LEQUAL);
   function paint(m,camera,time,moving,water,celebrate){
-    resize();
+    resize(m.framing>0);
     const b=Camera.basis(camera,width/height,m.framing),p=m.weather;
     const a=m.alt*Math.PI/180,v=Math.cos(a),q=Math.sin(a),e=m.east,s=m.south;
     const solar=[s,-e*q,e*v,-e,-s*q,s*v,0,v,q];
@@ -176,6 +221,7 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
     function use({p:program,u}){
       gl.useProgram(program);
       towerUniforms(gl,u,m,time);
+      gl.uniform4fv(u.harbourLens,b.lens);
       gl.uniform3fv(u.focus,b.focus);gl.uniform3fv(u.eye,b.eye);
       gl.uniform3fv(u.across,b.across);gl.uniform3fv(u.up,b.up);
       gl.uniform2fv(u.extent,b.extent);gl.uniform2f(u.resolution,width,height);
@@ -232,10 +278,10 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
       draw(city,1,meta.reflectionCount||meta.quads);
       signs(use,1,m,moving);
       fireworks(true);
-      lake.lights?.(m,b,time);
+      if(!m.framing)lake.lights?.(m,b,time);
       lastReflection=reflect;
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,smooth?samples:null);gl.viewport(0,0,width,height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,smooth||illuminated?samples:null);gl.viewport(0,0,width,height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const u=use(land);
     lake.draw(m,time,{...water,pxPerMetre:width/b.extent[0]},b.eye);
@@ -282,7 +328,8 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
       }
     }
     gl.disable(gl.BLEND);gl.depthMask(true);
-    if(smooth){
+    if(illuminated)develop(m,b);
+    else if(smooth){
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
       gl.blitFramebuffer(0,0,width,height,0,0,canvas.width,canvas.height,gl.COLOR_BUFFER_BIT,gl.LINEAR);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);

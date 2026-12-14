@@ -21,6 +21,15 @@ async function openViewer(browser, mobile) {
   });
   const file = mobile ? 'Explore-the-skyline-mobile.html' : 'Explore-the-skyline.html';
   await page.goto(pathToFileURL(path.join(directory, file)).href);
+  const art = await page.locator('#art').boundingBox();
+  const market = await page.locator('#market').boundingBox();
+  const [w, h] = mobile ? [170 / 346, 128.8492 / 208] : [568 / 1160, 418.89 / 658];
+  assert.ok(Math.abs(market.width - art.width * w) < .1);
+  assert.ok(Math.abs(market.height - art.height * h) < .1);
+  for (const [axis, size] of [['x', 'width'], ['y', 'height']]) {
+    const centre = r => r[axis] + r[size] / 2;
+    assert.ok(Math.abs(centre(art) - centre(market)) < .1, 'Student Market centred on ' + axis);
+  }
   const button = page.locator('#invite');
   assert.equal(await button.getAttribute('aria-expanded'), 'false');
   const press = () => mobile ? button.tap() : button.click();
@@ -67,9 +76,35 @@ async function checkLoops(page, mobile) {
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('video')].every(v => v.paused)));
 }
 
+// Verify motion behind the project window before the viewer is expanded.
+// This also catches unintended drift in Student Market during playback.
+async function checkBackdrop(browser, mobile) {
+  const page = await browser.newPage({
+    offline: true, reducedMotion: 'no-preference',
+    viewport: mobile ? {width: 390, height: 844} : {width: 1280, height: 844},
+    isMobile: mobile, hasTouch: mobile,
+  });
+  const file = path.join(__dirname, mobile ? 'mobile.html' : 'desktop.html');
+  await page.goto(pathToFileURL(file).href);
+  const market = page.locator('#market');
+  const before = await market.boundingBox();
+  await page.waitForFunction(() => {
+    const film = document.getElementById('film');
+    return !film.paused && film.currentTime > 1 && film.muted && getComputedStyle(film).opacity === '1';
+  });
+  assert.deepEqual(await market.boundingBox(), before);
+  assert.equal(await market.getAttribute('href'), 'https://student-market-of-toronto.vercel.app/');
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.waitForFunction(() => [...document.querySelectorAll('video')].every(
+    f => f.paused && !f.classList.contains('playing')));
+  await page.close();
+}
+
 async function check() {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
+    await checkBackdrop(browser, false);
+    await checkBackdrop(browser, true);
     const full = await openViewer(browser, false);
     await checkLoops(full, false);
     await full.click('#day');

@@ -4,11 +4,12 @@ const Camera=(()=>{
   const rad=Math.PI/180;
   // A tight view lets the public art on Front Street fill a phone screen.
   const minWidth=36;
-  // Invert the Classic camera at the centre of the artwork (data/camera.json).
-  // The original projects one vertical metre to 1.44 px.
-  const portfolioPitch=Math.atan(.7614824381201203);
+  // Harbour Lights. The optical axis goes through the tower base. Shift
+  // the frame instead of tilting the verticals or stretching the skyline.
+  const harbourPitch=34;
+  const inverseDepth=1/(7350*Math.cos(harbourPitch*rad));
   const presets={
-    portfolio:[-30.088924,-555.749807,180,83.401664,portfolioPitch/rad,2320/1.44],
+    portfolio:[0,0,0,17.9558,harbourPitch,2070],
     harbour:[175,365,213,6,31,2110],
     tower:[0,0,270,10,28,1100],
     deck:[0,0,350,-32,25,330],
@@ -27,24 +28,48 @@ const Camera=(()=>{
     // Increase horizontal coverage on very wide displays, constrain the
     // footprint on every bearing so the finite map never streaks at an edge.
     const normal=Math.min(width/Math.min(1.76,aspect),width*.722);
-    // Keep the tower at x=370 on the full desktop plate. Narrow screens
-    // crop from x=34 at portrait width and keep the entire CN Tower in frame.
+    // Match the native 2320 × 1316 plate. Preserve the stadium in the
+    // narrow phone crop, whose left edge is 34 px into that plate.
     const layout=width*Math.max(1316,740/aspect)/2320;
-    const shift=(layout*aspect-width)*(.5-34/(2320-740))*framing;
-    x+=c*shift;y-=s*shift;
-    const w=aspect*((1-framing)*normal+framing*layout);
-    const height=(1-framing)*normal+framing*layout*Math.cos(portfolioPitch);
-    const dx=Math.abs(c)*w/2+Math.abs(s)*height/(2*q);
-    const dy=Math.abs(s)*w/2+Math.abs(c)*height/(2*q);
-    const reach=Math.max(1,dx/1810,dy/1810);
-    const cx=clamp(x-s*z*v/q,-1982+dx/reach,2110-dx/reach);
-    const cy=clamp(y-c*z*v/q,-1982+dy/reach,2110-dy/reach);
-    return {focus:[cx+s*z*v/q,cy+c*z*v/q,z],eye:[v*s,v*c,q],across:[c,-s,0],up:[-q*s,-q*c,v],
-      extent:[w/reach,height/reach]};
+    const height=normal+(layout-normal)*framing;
+    const anchor=(.188*width-(width-layout*aspect)*34/(2320-740))/(layout*aspect);
+    const lens=[(anchor*2-1)*framing,-.08*framing,inverseDepth*framing,framing];
+    const b={focus:[x,y,z],eye:[v*s,v*c,q],across:[c,-s,0],up:[-q*s,-q*c,v],
+      extent:[height*aspect,height],lens};
+    // Clamp against the four actual ground intersections. An off-axis
+    // frustum has a wider far edge, so a centred rectangle is insufficient.
+    function bounds(){
+      const pts=[[0,0],[0,1],[1,0],[1,1]].map(([i,j])=>ground(b,i,j));
+      return [0,1].map(axis=>{
+        const values=pts.map(p=>p[axis]);
+        return [Math.min(...values),Math.max(...values)];
+      });
+    }
+    let limits=bounds();
+    // Re-evaluate after reducing a large frustum. Perspective makes the
+    // change in ground coverage non-linear, especially in portrait.
+    for(let pass=0;pass<4;pass++){
+      const reach=Math.max(...limits.map(([lo,hi])=>(hi-lo)/3620));
+      if(reach<=1.000001)break;
+      b.extent=b.extent.map(n=>n/reach);
+      limits=bounds();
+    }
+    limits.forEach(([lo,hi],i)=>{b.focus[i]+=clamp(0,-1982-lo,2110-hi)});
+    return b;
+  }
+  // Inverse of project() on z=0. The scene shader uses the same basis.
+  function ground(b,x,y){
+    const {across:[c,ms],up:[,,v],eye:[,,q],extent:[w,h],focus:[fx,fy,z],lens:[ox,oy,k]}=b;
+    const u=(x-.5-ox/2)*w,t=(.5-y-oy/2)*h;
+    const along=-(t+z*v)/(q-k*t),side=u*(1-k*along);
+    return [fx+c*side-ms*along,fy+ms*side+c*along,0];
   }
   function project(b,p){
     const d=p.map((v,i)=>v-b.focus[i]),dot=u=>u.reduce((a,v,i)=>a+v*d[i],0);
-    return {x:.5+dot(b.across)/b.extent[0],y:.5-dot(b.up)/b.extent[1]};
+    const [ox,oy,k]=b.lens||[0,0,0];
+    const depth=1-k*(-d[0]*b.across[1]+d[1]*b.across[0]);
+    return {x:.5+ox/2+dot(b.across)/(depth*b.extent[0]),
+            y:.5-oy/2-dot(b.up)/(depth*b.extent[1])};
   }
   function valid(p){
     return Array.isArray(p)&&p.length===6&&p.every(Number.isFinite)&&Math.abs(p[0])<=1750&&
@@ -54,7 +79,7 @@ const Camera=(()=>{
     const k=t*t*(3-2*t);
     return a.map((v,i)=>v+(i===3?offset(v,b[i]):b[i]-v)*k);
   }
-  return {presets,basis,project,fly,valid,clamp,minWidth};
+  return {presets,basis,project,ground,fly,valid,clamp,minWidth};
 })();
 if(typeof module!=='undefined')module.exports=Camera;
 
@@ -103,15 +128,17 @@ function navigator3D(canvas,wake,reduced){
     pose[5]=pin(pose[5]*scale,Camera.minWidth,2420);
     wake();
   }
-  function pan(dx,dy){
+  function pan(dx,dy,clientX,clientY){
     stop();
-    const b=Camera.basis(pose,canvas.clientWidth/canvas.clientHeight,framing);
-    const k=b.extent[0]/canvas.clientWidth;
-    dy*=b.extent[1]/(canvas.clientHeight*k);
-    for(const i of [0,1]){
-      const delta=dx*b.across[i]-dy*b.up[i]/(b.eye[2]**2);
-      pose[i]=pin(pose[i]-k*delta,-1750,1750);
-    }
+    const rect=canvas.getBoundingClientRect();
+    const b=Camera.basis(pose,rect.width/rect.height,framing);
+    // Unproject both positions so a drag on the distant skyline moves the
+    // same screen distance as a drag on the nearer water.
+    const x=clientX==null ? .5 : (clientX-rect.left)/rect.width;
+    const y=clientY==null ? .5 : (clientY-rect.top)/rect.height;
+    const start=Camera.ground(b,x-dx/rect.width,y-dy/rect.height);
+    const end=Camera.ground(b,x,y);
+    for(const i of [0,1])pose[i]=pin(pose[i]+start[i]-end[i],-1750,1750);
   }
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0 && e.button!==2)return;
@@ -126,8 +153,8 @@ function navigator3D(canvas,wake,reduced){
     if(points.size===2){
       const other=[...points.values()].find(x=>x!==e);
       const dist=q=>Math.max(4,Math.hypot(q.clientX-other.clientX,q.clientY-other.clientY));
-      zoom(dist(p)/dist(e));pan(dx/2,dy/2);
-    }else if(e.shiftKey||e.buttons===2)pan(dx,dy);
+      zoom(dist(p)/dist(e));pan(dx/2,dy/2,(other.clientX+e.clientX)/2,(other.clientY+e.clientY)/2);
+    }else if(e.shiftKey||e.buttons===2)pan(dx,dy,e.clientX,e.clientY);
     else rotate(dx*220/canvas.clientWidth,dy*80/canvas.clientHeight);
   });
   for(const name of ['pointercancel','pointerup','lostpointercapture'])

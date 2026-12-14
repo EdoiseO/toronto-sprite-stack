@@ -1,6 +1,6 @@
 # Toronto solar clock
 
-This branch opens the interactive 3D **Skyline** view with the CN Tower on the left, matching the [portfolio artwork](../skyline/README.md). Use `#portfolio` to open that view directly. The alternate downtown angle remains available at `#city`. [Public Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) opens on the harbour.
+This branch opens **Skyline** with the 34° Harbour Lights camera from the [Student Market portfolio](../skyline/README.md). The live clock follows Toronto time and its lighting calendar. The portfolio uses a fixed red tower and violet dome at night. Use `#portfolio` to open that view directly. The alternate downtown angle remains available at `#city`. [Public Panorama](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site) opens on the harbour.
 
 The clock has two renderers. **Harbour**, **Skyline**, **Rooftops**, **Stadium** and **Trains** start at different angles on the same [3D city](orbit.md). **Classic** uses the fixed tower-left portfolio composition. Both share Toronto time, the solar model, weather, the illustrated roof sequence, event boards and the [CN Tower lighting calendar](lights.md).
 
@@ -16,7 +16,7 @@ The web build uses relative, content-hashed files. The standalone file embeds th
 
 ## Cameras and places
 
-Use **? → Skyline camera** to choose **Downtown** or **Tower on the left**. The Skyline button returns to that angle. The latter matches the original portfolio on desktop and in portrait, with the 3D camera still free to turn.
+Use **? → Skyline camera** to choose **Downtown** or **Harbour Lights · Tower on the left**. The Skyline button returns to that angle. Both cameras can orbit. **Classic** keeps the original fixed view.
 
 Drag to turn and tilt. Hold Shift while dragging to pan. Use two fingers to pan or pinch, or use the scroll wheel to zoom. A focused scene also accepts arrow keys, Shift + arrows, +, − and Home. **Orbit** takes a minute to go around the chosen point. The controls fade after a few seconds during orbit and full screen. Tap, move the pointer or focus a button to reveal them again.
 
@@ -47,7 +47,7 @@ A **Projected** board assumes 150 minutes for basketball or three hours for the 
 
 ## Scene links
 
-Open [the tower-left camera](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) with `#portfolio`. Use `#weather` for the weather cycle from the starting camera. For a specific time and angle, append `&tour=weather` to a dated scene such as [the tower-left view at 20:15](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). Open [the schedule](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#events) with `#events` or [all 94 team marks](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) with `#teams`.
+Open the local build with `#portfolio` for Harbour Lights. Use `#weather` for the weather cycle from the starting camera. For a specific time and angle, append `&tour=weather` to a dated scene such as [the tower-left view at 20:15](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). Open [the schedule](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#events) with `#events` or [all 94 team marks](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) with `#teams`.
 
 Append a scene fragment to the player address. For example, `Toronto.html#stadium?at=2026-06-12T23:47Z` goes to Yankees at Blue Jays at 19:47 in Toronto. Try `#water?at=2026-06-12T18:00Z&sky=downpour&level=high` for the shoreline. The UTC minute keeps the two occurrences of 01:30 distinct when the clocks go back.
 
