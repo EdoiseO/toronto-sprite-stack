@@ -557,7 +557,13 @@ async function localBoard() {
 const refreshPeriod = 5*60*1000;
 let lastAttempt = 0, retryAt = 0, refreshTimer;
 function checkIfDue() {
-  if (!document.hidden && Date.now()>=(retryAt || lastAttempt+refreshPeriod)) refresh();
+  clearTimeout(refreshTimer);
+  if (document.hidden || busy) return;
+  // If an early timer or tab resume arrives before the deadline, keep the
+  // next check scheduled. Hidden tabs resume through visibilitychange.
+  const remaining = (retryAt || lastAttempt+refreshPeriod) - Date.now();
+  if (remaining>0) refreshTimer = setTimeout(checkIfDue,Math.min(remaining,refreshPeriod));
+  else refresh();
 }
 async function refresh() {
   if (!config.server) return sourceInfo();
@@ -589,7 +595,10 @@ async function refresh() {
   } catch (error) {
     if (config.hosted && error.retryAt) {
       retryAt = error.retryAt;
-      const time = new Date(retryAt).toLocaleTimeString('en-CA');
+      const resume = new Date(retryAt);
+      const time = resume.toDateString()===new Date().toDateString() ?
+        resume.toLocaleTimeString('en-CA') :
+        resume.toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'medium'});
       message.textContent = 'GitHub asked us to wait. Showing a saved copy. Automatic checks resume at '+time;
     } else {
       message.textContent = config.online?'Could not check GitHub. Showing a saved copy. Retry before choosing a tile.':'Could not refresh. Check the local register and server.';
@@ -598,10 +607,7 @@ async function refresh() {
   } finally {
     busy = false;
     sourceLabel(!message.hidden);
-    if (config.hosted) {
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(checkIfDue,retryAt ? Math.max(0,retryAt-Date.now()) : refreshPeriod);
-    }
+    if (config.hosted) checkIfDue();
   }
 }
 document.addEventListener('keydown',e => {

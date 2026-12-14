@@ -122,9 +122,11 @@ const PublicBoard = (() => {
         const at = Date.now();
         const wait = Number(header('retry-after'))*1000;
         const retryAt = Math.max(reset || 0,wait>0 ? at+wait : 0);
-        throw Object.assign(new Error('GitHub unavailable'),{
-          retryAt: Number.isFinite(retryAt) && retryAt>at ? retryAt+1000 : at+5*60*1000
-        });
+        // A bad proxy timestamp can overflow a browser timer. Recheck after
+        // at most one quota window plus a second, even on a misdated phone.
+        const delay = Number.isFinite(retryAt) && retryAt>at ?
+          Math.min(retryAt-at,60*60*1000)+1000 : 5*60*1000;
+        throw Object.assign(new Error('GitHub unavailable'),{retryAt:at+delay});
       }
       if (!response.ok) throw new Error('GitHub unavailable');
       return file ? response.text() : response.json();

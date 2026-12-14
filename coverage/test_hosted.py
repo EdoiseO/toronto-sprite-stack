@@ -187,3 +187,10 @@ class Hosted(unittest.TestCase):
                 (403, {}, 300)):
             result = self.run_js([], base=dict(status=status, headers=headers))
             self.assertEqual(result['pauses'], [seconds])
+
+    def test_invalid_reset_cannot_disable_refresh_for_weeks(self):
+        distant = str(int(AT.timestamp()) + 40*86400)
+        for headers in ({'x-ratelimit-remaining': '0', 'x-ratelimit-reset': distant},
+                        {'retry-after': '3456000'}):
+            result = self.run_js([], base=dict(status=429, headers=headers))
+            self.assertEqual(result['pauses'], [3601])
