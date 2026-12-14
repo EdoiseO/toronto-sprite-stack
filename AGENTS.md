@@ -2,6 +2,27 @@
 
 Use this guide for the rotating Toronto solar clock and the original fixed-camera scene. The [contributor guide](CONTRIBUTING.md) has setup steps, comparison views and a first change. Read the relevant subsystem guide before editing generated assets.
 
+## Building art manifesto
+
+**Shape first. Quiet glass. Light the rooms.**
+
+Use the original city as the backdrop. The reference is **Harbour Square · 04 Sprite stack** with **Group the windows** on. When the windows shrink to dots on a phone, you should still see the gap between the angled wings beside York Slip.
+
+- **Stack the silhouette.** Follow the surveyed footprint. Snap setbacks, terraces and rooflines to the district’s 2 m grid. Leave courtyards open. Seat equipment on its own roof. Use finer steps where a curve, taper or spire would break up.
+- **Keep glass quiet.** Separate faces with a few matte tones from the existing day and night palette. Avoid glossy gradients, glowing walls and outlines around every pane.
+- **Light a suite at a time.** Choose occupancy and colour once per bay and floor in world coordinates. Light small groups of adjacent glass cells in soft amber or cool blue-white. Leave dark gaps and whole unlit floors. The same rooms stay lit through rotation.
+- **Anchor the accents.** Draw signs as pixel letters or symbols on the correct face. Keep light spill local. Give the CN Tower a shadowed shaft face, a bright pod ring and a clear spire. Preserve its changing colours. Keep room patterns off the shaft.
+
+Use the review colours to limit the work.
+
+| Mark | Action |
+| --- | --- |
+| **Red · Simplify** | Simplify only where fine detail or glare clashes with neighbours at normal size. Protect the CN Tower’s taper and Concord Canada House’s paired caps. Draw CIBC Square’s diamonds once in subdued pixels. Keep SkyTower slim and round with clustered windows. |
+| **Yellow · Refine separately** | Isolate one issue, such as TD Terrace’s disappearing wall or the gap between the ÏCE towers. |
+| **Blue · Preserve** | Keep Waterclub’s lit rooms, Rogers Centre’s purple roof and Scotiabank Arena’s small signs. Leave neighbours, road lights, water, motion and Classic artwork intact. |
+
+Compare before and after at actual desktop and phone sizes. Use the same harbour camera [by day](http://127.0.0.1:8053/#harbour?at=2026-12-13T18:00Z&pose=100,53,161,13,33,1922) and [at night](http://127.0.0.1:8053/#harbour?at=2026-12-14T00:10Z&pose=100,53,161,13,33,1922). Hide scoreboards and orbit slowly. Can you recognise the building at a glance, see the gaps and follow the same lit rooms without shimmer?
+
 ## Start with the checkout
 
 - Run `git status --short --branch`. The 3D clock is developed on `feature/toronto-solar-clock`. Check that `clock/` exists. Preserve other contributors’ work, especially partially rebuilt city assets.
