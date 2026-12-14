@@ -8,13 +8,14 @@ const Marquees=(()=>{
     ocean:32,arch:33,mtcc:34,marriott:35,sam:36,blade:37,red:38,white:39};
   const aquarium=['Ripley’s · Rooftop sharks',[76,8,34],[76,8,11,15,65,166]];
   const entrance=['CN Tower · Entrance',[6,21,23],[6,21,9,17,30,115]];
+  const terrace=['TD Terrace · 160 Front West',[202,-289,252],[202,-289,202,49,28,245]];
   const sites=[
     ['Rogers Centre · South sign',[-133,220,62],[-133,220,39,18,26,164]],
     aquarium,
     ['Ripley’s · Bremner entrance',[91,44,29],[91,44,12,20,33,100]],
     entrance,
     ['Rod Robbie Bridge',[-89,-42,30],[-89,-42,10,201,63,142]],
-    ['TD Terrace · Green crown',[204,-289,257],[204,-289,208,42,28,226]],
+    terrace,
     ['Scotiabank Arena · South sign',[673,-46,59],[673,-46,38,27,39,157]],
     ['Maple Leaf Square · Video board',[595,-69,53],[595,-69,31,-79,32,87]],
     ['The Well · Front and Spadina',[-575,-25,28],[-575,-25,11,27,33,119]],
@@ -521,6 +522,6 @@ const Marquees=(()=>{
     panel(sugar,'redpath',-61,61.64,32.1,34.,10.4);
     sugar.glow(-61,62,37,21,0xe81828);
   }
-  return {sites,atlas,fixtures,geometry,tile,aquarium,entrance};
+  return {sites,atlas,fixtures,geometry,tile,aquarium,entrance,terrace};
 })();
 if(typeof module!=='undefined')module.exports=Marquees;

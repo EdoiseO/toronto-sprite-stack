@@ -128,7 +128,7 @@ For a visual change, hold the scene link, window size and rendering mode constan
 
 ### Render a building
 
-Everyone who changes a building should [render that building](AGENTS.md#render-every-building-you-change) and save the comparisons with their review. Keep a separate entry for each address even when several buildings share one survey block.
+Start with the [illustrated examples of window groups, glass and trim](preview/building-art/README.md). Everyone who changes a building should [render that building](AGENTS.md#render-every-building-you-change) and save the comparisons with their review. Keep a separate entry for each address even when several buildings share one survey block.
 
 1. Before editing, build the current player with `python3 clock/build.py --web ../before`. After exporting the revised city, run `python3 clock/build.py --web ../after`. Serve the two folders on different local ports or use the [render tools](preview/tools/README.md). Existing servers keep the build they started with.
 2. Save a close scene link. Use the [building capture command](preview/tools/README.md#render-one-building) for matched day, dusk and night views. For manual checks, use the same link in both players and repeat with the [manifesto’s harbour views](AGENTS.md#limit-the-work). Keep the weather and quality fixed and hide the boards. Check the roof, entrance and opposite side wherever the first angle hides a change.

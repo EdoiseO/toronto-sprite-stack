@@ -433,7 +433,68 @@ void towerInk(inout vec3 d,inout vec3 n,vec3 p,vec3 norm){
     if(z>458.)d=mod(z-458.,30.)<14.?vec3(.91,.29,.21):vec3(.93,.91,.89);
 }
 
+// Sample the same world cell as the 2 m stack. Step just inside the wall
+// before snapping, then use its street coordinates for the authored trim.
+vec2 officeCell(vec3 p,vec3 norm,vec2 site){
+    vec2 centre=2.*floor((p.xy-.1*norm.xy)*.5)+1.;
+    return mat2(.9612617,.2756374,-.2756374,.9612617)*(centre-site);
+}
+// TD Terrace, 160 Front West. The building's own 2 m cells carry the
+// corner and roof trim. The crown strips need a thinner mark in the
+// indexed night palette. Keep them in local metres as the camera turns.
+vec3 terraceLight(vec3 n,vec3 ink,vec3 p,vec3 norm){
+    vec2 q=officeCell(p,norm,vec2(202.,-289.));
+    if(abs(norm.z)>.35 || abs(q.y)>22.25 || abs(q.x)>34.25 || p.z<86.)return n;
+    float u=abs(q.x),v=abs(q.y),z=p.z;
+    // The sign interrupts the runs. Its LEDs are a separate pixel mesh.
+    // Use a pixel footprint for stable coverage even from the harbour.
+    float px=clamp(extent.y/(resolution.y*max(up.z,.45)),.16,4.);
+    bool front=v>=20.;
+    bool screen=front ? abs(q.x+20.)<7.4 && abs(z-216.5)<7.5 :
+        v<7.4 && abs(z-(q.x>0.?204.:216.5))<7.5;
+    bool trim=front && ink.r>.69;
+    bool lip=front && ink.r>.55 && ink.b-ink.r<.14 && z>204.;
+    if(trim||lip){
+        vec3 warm=lip ? vec3(.74,.63,.47) : vec3(.46,.49,.49);
+        return mix(n,warm,(lip?.68:.46)*smoothstep(96.,178.,z));
+    }
+    if(z>198. && (front||u>=26.)){
+        float dist=abs(mod(z-197.,4.)-2.);
+        float line=clamp((.68+px)*.5-dist,0.,min(px,.68))/px;
+        // Quiet unoccupied glazing between green bands. No roof wash.
+        n=mix(n,n*vec3(.68,.72,.77),smoothstep(201.,208.,z));
+        // Recess the joins in the same 2 m grid as the stacked roof.
+        float cell=floor((front?q.x:q.y)*.5);
+        if(!screen && mod(cell,5.)!=0.)n=mix(n,vec3(.12,.455,.325),line);
+    }
+    if(v<14.15 && u>22.5 && (abs(z-95.)<5.1 || (q.x>0. && abs(z-193.)<5.1))){
+        float rim=min(abs(z-99.),abs(z-197.));
+        float glow=clamp((1.+px)*.5-rim,0.,min(px,1.))/px;
+        n=max(n,vec3(.84,.68,.44)*glow);
+    }
+    return n;
+}
+// RBC Centre. The indexed night palette has no cobalt. The two end
+// returns on the Simcoe blade are 2 m wide. Follow the masonry grid so
+// their position stays fixed as the player turns around the office.
+vec3 wellingtonLight(vec3 n,vec3 p,vec3 norm){
+    vec2 q=officeCell(p,norm,vec2(102.,-335.));
+    if(q.x<16.||q.x>=24.||p.z<52.||abs(norm.z)>.35)return n;
+    bool end=q.y< -28.||q.y>=24.;
+    if(p.z>=169.95){
+        float rib=mod(floor(q.y*.5),4.)==0.?.84:1.;
+        vec3 blue=end?vec3(.125,.31,.56):vec3(.10,.25,.475)*rib;
+        return blue*(p.z>=181.95?.82:1.);
+    }
+    // A few cool glass panels suggest the blue return at close range.
+    // The darker spandrels separate it from the illuminated screen.
+    if(end && q.x<18. && mod(floor(p.z*.5),4.)==0.)
+        return mix(n,vec3(.13,.23,.375),.53);
+    return n;
+}
+
 vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
+    vec3 ink=d;
     uint material=role>=17u&&role<=24u?role:0u;
     if(material!=0u)role=1u;
     float glass=material==21u?smoothstep(.14,.35,d.r-d.b):
@@ -447,6 +508,14 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
     float facing=dot(norm,vec3(-.54,.42,.73));
     float exposed=incidence>0. && direct>.0 ? sunlit(p,norm):0.;
     float sun=exposed*sqrt(incidence);
+    // Include the podiums. On both street walls, keep the 2 m returns
+    // visible without turning each tread into a full-height black stripe.
+    bool frontWest=role==26u && abs(p.x-202.)<48. && abs(p.y+309.)<58.;
+    bool wellington=role==26u && abs(p.x-80.)<60. && abs(p.y+330.)<48.;
+    if((frontWest||wellington) && abs(norm.z)<.35){
+        facing*=.58;
+        sun*=.62;
+    }
     float snow=season.w*(norm.z>.5?1.:.05);
     if(role==2u){
         d=mix(d,d*vec3(1.92,.72,.41),season.y*.9);
@@ -507,6 +576,10 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
             // together, without a second window grid or a glowing outline.
             float level=role==26u?tenancy.x:tenancy.z;
             n*=1.-(.5-.46*level)*bulb;
+            if(frontWest)
+                n=terraceLight(n,ink,p,norm);
+            else if(wellington)
+                n=wellingtonLight(n,p,norm);
         }else if(role==4u){
             n+=bowlLight(p.xy-park,p.z,activity.z);
         }else if(role>=10u&&role<14u){

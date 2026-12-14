@@ -33,7 +33,9 @@ test('solid landmarks precede the additive halos and all geometry stays at its s
   assert.equal(halo%6,0);
   assert.ok(vertices.every(Number.isFinite));
   const entry=Landmarks.signs().find(([name])=>name==='CN Tower · Entrance');
-  const sites=[...Landmarks.sites,entry].map(([,point])=>point);
+  const terrace=Landmarks.signs().find(([name])=>name.startsWith('TD Terrace'));
+  const wellington=Landmarks.signs().find(([name])=>name.startsWith('RBC Centre'));
+  const sites=[...Landmarks.sites,entry,terrace,wellington].map(([,point])=>point);
   const illuminated=new Set();
   for(let i=0;i<vertices.length;i+=9){
     const [x,y,z]=vertices.subarray(i,i+3);
@@ -133,7 +135,7 @@ test('the two City Halls and the Flatiron have distinct camera targets',()=>{
 test('every landmark and public artwork has one usable camera on phones and desktops',()=>{
   for(const study of [false,true]){
     const pins=Places.entries(meta.anchors,{},study);
-    assert.equal(pins.length,study?64:51);
+    assert.equal(pins.length,study?64:53);
     assert.equal(new Set(pins.map(p=>p.name)).size,pins.length);
     for(const {name,pose,point} of pins){
       assert.ok(Camera.valid(pose),name);
@@ -158,4 +160,86 @@ test('extra marquee panels are confined to the matching district study mesh',()=
     }
     assert.equal(panels>0,study);
   }
+});
+
+test('TD Terrace has four painted displays on the right faces, separate from the TD Bank Tower',()=>{
+  const {vertices,solid}=Landmarks.geometry();
+  const angle=16*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const centres=[];
+  // Each opaque green panel is two triangles. Read its opposite corners.
+  for(let i=0;i<solid*9;i+=54){
+    if(vertices[i+6]!==1||Math.round(vertices[i+4]*255)!==159||
+       Math.round(vertices[i+3]*255)!==21||Math.round(vertices[i+5]*255)!==71)continue;
+    const mid=a=>(vertices[i+a]+vertices[i+18+a])/2;
+    const x=mid(0)-202,y=mid(1)+289;
+    centres.push([c*x-s*y,s*x+c*y,mid(2)].map(x=>Math.round(x*10)/10||0));
+  }
+  assert.deepEqual(centres,[[-20,23.5,216.5],[-20,-23.5,216.5],[29.5,0,204],[-31.5,0,216.5]]);
+  const poi=Landmarks.signs().filter(([name])=>name.startsWith('TD Terrace'));
+  assert.equal(poi.length,1);
+  assert.ok(Camera.valid(poi[0][2]));
+});
+
+test('RBC Centre shields follow four tower faces and the recessed podium on Simcoe',()=>{
+  const angle=16*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  for(const study of [false,true]){
+    const {vertices:v,solid}=Landmarks.geometry(study);
+    const panels=[];
+    for(let i=0;i<solid*9;i+=54){
+      const rgb=k=>Math.round(v[i+3+k]*255);
+      if(v[i+6]!==1||rgb(0)!==17||rgb(1)!==76||rgb(2)!==164||v[i+20]-v[i+2]<4)continue;
+      const x=(v[i]+v[i+18])/2-102,y=(v[i+1]+v[i+19])/2+335;
+      const dx=v[i+9]-v[i],dy=v[i+10]-v[i+1];
+      panels.push([c*x-s*y,s*x+c*y,v[i+20],c*dx-s*dy,s*dx+c*dy].map(x=>Math.round(x*100)/100||0));
+    }
+    // Centres, top edges and signed horizontal axes. The last one faces east
+    // like the blade, but is recessed eleven metres under the tower.
+    assert.deepEqual(panels,study?[]:[
+      [-18,29.4,178,6.4,0],[8,-29.4,178,-6.4,0],[25.4,-21,180.5,0,-6],
+      [-25.4,21,177.5,0,6],[14.4,-32.75,34.7,0,-3.6]
+    ]);
+    const pins=Landmarks.signs(study).filter(([name])=>name.startsWith('RBC Centre'));
+    assert.equal(pins.length,study?0:1);
+  }
+});
+
+test('every office sign clears the steps and its backing reaches the exported wall',()=>{
+  const data=gunzipSync(readFileSync(join(__dirname,'data/orbit.gz')));
+  const q=new Int16Array(data.buffer,data.byteOffset,meta.quads*14);
+  const walls=[];
+  // The two sign-bearing offices west of York use axis-aligned city cells.
+  for(let i=0;i<q.length;i+=14){
+    if(q[i+11]!==26 || q[i]/8>250 || !(q[i+5]||q[i+8]))continue;
+    const a=[0,1,2].map(k=>q[i+k]/8);
+    const b=a.map((x,k)=>x+(q[i+k+3]+q[i+k+6])/8);
+    const axis=a[0]===b[0]?0:1;
+    assert.equal(a[axis],b[axis]);
+    walls.push({axis,plane:a[axis],lo:a.map((x,k)=>Math.min(x,b[k])),hi:a.map((x,k)=>Math.max(x,b[k]))});
+  }
+  const {vertices:v,solid}=Landmarks.geometry();
+  let count=0;
+  for(let i=0;i<solid*9;i+=54){
+    const rgb=[3,4,5].map(k=>Math.round(v[i+k]*255)).join();
+    const h=v[i+20]-v[i+2];
+    if(v[i+6]!==1 || h<4 || !['21,159,71','17,76,164'].includes(rgb))continue;
+    count++;
+    const dx=v[i+9]-v[i],dy=v[i+10]-v[i+1],w=Math.hypot(dx,dy);
+    const normal=[-dy/w,dx/w];
+    // Cast rays inward across each lit panel, including both ends and
+    // the top and bottom. A negative distance means the glass hides it.
+    const near=walls.filter(({lo,hi})=>lo[2]<v[i+20]&&hi[2]>v[i+2]&&
+      (lo[0]<146)===(v[i]<146));
+    for(let a=0;a<=32;a++)for(let b=0;b<=12;b++){
+      const p=[v[i]+dx*a/32,v[i+1]+dy*a/32,v[i+2]+.01+(h-.02)*b/12];
+      let depth=Infinity;
+      for(const {axis,plane,lo,hi} of near){
+        if(p[2]<lo[2]||p[2]>hi[2])continue;
+        const d=(p[axis]-plane)/normal[axis],j=1-axis;
+        const along=p[j]-d*normal[j];
+        if(along>=lo[j]&&along<=hi[j])depth=Math.min(depth,d);
+      }
+      assert.ok(depth>.04&&depth<=2.82,`Sign ${count} at ${p} has ${depth} m clearance`);
+    }
+  }
+  assert.equal(count,9);
 });

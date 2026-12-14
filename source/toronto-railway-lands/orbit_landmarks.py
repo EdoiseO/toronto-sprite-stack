@@ -12,6 +12,9 @@ import numpy as np
 # Footprint IDs come from the Toronto Building Outline layer. The Gooderham
 # wedge shares its export block with five neighbours so identify its roof,
 # not the generated group number, in the east/south metre grid.
+TERRACE = 'TD Terrace'
+WELLINGTON = 'Simcoe Place / RBC Centre'
+RBC_SITE = (102, -335)
 NEW_HALL = 'City tower 458176'
 OLD_HALL = 'City tower 461026'
 SOUTH_BAY = 'CIBC Square · 81 Bay'
@@ -38,7 +41,16 @@ def reserve(mesh, name, heights, x, y):
     if name in PODIUM:
         replace = heights > 100
         base = PODIUM[name]
-    elif name in (NEW_HALL, OLD_HALL) or name in PARCELS:
+    elif name == WELLINGTON:
+        # The City groups 155 Wellington and 200 Front. The south edge
+        # of the 52 m plate is 29.1 m south of the tower centre. Preserve
+        # the shared low deck and every tier of Simcoe Place beyond it.
+        from orbit_roofs import local
+        u, v = local(x, y, *RBC_SITE)
+        replace = ((heights > 0) & (u >= -76) & (u < 32) &
+                   (v >= -36) & ((v < 28) | ((v < 30) & (heights > 18))))
+        base = 0
+    elif name in (NEW_HALL, OLD_HALL, TERRACE) or name in PARCELS:
         replace = heights > 0
         base = 0
     elif name.startswith('City block ') and 1011 < x.max() and x.min() < 1054:
@@ -352,6 +364,338 @@ def suites(model, face, along, seed, *, office=False):
     return light
 
 
+def office_suites(model, face, along, seed, activity, glass, shade):
+    """Group offices within 8 m bays on the 2 m grid.
+
+    Each room gets a stable footprint and blind position. Choose evening
+    activity per floor and give each bay its own chance to stay occupied.
+    The dark jamb between bays survives even on the busiest floors.
+    """
+    from midnight_lighting import _hash
+
+    cell = np.floor_divide(along+64, model.unit).astype(int)
+    bay, column = cell//4 + 41*face, cell % 4
+    floors = np.arange((len(model.cells)+1)//2)
+    level = _hash(np.full_like(floors, seed), floors, 399421)
+    chance = np.select([level < .18, level < .36, level < .70],
+                       [0., activity[0], activity[1]], activity[2])
+
+    # Share a small set of matte daytime shades between lit and unlit rooms.
+    tones = (0x9dbdce, 0xd7ddd9, 0xe1b587, 0xf1d5a3)
+    inks = {}
+    for base in (glass, shade):
+        day, night = model.ink[base]
+        palette = []
+        for tint in (day-0x10100e, day, day+0x10100e):
+            pane = base if tint == day else model.colour(tint, night)
+            lamps = tuple(model.colour(tint, rgb) for rgb in tones)
+            model.rooms += lamps
+            palette.append((pane, *lamps))
+        inks[base] = np.array(palette, dtype=np.uint8)
+    model.panes = np.vstack(list(inks.values()))
+
+    def light(row, mask, k, *, occupied=True):
+        floor = k//2
+        length = _hash(bay, floor, seed+1982)
+        gap = np.where(length < .29, 1, np.where(length < .58, 3, 0))
+        rooms = mask & (column != 0) & (column != gap)
+        blinds = np.searchsorted([.24, .79], _hash(bay, floor, seed+9023))
+        on = occupied & (_hash(bay, floor, seed) < chance[floor])
+        tone = np.searchsorted([.41, .68, .88], _hash(bay, floor, seed+84011))
+        lamp = np.where(on, tone+1, 0)
+        for base, palette in inks.items():
+            window = rooms & (row == base)
+            row[window] = palette[blinds[window], lamp[window]]
+
+    return light
+
+
+def office_stack(model, mesh, placement, x, y):
+    """Sample every floor on the city's 2 m grid before extracting faces.
+
+    The rooms follow the street. Rotating the finished mesh as one piece
+    would lose the little steps along the walls and the roof perimeter.
+    """
+    from orbit_roofs import local
+
+    assert model.unit == 2
+    layers, rows, cols = model.cells.shape
+    # At 2 m per cell the half diagonal in metres is hypot(rows, cols).
+    # Round the bounding square out to even metres. This keeps all cell
+    # centres at odd metres, like the survey and Harbour Square.
+    radius = math.ceil(math.hypot(rows, cols))
+    width = radius + (x-radius) % 2
+    depth = radius + (y-radius) % 2
+    grid = Model(width, depth, layers, unit=2)
+    u, v = local(grid.x, grid.y, 0, 0)
+    i = np.floor((u+cols)/2).astype(int)
+    j = np.floor((v+rows)/2).astype(int)
+    inside = (i >= 0) & (i < cols) & (j >= 0) & (j < rows)
+    grid.cells[:, inside] = model.cells[:, j[inside], i[inside]]
+    grid.ink, grid.rooms = model.ink, model.rooms
+    seat_office_windows(grid.cells, model.panes)
+    grid.emit(mesh, placement, x, y, yaw=0, role=OFFICE, underside=True)
+
+
+def seat_office_windows(cells, panes):
+    """Keep a lit suite on one face. A glowing tread looks like a chevron.
+
+    Each row of panes holds one daytime glass colour with the lights off
+    or in one of four tones. Keep the glass, floor and lamp colour fixed.
+    """
+    glass = np.zeros((256, panes.shape[1]), np.uint8)
+    glass[panes] = panes[:, None, :]
+    tone = np.zeros(256, np.uint8)
+    tone[panes] = np.arange(panes.shape[1])
+
+    # A step has a free edge on both axes. The grid has an empty border.
+    solid = cells != 0
+
+    def edge(axis):
+        return solid & ~(np.roll(solid, 1, axis) & np.roll(solid, -1, axis))
+
+    front, side = edge(1), edge(2)
+    flat = front ^ side
+    turns = front & side & (tone[cells] > 0)
+    for z, j, i in np.argwhere(turns):
+        lamp = tone[cells[z, j, i]]
+        cells[z, j, i] = glass[cells[z, j, i], 0]
+        # Move to a vacant neighbour, or extend a matching room by one
+        # cell. Leave the light off if there is no space on this floor.
+        for dj, di, wall in ((0, 1, front), (0, -1, front), (1, 0, side), (-1, 0, side)):
+            dst = z, j+dj, i+di
+            if flat[dst] and wall[dst] and tone[cells[dst]] == lamp:
+                dst = z, j+2*dj, i+2*di
+            pane = cells[dst]
+            if flat[dst] and wall[dst] and glass[pane, 0] and not tone[pane]:
+                cells[dst] = glass[pane, lamp]
+                break
+
+
+def td_terrace(mesh, placement):
+    office_stack(td_terrace_layers(), mesh, placement, 202, -289)
+
+
+def td_terrace_layers():
+    """160 Front West. One surveyed parcel, including the brick return.
+
+    The long elevations face Front and Wellington. The crest sits towards
+    Simcoe (west). All dimensions below are illustrated local metres.
+    """
+    model = Model(42, 70, 120, unit=2)
+    u, v, a, c = model.x, model.y, model.cells, model.colour
+    glass, shade = c(0x58798e, 0x111f34), c(0x426177, 0x0d192d)
+    silver, cool = c(0x7792a3, 0x18263b), c(0x647e93, 0x142035)
+    edge, reveal = c(0xb4c0c3, 0x394860), c(0x96a9af, 0x847761)
+    top, rib = c(0x738d9c, 0x25425a), c(0xa0b9c0, 0x33606a)
+    grille = c(0x526e7c, 0x193147)
+    louvre = c(0x7996a4, 0x2d4a60)
+    recess, soffit = c(0x2c4452, 0x10182a), c(0xb49b7d, 0xd6a46d)
+    lamp, lobby = c(0xd6d1b7, 0xf1ce99), c(0x65808a, 0x435360)
+    masonry, pier = c(0x9c6452, 0x382831), c(0xb37e64, 0x453139)
+    hearth = c(0x556776, 0xe2b478)
+    # The mapped rear wing leaves a lane open east of the service yard.
+    rear = (u >= -26) & (u < 8) & (v >= -68) & (v < -20)
+    a[:12, rear] = shade
+    a[1:11:2, rear & (u % 8 < 5)] = glass
+    a[11, rear] = cool
+    a[11, rear & (u < -2) & (v < -28) & (v % 8 < 4)] = c(0x738671, 0x22373b)
+    a[12, rear & (u < -8) & (u > -22) & (v < -50) & (v > -58)] = top
+
+    # Double-height inlets. Two on the east, with a shallow stepped
+    # ledge, shaded return walls and a warm, recessed soffit.
+    def inlet(row, wall, x, floor):
+        inner = (x >= -6) & (abs(v) < (12 if floor in (0, 4) else 14))
+        row[wall & inner] = 0
+        row[wall & (x == -7) & (abs(v) < 14)] = recess
+        if floor == 0:
+            row[wall & (x == -5) & (abs(v) < 12)] = grille
+        if floor == 4:
+            row[wall & (x == -3) & (abs(v) < 12)] = soffit
+        row[wall & (x == -1) & (abs(v) == (13 if floor in (0, 4) else 15))] = edge
+
+    # Stepped barrel roof. A short rounded west shoulder leads into a
+    # much longer, descending east slope and a small inset in the grille.
+    left = np.interp(abs(u), [0, 18, 22, 24, 26, 28, 30, 34], [240, 240, 240, 238, 236, 232, 214, 132])
+    right = np.interp(u, [-18, -14, 20, 24, 26, 28, 30, 32, 34],
+                      [240, 238, 214, 212, 211, 208, 188, 166, 128])
+    height = 2*np.rint(np.minimum(left, right)/2)
+    well = (abs(u+2) < 5) & (abs(v) < 9)
+    height[well] -= 4
+    # Keep each room fixed along the wall as the footprint narrows.
+    # The end faces use the depth axis for the same bay spacing.
+    side = abs(v) < 20
+    face = 2*side + (np.where(side, u, v) > 0)
+    light = office_suites(model, face, np.where(side, v, u), 16071, (.74, .54, .33), glass, shade)
+    for k, row in enumerate(a):
+        z = 2*k
+        half = 2*round(np.interp(z, [0, 24, 54, 90, 112, 166, 198, 222, 240],
+                                [26, 28, 31, 34, 34, 32, 30, 30, 30])/2)
+        # The silver trim divides into two arms above the southeast
+        # brick wing. Leave the glass triangle one step behind both arms.
+        bow = max(0., 1-z/96)**2
+        front = half - 2*round(16*bow)
+        end = 22 - 2*round(10*bow)
+        inside = (abs(u) < half) & (abs(v) < 22)
+        split = (u > front) & (v > end)
+        plate = inside & (height > z) & ~(split & ((u == half-1) | (v == 21)))
+        rail = k % 2 == 1
+        row[plate] = (silver if rail else glass)
+        row[plate & side] = (cool if rail else shade)
+        if not rail and 8 <= z < 204:
+            # Leave a break below the high terrace and in the lower bank
+            # of suites. Only evening occupancy changes at these levels.
+            light(row, plate & ~split, k, occupied=z not in (68, 180, 184))
+        if z >= 206:
+            row[plate] = (louvre if rail else grille)
+            row[plate & (u % 8 == 1) & (abs(v) == 21) & (z < height-2)] = glass
+        if z >= 186:
+            cap = plate & (height == z+2)
+            row[cap] = top
+            row[cap & ((v % 6 == 1) | (u % 8 == 1))] = rib
+            row[cap & well] = grille
+            row[cap & well & (v % 8 == 1)] = cool
+        row[plate & split & (u < half-3)] = shade
+        row[plate & split & (u >= half-3)] = glass
+        trim = ((u == front-1) & (v == 21)) | ((u == half-1) & (v == end-1))
+        corner = (abs(u) == half-1) & (abs(v) == 21)
+        row[plate & (trim | corner)] = edge
+        row[plate & (abs(v) == 21) & (height == z+2)] = reveal
+        if 90 <= z < 100 or 188 <= z < 198:
+            inlet(row, plate, u-half, (z-(90 if z < 100 else 188))//2)
+        if 90 <= z < 100:
+            inlet(row, plate, -u-half, (z-90)//2)
+    # Retain the six-storey Front elevation with darker recessed windows.
+    brick = (u >= 16) & (u < 40) & (v >= -26) & (v < 22)
+    a[:12, brick] = masonry
+    bays = np.where((v == 21) | (v == -25), u, v)
+    a[:11, brick & (bays % 4 == 1)] = pier
+    for k in range(2, 11, 2):
+        window = brick & (bays % 4 == 3)
+        a[k, window] = shade
+        a[k, window & ((bays//4 + 3*k) % 7 < 2)] = hearth
+    a[11, brick] = cool
+    a[11, brick & (v == 21)] = pier
+    # Recessed entry and narrow canopy above the doors beside the brick.
+    doors = (u >= -2) & (u < 14) & (v >= 16) & (v < 20)
+    a[:3, doors] = lobby
+    a[1, doors & (u % 6 < 4)] = lamp
+    a[3, (u >= -2) & (u < 14) & (v >= 18) & (v < 24)] = edge
+    return model
+
+
+def rbc_centre(mesh, placement):
+    office_stack(rbc_centre_layers(), mesh, placement, *RBC_SITE)
+
+
+def rbc_centre_layers():
+    """155 Wellington West. 2 m plates in the street grid, north at -v.
+
+    OSM parts 44076453 and 944690667 separately bound the podium and
+    tower on the shared City lot. The west wing runs to u=-72. The east
+    glass blade reaches the surveyed 184 m top above the service roof.
+    """
+    model = Model(76, 38, 92, unit=2)
+    u, v, a, c = model.x, model.y, model.cells, model.colour
+    glass, shade = c(0x537383, 0x101b2d), c(0x354f63, 0x0c1627)
+    band, rail = c(0x7b929a, 0x172437), c(0x597382, 0x101b2e)
+    wing, corner = c(0x678592, 0x162a40), c(0x7896a3, 0x243a51)
+    steel, dark = c(0x9faeb3, 0x354452), c(0x334958, 0x0d1423)
+    screen, mullion = c(0x94acac, 0x304655), c(0x7b9499, 0x1d3144)
+    deck, edge = c(0xb2bbbf, 0x30415a), c(0xd1d4d0, 0x43516a)
+    vent, grille = c(0x717f88, 0x1d283d), c(0x506474, 0x12223a)
+    fascia, door = c(0x244a78, 0x1e3863), c(0x405e6e, 0x142335)
+    lobby, lamp = c(0x63848a, 0x776e61), c(0xbfc6bd, 0xe0bc87)
+    # Use one office draw across both volumes so a floor can go dark
+    # across a corner. The Simcoe return has its own bay direction.
+    end = (v <= -27) | (v >= 27) | ((u >= 15) & (v >= 25))
+    faces = np.where(end, v > 0, 2 + (u > 0))
+    light = office_suites(model, faces, np.where(end, u, v), 15527, (.60, .355, .16), glass, shade)
+
+    def rect(x1, y1, x2, y2):
+        return (u >= x1) & (u < x2) & (v >= y1) & (v < y2)
+
+    # The ground floor is recessed under the Wellington sunshades and
+    # the projecting corner of the Simcoe glazing. Three pale piers.
+    base = rect(-72, -30, 16, 28)
+    a[:4, base] = door
+    a[:4, rect(-2, -30, 18, -18)] = lobby
+    a[1:3, base & (v == -29) & (u % 8 < 6)] = lobby
+    a[2, base & (v == -29) & (u < 2)] = fascia
+    # Project the glazed vestibule one step into the recessed colonnade.
+    # A dark central door separates two small pools of lobby light.
+    a[:3, rect(0, -32, 14, -30)] = door
+    a[1:3, (v == -31) & np.isin(u, [3, 5, 9, 11])] = lamp
+    a[:4, rect(14, -26, 20, 18)] = door
+    a[1:3, (u == 19) & (v > -26) & (v < 18) & (v % 8 < 6)] = lobby
+    a[:4, (u == 21) & np.isin(v, [-17, -5, 7])] = edge
+    a[3, rect(16, -26, 22, 18)] = steel
+    a[3, rect(-72, -34, 14, -28)] = steel
+    a[3, rect(0, -36, 14, -30)] = edge
+    a[3, (v == -33) & (u >= -24) & (u < 0)] = fascia
+    a[:3, (v == -33) & np.isin(u, [1, 13])] = steel
+    # Tuck a footing under the 18 m deck where the two survey axes meet.
+    a[:8, rect(-72, 28, 24, 30)] = shade
+    podium = rect(-72, -34, 14, 28)
+    atrium = rect(-58, -34, -52, -32)
+    slab = rect(-24, -28, 14, 28)
+    joint = rect(14, -26, 18, 26)
+    for k in range(4, 90):
+        row = a[k]
+        bar = k % 2 == 1
+        plate = podium if k < 25 else slab
+        row[plate] = band if bar else glass
+        row[plate & ~end] = rail if bar else shade
+        if k < 25:
+            row[atrium] = corner if bar else wing
+            row[podium & (v == -33) & (u == 13)] = mullion
+        row[joint] = dark
+        # The fold swings out over the lobby in two short steps. Keep
+        # the glass return distinct from the main north and south walls.
+        reach = 20 if k < 8 else 22 if k < 14 else 24
+        # The north end turns in over the entrance. Keep a continuous
+        # glass edge even at the narrowest part of the return.
+        if k < 14:
+            reach = reach - 2 * (v < (-16 - (k-4)*1.5))
+        blade = rect(16, -30, reach, 26)
+        row[blade] = corner if bar else wing
+        row[blade & (u == reach-1)] = rail if bar else shade
+        if not bar and k < 84:
+            light(row, (plate & ~atrium) | (blade & (u == reach-1) & (abs(v) < 25)), k)
+        if k >= 84:
+            # Broad, unoccupied louvres carry the two end signs.
+            row[slab] = screen
+            row[slab & (np.where(end, u, v) % 6 == 1)] = mullion
+        if k >= 25:
+            row[(u == 15) & (v == -25)] = wing
+
+    # Low wing. The inset roof and its service strip stop at the tower.
+    a[25, podium & ~slab] = steel
+    a[25, rect(-70, -32, -26, 26)] = vent
+    a[25, rect(-66, -26, -32, 22)] = deck
+    a[26, rect(-62, -18, -50, 12)] = mullion
+    a[26, rect(-60, -16, -52, 10) & (v % 6 < 4)] = grille
+    a[26, rect(-42, 8, -34, 18)] = steel
+    # White service roof, perimeter track, lift overrun and three fan
+    # housings at the south end. Seat each piece on the recessed deck.
+    a[89, slab] = edge
+    a[89, rect(-22, -26, 12, 26)] = vent
+    a[89, rect(-20, -24, 10, 24)] = deck
+    a[90, rect(-8, 0, 6, 14)] = edge
+    a[90, rect(-16, 6, -8, 10)] = vent
+    for x in (-18, -8, 2):
+        fan = rect(x, 16, x+6, 22)
+        a[90, fan] = vent
+        a[90, fan & (u == x+3)] = grille
+    # Only the folded screen continues above the office block.
+    cap = rect(16, -30, 24, 26)
+    a[85:, cap] = wing
+    a[85:, cap & ((v % 8 == 1) | (v == -29) | (v == 25))] = corner
+    a[91, cap] = corner
+    a[91, cap & ((v % 6 == 1) | (u == 23))] = steel
+    return model
+
+
 def cibc_square(mesh, placement, north):
     """Two offset roofs, folded glass and a single stepped diamond frame."""
     half_x, half_y, base, top = (43, 19, 30, 244) if north else (22, 38, 24, 242)
@@ -539,6 +883,8 @@ def build_landmarks(mesh, placement):
     city_hall(mesh, placement)
     old_city_hall(mesh, placement)
     flatiron(mesh, placement)
+    td_terrace(mesh, placement)
+    rbc_centre(mesh, placement)
     for first in (True, False):
         cibc_square(mesh, placement, first)
         canada_house(mesh, placement, first)

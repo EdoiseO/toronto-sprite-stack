@@ -143,13 +143,30 @@ const Landmarks=(()=>{
     }else{
       const shield=['1111111111100','1111111111110','0001100110011','0001100110011',
         '0001100110011','0001100110011','0001100110011','0001100000011','0001100111110','0001100111100'];
+      function tdPixels(s,u,v,z,pitchX,pitchY){
+        shield.forEach((row,j)=>[...row].forEach((p,k)=>{
+          if(p==='1')s.rect(u+(k-6)*pitchX,v,z-j*pitchY,pitchX,pitchY,white,1);
+        }));
+      }
       for(let i=0;i<4;i++){
         const s=frame(676,-438,16+90*i);
         s.rect(0,7.04,243.7,13.7,13.1,0x009b48,1);
-        shield.forEach((row,j)=>[...row].forEach((p,k)=>{
-          if(p==='1')s.rect((k-6)*.86,7.08,253.91-j*.9,.86,.9,white,1);
-        }));
+        tdPixels(s,0,7.08,253.91,.86,.9);
         s.glow(0,7.3,250,21,0x1ada64);
+      }
+      // 160 Front. The broad faces carry their signs under the high
+      // west end of the curved roof. The east sign sits one step above
+      // the upper inlet. The backing reaches the stepped glass behind it.
+      // A 2 m stair projects up to cos(16°) + sin(16°) metres on either
+      // side of its street wall. Seat both sets of signs past the treads.
+      const mount=1.35;
+      for(const [angle,u,wall,z] of [[16,-20,22,211],[196,20,22,211],
+          [106,0,28,198.5],[286,0,30,211]]){
+        const s=frame(202,-289,angle),v=wall+mount;
+        s.box(u,wall,z-.25,11.5,2*mount,11.5,0x254154);
+        s.rect(u,v+.11,z,11,11,0x159f47,1);
+        tdPixels(s,u,v+.19,z+8.38,.6875,.72);
+        s.glow(u,v+.35,z+5.5,12,0x32c577);
       }
 
       // Four BMO signs sit on the four faces of the same limestone parapet.
@@ -165,6 +182,46 @@ const Landmarks=(()=>{
         for(let j=-4;j<=4;j++)s.rect(10.1+j*.635,v+.16,286.5+(.67*(2-Math.abs(Math.abs(j)-2))),.64,.85,white,1);
         s.glow(0,v+.26,287,23,0x68adff);
       }
+      // 155 Wellington. The two pairs of shields wrap opposite corners
+      // of the plant room. The smaller one faces east over the entrance.
+      // Short runs of gold suggest the lion's profile, globe and waves.
+      const lion=[
+        '...####.##.........',
+        '..##.####..........',
+        '..#.###.##.........',
+        '.####..####...###..',
+        '.##.#####.#..#.#.#.',
+        '..###..###..#..#..#',
+        '......##.#..#######',
+        '.#####..###.#..#..#',
+        '...####..##..#.#.#.',
+        '.##....#####..###..',
+        '...####...####.....',
+        '.##....###...#####.',
+        '...####...####.....',
+        '.......###....####.'
+      ];
+      function bankShield(angle,u,wall,z,w,h){
+        const s=frame(102,-335,angle),v=wall+mount+.05,px=w/21,py=h/26;
+        s.box(u,wall,z,w,2*mount,h,0x14273b);
+        s.rect(u,v,z+py,w,h-py,0x114ca4,1);
+        s.rect(u,v,z,w*.68,py,0x114ca4,1);
+        s.rect(u,v+.05,z+h-py*.5,w,py*.5,0x93b7d0,1);
+        lion.forEach((row,j)=>{
+          for(const m of row.matchAll(/#+/g))
+            s.rect(u+(m.index+m[0].length/2-9.5)*px,v+.07,z+(24-j)*py,
+                   m[0].length*px,py,0xffc448,1);
+        });
+        s.text('RBC',u,v+.07,z+2.5*py,px,white,1,0,py);
+        s.glow(u,v+.12,z+h/2,w*1.48,0x4075ed);
+      }
+      bankShield(16,-18,28,170,6.4,8);
+      bankShield(196,-8,28,170,6.4,8);
+      bankShield(106,21,24,173,6,7.5);
+      bankShield(286,21,24,170,6,7.5);
+      // The low shield fits the short bay clear of the folded glass.
+      bankShield(106,32.75,13,30,3.6,4.7);
+
       // Rees and Bremner. The two long faces read from opposite directions
       // along the Gardiner. The end strips and column complete the wrap.
       const post=frame(-51,215,106);
@@ -328,7 +385,8 @@ const Landmarks=(()=>{
     };
   }
   function signs(study=false){
-    return study?marquees.sites:[marquees.aquarium,marquees.entrance];
+    return study?marquees.sites:[marquees.aquarium,marquees.entrance,marquees.terrace,
+      ['RBC Centre · 155 Wellington West',[102,-335,196],[102,-335,123,161,31,320]]];
   }
   return {sites,signs,geometry,shape,weatherCode,thermometer,bind};
 })();

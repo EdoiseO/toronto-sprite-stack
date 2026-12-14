@@ -13,6 +13,24 @@ Use the original city as the backdrop. The reference is **Harbour Square · 04 S
 - **Light a suite at a time.** Choose occupancy and colour once per bay and floor in world coordinates. Light small groups of adjacent glass cells in soft amber or cool blue-white. Leave dark gaps and whole unlit floors. The same rooms stay lit through rotation.
 - **Anchor the accents.** Draw signs as pixel letters or symbols on the correct face. Keep light spill local. Give the CN Tower a shadowed shaft face, a bright pod ring and a clear spire. Preserve its changing colours. Keep room patterns off the shaft.
 
+### Keep the edges of the miniature
+
+Study the [matched roof and window examples](preview/building-art/README.md#edge-and-window-decisions). RBC Centre and TD Terrace establish how angled office walls should meet the older city.
+
+- **Draw the angle into the layers.** Lay out the plan along the street, then sample every floor at the same city grid centres before merging exposed faces. Turning a finished rectangular stack can erase all the steps along the roof and walls. Compare a long edge with a nearby original building. Keep straight sections where the footprint follows the grid.
+- **Stop the room at the corner.** A lit block exposed on two sides draws a bright zigzag. Keep the return dark and place the light on a nearby flat pane of the same room where possible. Keep its floor and colour. Judge architectural lights separately.
+- **Check the actual mesh.** Inspect the roof, the shaded wall and signs from the front, at a grazing angle and from the opposite side. A sign needs backing all the way to the stepped wall and clearance across the entire mark. Check daylight for stripes and night for light wrapping around a step.
+- **Protect the decision.** Pair a failed and corrected render at the same camera settings when introducing a new technique. Add a focused regression test for the exported result. The [office grid tests](source/toronto-railway-lands/test_orbit_office_grid.py) and [sign tests](clock/landmarks.test.cjs) demonstrate both checks. Keep the visual review even when the tests pass.
+
+### Read the building at city scale
+
+A model can use the right grid and still look out of place. Compare the result beside its neighbours at normal zoom and at phone size before inspecting individual pixels.
+
+- **Daylight.** Follow a corner from the roof to the street. The glass on the two sides should read as separate matte faces. Check the strips between floors on the shaded side too.
+- **Night.** Judge the tower, its busiest stretch of windows and the podium separately. Can you point to dark space between rooms and a visible break between occupied floors? If the lights merge into bars, shorten the groups or move a few rooms. Dimming the same bars leaves the pattern intact.
+- **Accents.** Check the sign, crown and vertical trim separately. Preserve a documented light, then check its width and brightness against nearby windows. Keep the brightest colour where the feature belongs.
+- **Show the result.** In the review, name one feature you kept and one visible change with a matched pair. Counts can catch regressions. They cannot tell you whether the gaps survive at viewing size. A busy office and a quiet apartment building need different patterns.
+
 ### Study every building twice
 
 **Day establishes the shape. Night establishes what lights up and what stays dark.** Research both in the real city for every building you touch, including ordinary neighbours. A daylight photo and a night render leave the real night appearance unverified.

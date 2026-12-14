@@ -31,7 +31,29 @@ Start at the [wide harbour view](http://127.0.0.1:8053/#harbour?at=2026-12-14T00
 
 The [building art manifesto](../../AGENTS.md#building-art-manifesto) uses [Harbour Square](HARBOUR-SQUARE.md) as its reference. Use Waterclub, Rogers Centre and Scotiabank Arena as checks for accidental changes to nearby lighting. Keep the yellow observations at TD Terrace and the ÏCE towers for separate reviews.
 
+## TD Terrace at 160 Front West
+
+Check the same view [in daylight](http://127.0.0.1:8053/#city?at=2026-12-13T18:00Z&pose=202,-289,135,57,26,548&boards=off) and [after dark](http://127.0.0.1:8053/#city?at=2026-12-14T00:10Z&pose=202,-289,135,57,26,548&boards=off). Inspect the silver split over the brick and the west shoulder of the roof. The [architect](https://bharchitects.com/en/project/160-front-street/), [engineers](https://www.structuremag.org/article/structural-solutions-behind-td-terrace/) and [sign elevations](https://urbantoronto.ca/news/2020/05/signage-revealed-be-prominent-design-element-160-front.42293) inform the stepped design. Four small displays follow the glass faces. The east one sits lower.
+
+The [June 2026 night photograph](https://commons.wikimedia.org/wiki/File:TD_Terrace_at_night,_Toronto,_Ontario,_2026-06-27.jpg) and [lighting tests](https://urbantoronto.ca/news/2023/09/testing-testing.53801) inform the thin green lines, corner trim and recessed soffit. Keep the grille dark. The far faces and occupancy are interpretive. Short groups of rooms leave dark gaps below the upper terrace. The same glass tints appear in lit and unlit offices by day. Avoid inferring a display schedule from a single photograph.
+
+## RBC Centre at 155 Wellington West
+
+Use the [north-east corner by day](http://127.0.0.1:8053/#city?at=2026-12-13T18:00Z&pose=102,-335,105,159,29,296&boards=off) and [the same view after dark](http://127.0.0.1:8053/#city?at=2026-12-14T00:10Z&pose=102,-335,105,159,29,296&boards=off). Check the [other pair of shields](http://127.0.0.1:8053/#city?at=2026-12-14T00:10Z&pose=102,-335,155,324,30,206&boards=off), the [service roof](http://127.0.0.1:8053/#roofs?at=2026-12-13T18:00Z&pose=90,-333,148,20,75,171&boards=off) and the [Wellington entrance](http://127.0.0.1:8053/#city?at=2026-12-14T00:10Z&pose=101,-367,7,192,30,76&boards=off).
+
+The 52 m podium and 184 m tower share a survey block with Simcoe Place. [KPF](https://www.kpf.com/project/rbc-centre) describes how the glass on Simcoe turns in over the entrance. Follow survey parts 44076453 and 944690667. Keep the low deck behind the tower and the separate roof over the west wing. The entrance steps, fan sizes and raised part of the east screen are approximations on the 2 m grid.
+
+Daytime checks include the [north](https://www.google.com/maps/@?api=1&map_action=pano&pano=XZMuOgTD-pTt7-I6d-1Lcw&heading=183&pitch=53&fov=47) and [east](https://www.google.com/maps/@?api=1&map_action=pano&pano=E8hvXxz8EJoXcr1A8gH08Q&heading=237&pitch=54&fov=61) crowns in April 2026, the [Wellington frontage](https://www.google.com/maps/@?api=1&map_action=pano&pano=W1Y0_zsybz7UXlbG7SshAQ&heading=201&pitch=43&fov=75) and the [east podium sign report](https://www.toronto.ca/legdocs/mmis/2010/te/bgrd/backgroundfile-27850.pdf#page=2). Keep the small shield at the end of the recessed podium. Four larger shields sit on the upper walls. Their sizes are adjusted for readability.
+
+The [older night photograph](https://aercoustics.com/project/rbc-dexia/) shows the blue blade, vertical seam, cool groups of offices and dark floors. It still carries the former RBC Dexia branding. [A view from the CN Tower on 27 June 2026](https://commons.wikimedia.org/wiki/File:Toronto_in_the_evening_20260627_(21.57).jpg) shows modern shields on the west and south faces, a warmer crown and several colours along the seam. Blue is the art choice for the default scene. The strongest blue stays at the crown. Short, cooler marks suggest the return below it. Compare the [two façades and the podium](../../preview/building-art/README.md#rbc-centre--155-wellington-west) separately. Colour changes, exact occupancy, the podium sign’s operating hours and the north face’s current night lighting remain unverified. Never infer a lighting schedule from those photographs.
+
 ## How the models work
+
+For angled offices, [see the paired examples](../../preview/building-art/README.md#edge-and-window-decisions). In [the generator](orbit_landmarks.py), `td_terrace_layers` and `rbc_centre_layers` describe rooms and setbacks along the street. `office_stack` samples the plan at the same city centres on every floor. The 2 m cells have odd-metre centres and even-metre edges. The completed volume has zero yaw. This preserves the street angle in the silhouette during a turn.
+
+`seat_office_windows` keeps the daytime glass in place. A corner with two exposed sides acts as an unlit divider. Move its lamp to a free adjacent pane or extend a matching suite by one pane on the same floor. Leave the lamp off when neither fits. The building’s small architectural lights use the same cell centres in [the shader](../../clock/orbit.glsl).
+
+[The sign mounts](../../clock/landmarks.js) keep the symbols square to the street. The backing spans the projected depth of the steps. The small Simcoe shield fits the narrow recess beside the folded wall. [The sign tests](../../clock/landmarks.test.cjs) check the printed face against the actual packaged walls.
 
 [The exporter](orbit_landmarks.py) uses the [survey’s coordinate system and building reservations](ORBIT-MAP.md). City blocks 458176 and 461026 keep their original sites. Only the small 30 m wedge within the Gooderham block is replaced. The taller buildings retain their low podiums. Local window groupings, vent positions, setbacks and colours are artistic estimates. No photograph or map image is embedded in the geometry.
 
@@ -42,5 +64,7 @@ From the repository root, run the geometry and clock checks with the [renderer d
 ```sh
 python3 -m unittest discover -s source/toronto-railway-lands -p test_orbit_landmarks.py
 python3 -m unittest discover -s source/toronto-railway-lands -p test_orbit_sprite_stack.py
+python3 -m unittest discover -s source/toronto-railway-lands -p test_orbit_td_terrace.py
+python3 -m unittest discover -s source/toronto-railway-lands -p test_orbit_rbc_centre.py
 node --test clock/landmarks.test.cjs
 ```
