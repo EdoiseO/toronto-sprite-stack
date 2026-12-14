@@ -60,6 +60,31 @@ Scene: #harbour?at=2026-12-13T18:00Z&pose=100,53,161,13,33,1922
 
 The [old street thread](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) had two completed findings and no active reservations on December 14, 2026. The TD Terrace and RBC Centre reports describe a different scene build. Both notes keep the source model, stop key and direct comment link. They are useful places to start. Check the current artwork before deciding whether either building needs work. An unreviewed tile with notes is a recheck. Closing a draft restores the merged row.
 
+### Coverage map exports
+
+Run `python3 coverage/map.py` from the root to open the live map. It uses a loopback-only server with a temporary copy of the local player. No publishing action runs in the browser. Search by tile, landmark, street or stop. The key lists all six statuses. The initial 8 × 8 groups only control zoom. A question mark flags a recheck and a number groups nearby findings. Arrow keys move through the map. Escape goes back.
+
+**Refresh** re-reads the register and reservations on GitHub. A failed request leaves the last view visible with a warning. The local player and the north-up image reflect your checkout. Restart the server after a scene rebuild. The phone view gives the same player canvas 346 × 208 CSS pixels, with controls and scoreboards hidden. Compare both builds yourself.
+
+```sh
+python3 coverage/map.py --check
+python3 coverage/map.py --html ../Toronto-coverage.html --png ../Toronto-coverage.png
+```
+
+Both exports use the same snapshot. Add `--offline` for local rows only. The portable HTML needs no other files or packages. Links from it open the public player. The PNG requires Pillow 10.1+ with WebP support. Save exports outside the checkout to keep the claim command ready.
+
+The map image and search index contain no claim data. The renderer reads upward-facing roof and ground surfaces from the packed mesh and daytime textures. It samples each metre, keeps the highest surface, shades the original roof colours and uses the shoreline mask for water. The roof is closed and moving actors are omitted. Place names and camera poses come from the scene and street tools.
+
+When the scene inputs change, `--check` fails and the local map warns about the image and search index. Refresh these two generated files with the [renderer dependencies](#changing-the-physical-city) and Node. To preview outside the checkout, add `--output ../map-preview`.
+
+```sh
+python3 coverage/render.py
+python3 coverage/map.py --check
+python3 coverage/grid.py --drift
+```
+
+Review `coverage/toronto.webp` and `coverage/places.json` alongside the affected scene changes. Include them in the staged checksum update. The renderer never rewrites the GeoJSON or the player. [Source credits](source/Sources%20and%20credits.md) apply to the map and all exports.
+
 ### Maintenance
 
 The live GeoJSON is outside the packaged checksum manifest to avoid unrelated conflicts between concurrent claims. The standard check requires Python alone. Scene comparisons use the renderer’s NumPy and Pillow environment and read the existing [credited survey](source/Sources%20and%20credits.md).
