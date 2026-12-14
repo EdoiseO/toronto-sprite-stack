@@ -45,27 +45,42 @@ def dumps(data):
         '<', r'\u003c')
 
 
-def page(board, server=False, online=False, stale=False):
+def reference():
+    """Generate the hosted reader's geometry and expiry contract from the local grid."""
+    header = grid.collection([])
+    del header['features']
+    return dict(gridHeader=header, claimDays=rules.TERM.days,
+                eastEdges=[grid.lonlat(x, grid.NORTH)[0] for x in [*grid.X_EDGES, grid.EAST]],
+                southEdges=[grid.lonlat(grid.WEST, y)[1] for y in [*grid.Y_EDGES, grid.SOUTH]])
+
+
+def page(board, server=False, online=False, stale=False, hosted=False):
     def read(name):
         return (HERE / name).read_text(encoding='utf-8')
     places = json.loads(read('places.json'))
     payload = dict(board=board, server=server, online=online, stale=stale, key=KEY, recheck=RECHECK,
                    west=grid.WEST, north=grid.NORTH, size=grid.SIZE, side=grid.SIDE,
                    repo=REPO, branch=rules.BRANCH, **places)
-    plate = b64encode((HERE / 'toronto.webp').read_bytes()).decode('ascii')
-    return (read('map.html').replace('/*STYLE*/', read('map.css'))
-            .replace('/*CODE*/', read('map.js')).replace('/*IMAGE*/', plate)
+    style, code = read('map.css'), read('map.js')
+    if hosted:
+        payload.update(hosted=True, reference=reference(), server=True, online=True)
+        style += read('hosted.css')
+        code = read('public_board.js') + '\n' + code
+        image = 'toronto.webp'
+    else:
+        image = 'data:image/webp;base64,' + b64encode((HERE / 'toronto.webp').read_bytes()).decode('ascii')
+    return (read('map.html').replace('/*STYLE*/', style)
+            .replace('/*CODE*/', code).replace('/*IMAGE*/', image)
             .replace('/*DATA*/', dumps(payload))).encode()
 
 
-def handler(root, online):
+def build_player(root):
     # Use the project's normal build and static-file allowlist. No transit service.
     sys.path.insert(0, str(grid.ROOT / 'clock'))
     try:
         from serve import build, handler as player
     finally:
         sys.path.pop(0)
-    stale = not current()
     build(root, web=True)
     # A separate, temporary viewport for the phone test. The same scripts run
     # with the canvas filling 346 × 208 CSS pixels. Keep renderer errors visible.
@@ -76,6 +91,12 @@ def handler(root, online):
     </style>"""
     (root / 'phone.html').write_bytes((root / 'index.html').read_bytes().replace(
         b'<body>', phone_css + b'<body>', 1))
+    return player
+
+
+def handler(root, online):
+    stale = not current()
+    player = build_player(root)
 
     class Map(player(root, None)):
         def do_GET(self):

@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 const config = JSON.parse($('data').textContent);
 const {side, size, key, repo, branch} = config;
 const readme = repo + '/blob/' + branch + '/README.md#claim-a-toronto-tile';
-const player = config.server ? '/index.html' : 'https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/';
+const player = config.hosted ? '/player/index.html' : config.server ? '/index.html' :
+  'https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/';
 const mobile = matchMedia('(max-width:880px)');
 let {board} = config, rows, tiles, landmarks, suggestions;
 let area = null, selected = null, focusPlace = null, filter = null, busy = false;
@@ -36,6 +37,8 @@ const small = str => el('small','',str);
 const title = str => el('h2','',str);
 const mono = str => el('span','mono',str);
 function icon(id) {
+  if (config.hosted && id==='arrow') return null;
+  if (config.hosted && id==='back') id = 'tiles';
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   const use = document.createElementNS(svg.namespaceURI,'use');
   svg.setAttribute('aria-hidden','true');
@@ -143,11 +146,11 @@ function navigation() {
   return [['West',-1,180,area%across===0],['North',-across,-90,area<across],
           ['South',across,90,area>=across*(across-1)],['East',1,0,area%across===across-1]]
     .map(([name,step,angle,disabled]) => {
-      const b = button('',() => zoom(area+step),icon('arrow'));
+      const b = button('',() => zoom(area+step),config.hosted ? name[0] : icon('arrow'));
       b.setAttribute('aria-label','Move '+name.toLowerCase());
       b.title = name;
       b.disabled = disabled;
-      b.firstChild.style.transform = 'rotate('+angle+'deg)';
+      if (!config.hosted) b.firstChild.style.transform = 'rotate('+angle+'deg)';
       return b;
     });
 }
@@ -360,7 +363,7 @@ function cameraLink(pose,night) {
 }
 function views(t) {
   const stop = focusPlace?.views ? focusPlace : stopFor(t);
-  const box = div('group',el('h3','',config.server?'Local 3D scene':'Public 3D scene'));
+  const box = div('group',el('h3','',config.hosted?'Explore in 3D':config.server?'Local 3D scene':'Public 3D scene'));
   const links = div('actions');
   let pose = poseFor(t);
   const draw = () => {
@@ -429,7 +432,7 @@ function modal(heading,...children) {
 }
 function phone(pose) {
   const frame = el('iframe');
-  frame.title = '346 × 208 local player';
+  frame.title = '346 × 208 Toronto player';
   const switchTo = night => {
     frame.src = cameraLink(pose,night).replace('/index.html','/phone.html');
     dayButton.setAttribute('aria-pressed',!night);
@@ -512,7 +515,8 @@ function guide() {
   modal('How it works',
     div('group',el('h3','','1. Find a tile'),text('Select an area, then one of its 16 tiles. You can also search by place, street stop or ID. The arrow keys move through the map. Escape goes back.')),
     div('group',el('h3','','2. Start a claim'),text('Copy the command for your tile. Run it in your checkout to open a public draft PR. That PR holds your place until it closes or merges.')),
-    div('group',el('h3','','3. Check and submit'),text('Compare the local scene by day and night at desktop and phone size. Submit your finding in the draft. Only Phillip can approve a fix by someone else.')),
+    div('group',el('h3','','3. Check and submit'),text('Compare the scene by day and night at desktop and phone size. Submit your finding in the draft. Only Phillip can approve a fix by someone else.')),
+    config.hosted ? small('Claims refresh on opening and every five minutes while you’re here. Use Refresh for a new check. The 3D scene is the version published with this map. Use your checkout to verify edits.') : null,
     link(readme,'Open the step-by-step guide'));
 }
 function info() {
@@ -542,21 +546,40 @@ function sourceLabel(failed=false) {
   $('sync').setAttribute('aria-label',$('sync').title+' · '+$('source').textContent);
   $('sync').querySelector('svg').style.display = config.server?'':'none';
 }
+async function localBoard() {
+  const res = await fetch('/tiles',{headers:{'X-Toronto-Map':'1'},cache:'no-store',signal:AbortSignal.timeout(45000)});
+  if (!res.ok) throw new Error('Refresh failed');
+  return res.json();
+}
+const refreshPeriod = 5*60*1000;
+let lastAttempt = 0, refreshTimer;
+function checkIfDue() {
+  if (!document.hidden && Date.now()-lastAttempt>=refreshPeriod) refresh();
+}
 async function refresh() {
   if (!config.server) return sourceInfo();
   if (busy) return;
   busy = true;
+  lastAttempt = Date.now();
   sourceLabel();
   const message = $('notice');
   try {
-    const res = await fetch('/tiles',{headers:{'X-Toronto-Map':'1'},cache:'no-store',signal:AbortSignal.timeout(45000)});
-    if (!res.ok) throw new Error('Refresh failed');
-    const active = document.activeElement?.dataset;
-    setBoard(await res.json());
-    drawChart();
-    drawPanel();
-    if (active?.area) $('cells').children[Number(active.area)]?.focus({preventScroll:true});
-    if (active?.tile) $('cells').querySelector('[data-tile="'+active.tile+'"]')?.focus({preventScroll:true});
+    const next = await (config.hosted ? PublicBoard.read(config) : localBoard());
+    const same = board.live===next.live && JSON.stringify(board.rows)===JSON.stringify(next.rows);
+    if (same) board = next;
+    else {
+      const active = document.activeElement?.dataset;
+      const claimed = dialog.open && content.querySelector('.command') && selected && inUse(next.rows[selected]);
+      const showingKey = dialog.open && $('dialogTitle').textContent==='Map key';
+      if (claimed) dialog.close();
+      setBoard(next);
+      drawChart();
+      drawPanel();
+      if (showingKey) legend();
+      if (claimed) panel.querySelector('h2')?.scrollIntoView({block:'nearest'});
+      if (active?.area) $('cells').children[Number(active.area)]?.focus({preventScroll:true});
+      if (active?.tile) $('cells').querySelector('[data-tile="'+active.tile+'"]')?.focus({preventScroll:true});
+    }
     message.hidden = true;
     $('announce').textContent = board.live?'GitHub claims refreshed':'Local register refreshed';
   } catch {
@@ -565,6 +588,10 @@ async function refresh() {
   } finally {
     busy = false;
     sourceLabel(!message.hidden);
+    if (config.hosted) {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(checkIfDue,refreshPeriod);
+    }
   }
 }
 document.addEventListener('keydown',e => {
@@ -604,3 +631,4 @@ drawChart();
 drawPanel();
 sourceLabel();
 if (config.online) refresh();
+if (config.hosted) document.addEventListener('visibilitychange',checkIfDue);

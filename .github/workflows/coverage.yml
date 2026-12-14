@@ -34,6 +34,8 @@ jobs:
           python3 -BS -m unittest discover -s coverage -p 'test_work*.py'
           python3 -BS -m unittest discover -s coverage -p 'test_map.py'
           node --check coverage/map.js
+          node --check coverage/public_board.js
+          python3 -BS -m unittest discover -s coverage -p 'test_hosted.py'
       - name: Check changed files and reviews with the base branch rules
         if: github.event_name != 'push'
         env:
