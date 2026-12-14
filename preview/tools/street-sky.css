@@ -1,0 +1,97 @@
+/* The sky and the original street diagram share a single selection. */
+[hidden]{display:none!important}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.modes,#skyFilters,.zoom,#skyLegend,.stamp{display:flex;align-items:center;gap:5px}
+.modes{border:1px solid #cbd6d6;border-radius:10px;padding:3px;background:#fff}
+.modes button,.zoom button,#skyLegend button,#skyFilters button{background:transparent;border:1px solid transparent;min-height:36px;font-size:13px;padding:6px 10px;line-height:1.35;white-space:nowrap}
+.modes button[aria-pressed=true],#skyFilters [aria-pressed=true]{background:#102638;color:#fff}
+.modes button:hover[aria-pressed=true],#skyFilters button:hover[aria-pressed=true]{background:#143850}
+.skyMode{max-width:clamp(1040px,140vh,1340px);padding-top:16px}
+.skyMode header{padding-bottom:14px}
+.skyMode .team{margin-top:14px}
+#asOf:empty{display:none}
+.skyMode .workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(352px,30%);gap:18px;margin-top:14px;align-items:start}
+.skyMode .workbench>div{min-width:0}
+.skyMode .controls{margin:0 0 12px;gap:12px}
+.skyMode .controls>div{flex-basis:100%}
+.skyMode .grid{grid-template-columns:1fr;gap:12px}
+.skyMode .side a.btn{padding:8px 6px}
+.upper{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;padding:4px 0}
+.upper input{appearance:none;background:#647b84;border-radius:14px;margin:0;width:34px;height:20px;padding:3px}
+.upper input:before{display:block;content:"";border-radius:50%;width:14px;height:14px;background:white}
+.upper input:checked{background:#116455}
+.upper input:checked:before{transform:translateX(14px)}
+.useStop{display:flex;align-items:center;gap:6px;margin:12px 0 2px;flex-wrap:wrap}
+.useStop input{height:17px;width:17px;margin:0;accent-color:#116455}
+.useStop span{font-weight:550;color:#116455}
+#skyFollow .side{font-size:13px;border-top:1px solid #eadcbc}
+.skyMode .pad{padding:16px}
+.skyMode #map,.skyMode .streetHelp{display:none}
+.skyMode .caption{padding:13px 16px}
+.skyMode #cross{font-size:15px}
+.skyMode #finding p+p{margin-top:8px}
+.skyMode #coords{font-size:11.5px}
+.skyMode .team details,.skyMode .team details *{min-width:0}
+.skyTop{padding:10px 12px;gap:6px}
+.zoom button,#skyLegend button{border-color:#dce6e3}
+.zoom button:first-child,.zoom button:nth-child(2){width:36px;padding:0;font-size:21px;font-weight:450}
+#skyFilters b,#skyLegend b{font-variant-numeric:tabular-nums;opacity:.83;font-weight:480}
+#skyLegend{flex-wrap:wrap;gap:6px}
+#skyLegend button{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 6px;font-size:12px}
+#skyLegend button[aria-pressed=true]{border-color:#102638;box-shadow:inset 0 0 0 1px #102638}
+#skyLegend button:disabled{opacity:.64}
+.stamp{display:inline-flex;width:18px;height:18px;justify-content:center;border-radius:50%;color:#102638;font-weight:750;border:1px solid #1835454a;font-size:12px}
+.skyBottom{padding:12px 14px 14px}
+.skyBottom p:empty{display:none}
+#skyWarning{color:#874315}
+.plot{position:relative;background:#102638}
+#sky{height:auto;width:100%;aspect-ratio:3600/2560;touch-action:none;cursor:grab}
+#sky:active{cursor:grabbing!important}
+#sky:focus-visible{outline-offset:-3px}
+.north,#skyMark{position:absolute;pointer-events:none;border-radius:6px;color:white;background:#0e2437f2}
+.north{right:12px;top:12px;padding:5px 8px;font-size:12px;font-weight:650}
+#skyMark{border:1px solid var(--accent);padding:6px 9px;box-shadow:0 1px 8px #00152966;font-weight:600;max-width:calc(100% - 12px);font-size:12px}
+#skyFollow{padding:16px 18px;background:#fff9eb;border-color:#eadcbc;overflow-wrap:anywhere}
+#skyBack{font-size:20px;line-height:1;min-height:32px;width:32px;padding:0}
+#skyFollow h2{font-size:22px;margin:6px 0}
+#skyFollow p.dim{font-size:13px;margin:12px 0}
+#skyFollow .eyebrow{color:#8a5520}
+#skyFollow .row{margin-top:10px;flex-wrap:wrap;font-size:13px}
+#skyFollow p{margin-top:4px;font-size:14px}
+@media(max-width:1030px){
+  .skyMode{max-width:850px}
+  .skyMode .workbench{grid-template-columns:1fr}
+  .team #asOf{flex-basis:100%;order:5;font-size:12px}
+  .skyMode .controls>div{flex-basis:30%}
+  .skyMode .grid{grid-template-columns:minmax(0,.8fr) minmax(340px,1.2fr);align-items:start}
+}
+@media(max-width:760px){
+  .skyMode .grid{grid-template-columns:1fr}
+  .skyMode .controls>div{flex-basis:100%}
+  .skyMode .team{gap:8px;padding:12px}
+  #asOf{flex-basis:100%;font-size:11px}
+  .skyMode .team div{flex-basis:100%}
+  .skyMode .team select{width:auto;min-width:0;flex:1}
+  .skyMode .team button{width:auto;min-width:0}
+  .skyMode .team summary{font-size:13px}
+  .skyMode .workbench{margin-top:12px}
+  #progress{flex-basis:100%;font-size:12px}
+}
+@media(max-width:620px){
+  .skyTop{padding:8px}
+  #skyFilters,.zoom{width:100%;justify-content:space-between;gap:2px}
+  #skyFilters button,.zoom button{padding:6px;font-size:12px;min-height:37px;flex:auto}
+  .zoom button:first-child,.zoom button:nth-child(2){width:44px}
+  #skyLegend button{flex:auto;justify-content:center}
+  #sky{min-height:210px}
+  .skyBottom{padding:10px}
+  .skyMode #skyHelp{font-size:12px}
+  #skyMark{font-size:11px;padding:5px 7px}
+}
+@media(max-width:510px){
+  header{gap:12px}
+  .modes{order:3;width:100%}.modes button{flex:1}
+  #progress{font-size:11px;flex:1;min-width:65px;text-align:right}
+  .skyMode .team{margin-top:10px}
+  .skyMode .team button,.skyMode .team select{font-size:12px;padding:9px}
+}

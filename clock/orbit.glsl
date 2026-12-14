@@ -146,10 +146,11 @@ void main(){
     gl_Position=vec4(p*2.-1.,0.,1.);
 }
 // @lighting
+#define SPRITE_CITY
 /*ARCHITECTURE*/
 /*TOWER*/
 uniform float occupied;
-uniform int arenaProgram;
+uniform int arenaProgram,sharkMode;
 uniform sampler2D shadowMap;
 out vec4 color;
 float sunlit(vec3 p,vec3 n){
@@ -158,6 +159,42 @@ float sunlit(vec3 p,vec3 n){
     float z=texture(shadowMap,uv.xy).r;
     return smoothstep(-.00025,.0001,z-uv.z);
 }
+#ifdef DISTRICT_STUDY
+// Lettering, team artwork and the other screen faces share one local sheet.
+// Sample across curved panels with continuous u coordinates. Inset all
+// samples by half a texel to protect the neighbouring sign at full zoom.
+uniform sampler2D marquees;
+vec4 artwork(int tile,vec2 xy){
+    vec2 origin=vec2(tile%4,tile/4);
+    vec2 pixels=vec2(512.,192.);
+    vec2 st=(origin*pixels+8.5+clamp(xy,0.,1.)*(pixels-17.))/vec2(textureSize(marquees,0));
+    return texture(marquees,st);
+}
+
+vec2 arenaAxes(vec2 p){
+    return mat2(.8957,.44464,-.44464,.8957)*(p-vec2(646.,-96.));
+}
+vec3 arenaSign(vec3 p,vec3 norm,bool video){
+    vec2 q=arenaAxes(p.xy);
+    bool west=norm.x<-.6;
+    float along=west?q.y:q.x;
+    vec2 size=video?vec2(18.90,10.67):west?vec2(61.,3.):vec2(72.,4.);
+    vec2 mid=video?vec2(2.,29.5):west?vec2(0.,42.5):vec2(2.,38.);
+    vec2 xy=.5+(vec2(along,p.z)-mid)*vec2(1.,-1.)/size;
+    float day=smoothstep(-9.,10.,light.w);
+    vec3 support=mix(vec3(.046,.065,.108),vec3(.23,.256,.295),day);
+    vec4 ink=artwork(video?5:4,xy);
+    if(any(lessThan(xy,vec2(0)))||any(greaterThan(xy,vec2(1))))return support;
+    if(video)return ink.rgb*(1.15-.28*day);
+    float cell=hash(floor(vec2(along,p.z)*1.28));
+    vec3 tint=cell<.25?vec3(1.,.34,.08):cell<.52?vec3(.99,.1,.28):
+      cell<.75?vec3(.69,.32,1.):vec3(.22,.87,1.);
+    if(arenaProgram==1)tint=mix(vec3(.11,.32,.91),vec3(.7,.91,1.),cell);
+    if(arenaProgram==2)tint=cell<.16?vec3(.21,.04,.065):vec3(.87+.13*cell,.034+.17*cell,.11);
+    return mix(support,tint*(1.24-.26*day),min(1.,ink.a*1.3));
+}
+
+#else
 // The three LED faces point towards Maple Leaf Square and the expressway.
 // Quantize in the arena's axes so the mosaics stay fixed on the narrow bands.
 // The west video wall gets a slow sweep even when the floating board is off.
@@ -184,6 +221,7 @@ vec3 arenaSign(vec3 p,vec3 norm,bool video){
     return tint*(video?.52+.52*k:.78+.30*k);
 }
 
+#endif
 vec3 arenaLight(vec3 p,float up){
     vec2 q=arenaAxes(p.xy);
     if(abs(q.x)>74.||abs(q.y)>59.)return vec3(0.);
@@ -200,7 +238,207 @@ vec3 arenaLight(vec3 p,float up){
     return hue*wash+vec3(.41,.25,.12)*entrance*(.15+.85*bay)*max(.34,max(side,front));
 }
 
+// Original top views, drawn in building coordinates. The sharks occupy the
+// sloping roof faces and the seams stay visible through the dark paver fills.
+float fishDistance(vec2 p){
+    const int count=33;
+    const vec2 v[count]=vec2[](
+        vec2(-31.,-.6),vec2(-29.,-2.8),vec2(-24.,-4.7),vec2(-18.,-5.4),
+        vec2(-15.,-5.5),vec2(-10.8,-8.3),vec2(-3.,-12.3),vec2(-4.,-9.8),
+        vec2(-9.2,-4.9),vec2(-3.,-3.9),vec2(4.,-2.3),vec2(10.,-1.4),
+        vec2(13.,-2.4),vec2(12.,-.9),vec2(19.,-.3),vec2(23.,-.65),
+        vec2(32.,-5.7),vec2(30.,-1.8),vec2(26.,1.1),vec2(31.,5.5),
+        vec2(27.1,4.1),vec2(22.,1.1),vec2(15.,2.4),vec2(9.,3.3),
+        vec2(2.4,4.),vec2(-6.9,4.9),vec2(-2.4,11.2),vec2(-4.,11.3),
+        vec2(-11.,7.7),vec2(-16.,5.3),vec2(-23.,4.4),vec2(-28.5,2.5),vec2(-30.6,1.3));
+    float rr=20000.;
+    bool inside=false;
+    vec2 a=v[count-1];
+    for(int i=0;i<count;i++){
+        vec2 b=v[i],e=b-a,w=p-a;
+        vec2 q=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);
+        rr=min(rr,dot(q,q));
+        if((a.y>p.y)!=(b.y>p.y)&&p.x<a.x+w.y*e.x/e.y)inside=!inside;
+        a=b;
+    }
+    return sqrt(rr)*(inside?-1.:1.);
+}
+void aquarium(inout vec3 d,inout vec3 n,vec3 p,vec3 norm){
+#ifdef DISTRICT_STUDY
+    // The Convention Centre's west atrium sits just beyond the aquarium.
+    vec2 centre=p.xy-vec2(142.45,-39.1);
+    float r=length(centre);
+    if(r<17.85&&p.z>3.5){
+        float angle=atan(centre.y,centre.x);
+        float mullion=step(.12,fract(angle*3.34225+.01));
+        float rim=step(.18,fract((p.z-3.)/5.));
+        float glass=p.z>17.5?step(.21,fract(p.x/4.))*step(.14,fract(p.y/5.)):mullion*rim;
+        n+=mix(vec3(.22,.25,.28),vec3(.62,.68,.67),glass)*(.89+.10*hash(floor(p.xy)));
+    }
+    if(r<26.&&p.z>6.7&&p.z<9.6&&centre.y>8.)n+=vec3(.23,.21,.18);
+#endif
+    vec2 q=mat2(.963,.269,-.269,.963)*(p.xy-vec2(76.0738,8.0827));
+    if(abs(q.x)>60.||abs(q.y)>53.||p.z>32.)return;
+    float u=q.x,v=q.y;
+    float top=12.8+.035*u+.19*max(v+.23*u-4.,0.)+.22*max(v-.40*u-18.,0.);
+    if(p.z>8.&&abs(p.z-top)<(norm.z>.5?3.:1.35)){
+        bool south=q.y>0.;
+        // Lock the two silhouettes to the roof's paver grid.
+        vec2 paver=(floor(q/1.55)+.5)*1.55;
+        vec2 s=(paver-(south?vec2(-5.,16.3):vec2(-.3,-12.35)))*(south?1.055:-1.11);
+        s.y+=.0078*(s.x*s.x-254.)-.058*s.x;
+        float f=fishDistance(s);
+        float g=abs(f);
+        float grout=hash(paver);
+        d=mix(d,d*.425+.023*grout,1.-smoothstep(-.15,.14,f));
+        n+=vec3(.013,.019,.029)*grout;
+        // Blue and red are observed looks. Canada 150 split the colour
+        // within each outline. There is no game or tower colour coupling.
+        if(sharkMode!=3){
+            vec3 blue=vec3(.125,.58,1.),red=vec3(1.,.065,.096);
+            vec3 light=sharkMode==0?blue:sharkMode==1?red:
+                ((s.x<0.)==south?red:vec3(.91,.96,1.));
+            n+=light*(g<1.?.62:g<2.35?.13:0.);
+        }
+    }
+#ifdef DISTRICT_STUDY
+    if(norm.z<.45&&u< -15.&&v>7.&&p.z>1.3&&p.z<top-2.5){
+        float mullion=step(.83,fract((u+v*.27+p.z*.18)/4.9));
+        float light=.5+.5*sin((u+.53*v)*.15-seconds*.19);
+        vec3 tint=mix(vec3(.09,.28,.94),vec3(.09,.88,1.),light);
+        tint=mix(tint,vec3(.98,.19,.58),smoothstep(.68,1.,sin(v*.15+seconds*.19)));
+        n=tint*(.24+.45*(1.-mullion))*(.78+.2*hash(floor(q*.3)));
+        if(p.z<4.)n+=vec3(.45,.29,.09);
+    }
+    if(norm.z<.45&&u>30.&&p.z<9.){
+        float downlight=pow(max(0.,cos(.67*(v+1.2))),8.)*exp2(-.082*(p.z-6.)*(p.z-6.));
+        n+=vec3(.49,.48,.41)*downlight;
+    }
+#endif
+}
+
+// The curved south silos have low, spaced fixtures at their feet. The
+// taller rectangular bank and the cap are kept out of this material.
+uniform float siloLight;
+vec3 maltWash(vec3 p){
+    vec2 q=mat2(.848048,.529919,-.529919,.848048)*(p.xy-vec2(-716.293,851.276));
+    vec2 centre=clamp(round(q/vec2(8.25,7.75)),vec2(-1.,-2.),vec2(1.,2.))*vec2(8.25,7.75);
+    vec2 side=abs(q-centre)/4.25;
+    float acrossBin=abs(q.x)>8.25?side.x:0.;
+    float outer=max(acrossBin,q.y>15.5?side.y:0.);
+    float beam=smoothstep(.37,.99,outer);
+    float falloff=.91-.72*smoothstep(3.,32.,p.z);
+    return vec3(.038,.55,.265)*falloff*siloLight*(.14+.86*beam);
+}
+
+// Vertically graded sky on the blue/teal glazing from authored models.
+// Reflect the actual view ray in the face normal. Adjacent coplanar
+// panels and their lake mirror share a continuous horizon, even on orbit.
+void glaze(inout vec3 d,inout vec3 n,vec3 p,vec3 normal,uint material,
+           float gold,float glass,float sun){
+    if(material==0u||material==24u||glass<.015||abs(normal.z)>.24||p.z<4.)return;
+    vec3 ray=reflect(-eye,normal);
+    float height=smoothstep(6.,173.,p.z);
+    float graze=1.-abs(dot(eye,normal));
+    float cloud=clamp(sky.x+sky.y*.35,0.,1.);
+    float shine=max(dot(normalize(vec3(ray.xy,.19+.34*height)),light.xyz),0.);
+    float facing=.5+.5*dot(ray.xy,vec2(-.65,.76));
+    float k=glass*(.18+.16*height+.08*graze);
+    vec3 blue=mix(vec3(.48,.64,.77),vec3(.77,.88,.98),.55*height+.36*facing);
+    vec3 dusk=mix(vec3(.58,.52,.68),vec3(1.,.73,.48),shine);
+    vec3 reflected=mix(mix(blue,dusk,gold),vec3(.61,.68,.74),cloud);
+    if(material==21u)reflected*=vec3(1.,.86,.55);
+    float glint=pow(shine,17.)*(1.-cloud)*sun;
+    // Preserve mullions, dark spandrels, signage and lit rooms.
+    d=mix(d,reflected,k)+k*glint*vec3(.26,.24,.18);
+    float quiet=1.-smoothstep(.17,.43,n.g);
+    n+=k*quiet*vec3(.041,.082,.151)*(.35+.40*facing+.57*height);
+}
+
+// orbit_tower.py keeps the authored 320 slices. Use each slice's ink for
+// concrete, glass and trim. Only the lifts and the light program move.
+void towerInk(inout vec3 d,inout vec3 n,vec3 p,vec3 norm){
+    const float pitch=553.33/320.;
+    vec3 cell=(p-.55*norm)/pitch;
+    float z=(floor(cell.z)+.5)*pitch;
+    float on=1.-smoothstep(-6.,0.,light.w);
+    if(z<318.){
+        // These are the original GLASS and TEAL cells in the three cutouts.
+        // Centre the rail in each bay, independently of grid orientation.
+        bool glass=d.g-d.r>.11&&d.b-d.r>.20;
+        if(!glass){
+            if(d.r<.23)return;
+            float key=d.r>.70?.425:d.r>.52?.275:.106;
+            vec3 spill=fixture(shaftLamp,z)*key*(z<15.?.55:1.);
+            n+=on*spill;
+            return;
+        }
+        vec2 xy=floor(cell.xy+.5)*pitch;
+        float bay=floor(mod(atan(xy.y,xy.x)-radians(36.),radians(360.))/radians(120.));
+        float a=radians(96.+120.*bay);
+        float side=dot(p.xy,vec2(-sin(a),cos(a)));
+        if(abs(side)<.62||abs(side)>3.95){
+            d=vec3(.29,.33,.40);
+            n=vec3(.058,.077,.12);
+            return;
+        }
+        float lane=step(0.,side);
+        float light=z<10.?.18:z<22.?.52:1.;
+        float rail=mod(floor(cell.z),5.)==0.?.56:1.;
+        vec3 grid=fixture(shaftLamp,z)*(.82+.09*lane)*rail;
+        n=mix(n,vec3(.057,.074,.106)+grid,on*light);
+        // Six cabs. Each rides 58 s with 3 s ramps. Allow 4 s to turn
+        // at each end. The shaft light program has its own 8/15 s clock.
+        float t=mod(seconds+19.+63.*lane+19.5*bay,124.);
+        float ride=clamp(min(t,124.-t)-2.,0.,58.);
+        float travel=ride<3.?ride*ride/6.:ride>55.?55.-(58.-ride)*(58.-ride)/6.:ride-1.5;
+        float cab=abs(p.z-(4.+342.*travel/55.));
+        if(cab<3.4){
+            n=cab<2.1?vec3(.99,.83,.56):vec3(.21,.27,.35);
+            d=cab<2.1?vec3(.78,.77,.68):vec3(.29,.38,.49);
+        }
+        return;
+    }
+    if(z<370.){
+        vec3 ring=fixture(deckLamp,z);
+        // Two rows of restaurant glass separated by the original fascia.
+        if(z>342.&&z<354.5){
+            if(d.r>.80)d=vec3(.39,.59,.72);
+            return;
+        }
+        // The stepped bowl takes broad patches of colour. The thin rim
+        // above the dark belt is the brightest continuous part of the pod.
+        float level=z<326.?.14:z<338.?(d.r>.82?.48:.31):z<342.?.77:
+                    z<358.?.94:z<362.?.39:.11;
+        if(d.r>d.g+.12)d=vec3(.73,.72,.71);
+        n=mix(n,n*(level>.70?.21:.62)+ring*level,on);
+        return;
+    }
+    if(z<437.){
+        n+=on*fixture(skyLamp,z)*(d.r>.70?.65:d.r>.52?.43:.23);
+        return;
+    }
+    if(z<451.){
+        if(d.g-d.r>.11||d.g>.78)return;
+        if(d.r>d.g+.12)d=vec3(.72);
+        n=mix(n,n*.47+fixture(skyLamp,z)*(z>447.?.86:.41),on);
+        return;
+    }
+    // Keep red obstruction lights independent of holiday colours.
+    if(z>550.||abs(z-477.)<1.||abs(z-512.)<1.){
+        n=mix(n,vec3(.99,.105,.065)*(.8+.2*cos(seconds*3.13)),on);
+    }else{
+        n=mix(n,.48*n+fixture(mastLamp,z)*(d.r>d.g+.12?.82:d.r>.82?.46:.30),on);
+    }
+    if(z>458.)d=mod(z-458.,30.)<14.?vec3(.91,.29,.21):vec3(.93,.91,.89);
+}
+
 vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
+    uint material=role>=17u&&role<=24u?role:0u;
+    if(material!=0u)role=1u;
+    float glass=material==21u?smoothstep(.14,.35,d.r-d.b):
+        smoothstep(.07,.17,d.b-d.r)*smoothstep(.035,.12,d.g-d.r);
+    glass*=smoothstep(.18,.36,d.g)*(1.-smoothstep(.73,.89,d.g));
     if(role==9u&&d.r>.64&&d.b<.27)return arenaSign(p,norm,d.g<.16);
     float day=smoothstep(-9.,10.,light.w);
     float direct=smoothstep(-2.,6.,light.w)*(1.-sky.x*.9);
@@ -218,11 +456,12 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
     // the daytime mowing stripes under white stadium floodlights.
     bool turf=role==4u&&p.z<8.&&d.g>max(d.r,d.b)+.1;
     if(turf)n=d*vec3(.78,1.,1.27);
-    // Replace rose spill on the original shaft before applying daylight
-    // and sunset. The elevator glazing and the restaurant keep their ink.
-    if(role==3u&&p.z<318.&&n.r>max(n.g+.025,n.b*.8)){
-        float grey=.60+.17*clamp(d.r,0.,1.);
-        d=grey*vec3(1.,.99,.97);
+    if(role==3u)towerInk(d,n,p,norm);
+    // Canada House's two painted cap colours are absent from the city
+    // night palette. Key off their day ink to tint just those 2 m cells.
+    if(role==25u&&p.x<0.){
+        if(d.r>d.g&&d.b>d.r)n=vec3(.391,.262,.58);
+        if(d.b-d.r>.32)n=vec3(.229,.405,.62);
     }
     d=mix(d,vec3(.84,.89,.925),snow*(role==0u?.63:.79));
     // Let clear, grazing sunlight catch roof plates and the west faces.
@@ -234,29 +473,6 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
     vec3 honey=d*vec3(.825,.555,.355)+vec3(.46,.215,.102);
     d=mix(d,mix(twilight,honey,edge),gold);
     d*=mix(vec3(1.),vec3(.76,.82,.86),sky.x);
-    if(role==3u){
-        // Neutralize baked pink spill on the concrete and deck trim.
-        if(d.r>d.g+.08 && gold<.05 && ((p.z>=318.&&p.z<332.)||p.z>354.6))
-            d=vec3(.68,.665,.65)*(.83+.25*sun);
-        if(day<1.)n=mix(n,towerLight(n,p),1.-smoothstep(-6.,0.,light.w));
-        if(p.z>458.)d=mix(d,mod(p.z-458.,30.)<14.?vec3(.91,.29,.21):vec3(.93,.91,.89),.82);
-        if(p.z>6.&&p.z<342.){
-            for(int i=0;i<3;i++){
-                float a=radians(96.+120.*float(i));
-                vec2 dir=vec2(cos(a),sin(a));
-                float distance=dot(p.xy,dir), side=dot(p.xy,vec2(-dir.y,dir.x));
-                if(distance>4.8&&distance<8.7&&abs(side)<3.4&&abs(side)>.4){
-                    float t=mod(seconds-25.5+step(0.,side)*30.+9.5*float(i),60.);
-                    float x=min(26.,t<30.?t:60.-t);
-                    float progress=(x<3.?x*x/6.:x>23.?23.-(26.-x)*(26.-x)/6.:x-1.5)/23.;
-                    if(abs(p.z-(6.+336.*progress))<3.5){
-                        n=side>0.?vec3(1.,.68,.26):vec3(.45,.87,1.);
-                        d=n*.84;
-                    }
-                }
-            }
-        }
-    }
     if(role==33u && n.r>n.b*1.5)n.r*=1.5;
     if(role==34u||role==35u){
         n+=vec3(.09,.109,.132)*(.74+.7*norm.z);
@@ -271,18 +487,37 @@ vec3 grade(vec3 d,vec3 n,vec3 p,vec3 norm,uint role){
         float pulse=.5+.5*cos(seconds*3.13+floor(p.x/60.));
         n=vec3(.49+.7*pulse,.037+.099*pulse,.046+.05*pulse);
     }
+    // Only CIBC's diamond folds use this saturated ice-blue ink. Read
+    // it before warm window spill and the time-of-night occupancy pass.
+    bool brace=role==26u && n.g>.70 && n.b-n.r>.27;
     float bulb=smoothstep(.26,.72,max(n.r,n.g));
     n=n*(.93+.15*facing)+vec3(.009,.014,.029)+snow*vec3(.063,.098,.14);
     if(role!=3u&&!turf)n+=bulb*vec3(.17,.084,.027);
+    if(material!=0u)glaze(d,n,p,norm,material,gold,glass,sun);
     if(day<1.){
         if(role==1u){
-            n=windowLight(n,p,occupied)+crownLight(p,norm.z);
-            if(p.z<=51.&&abs(p.x-646.)<94.&&abs(p.y+96.)<88.)n+=arenaLight(p,norm.z);
+            n=windowLight(n,p,occupied,material)+crownLight(p,norm.z);
+            if(material==24u)n+=maltWash(p);
+            if(material==0u&&p.z<=51.&&abs(p.x-646.)<94.&&abs(p.y+96.)<88.)n+=arenaLight(p,norm.z);
+        }else if(brace){
+            float on=1.-smoothstep(-6.,0.,light.w);
+            n=mix(vec3(.20,.28,.37),vec3(.435,.65,.835),on)*(.97+.06*facing);
+        }else if(role==25u||role==26u){
+            // The whole suite shares a palette entry. Change occupancy
+            // together, without a second window grid or a glowing outline.
+            float level=role==26u?tenancy.x:tenancy.z;
+            n*=1.-(.5-.46*level)*bulb;
         }else if(role==4u){
             n+=bowlLight(p.xy-park,p.z,activity.z);
         }else if(role>=10u&&role<14u){
             n+=domeLight(p.xy-park,p.z,activity.z);
         }
+    }
+    if(role==1u&&abs(p.x-88.)<92.&&abs(p.y-8.)<70.)aquarium(d,n,p,norm);
+    if(role==1u&&p.z>9.7&&p.z<11.15&&norm.z>.5&&abs(p.x+89.)<17.){
+        vec2 q=mat2(.962,.272,-.272,.962)*(p.xy-vec2(-89.4,-42.4));
+        if(abs(q.x)<6.8&&abs(q.y)<26.4)
+            n+=vec3(.082,.149,.267)*(.65+.35*cos(q.y*1.208))*(.49+.51*abs(q.x)/6.8);
     }
     vec3 rgb=mix(n,d,day);
     float wet=air.x*(norm.z>.9?.78:.11);
@@ -449,6 +684,30 @@ void main(){
     }else if(!pier&&shore>0.)rgb=lakeBed(p.xy,-depth);
     else{
         vec3 day=colour(texture(ground,st),0);
+        if(light.w<10.&&data.b<=.8&&p.x> -153.&&p.x<455.&&abs(p.y)<140.){
+            // Local pools from the entry canopy, aquarium doors, convention
+            // centre and Grand Trunk. Apply only to paved ground at night.
+            vec2 plaza=mat2(.96126,.27564,-.27564,.96126)*p.xy;
+            vec3 glow=vec3(0.);
+            if(abs(plaza.x)<97.&&abs(plaza.y)<90.){
+                vec2 t=plaza-vec2(-4.,29.);
+                float approach=exp2(-t.x*t.x*.0023-t.y*t.y*.0012);
+                float stair=exp2(-.028*pow(abs(abs(plaza.x+3.)-11.),2.)-.006*pow(abs(plaza.y-53.),2.));
+                float glass=exp2(-.0020*pow(abs(plaza.x-38.),2.)-.004*pow(abs(plaza.y-55.),2.));
+                float pools=.78-.13*cos(.31*t.x)+.07*sin(.49*t.y)+.065*hash(floor(p.xy));
+                glow+=vec3(.68,.495,.294)*(.54*approach*pools+.31*stair);
+                glow+=vec3(.055,.24,.48)*glass;
+            }
+            vec2 circle=p.xy-vec2(146.,-26.);
+            glow+=vec3(.17,.155,.127)*exp2(-dot(circle,circle)*.0011);
+            vec2 tr=mat2(.96126,.27564,-.27564,.96126)*(p.xy-vec2(330.,55.));
+            if(abs(tr.x-37.)<18.&&abs(tr.y)<85.){
+                float at=tr.x-37.;
+                float centre=exp2(-at*at*.015)*(1.-smoothstep(35.,65.,abs(tr.y)));
+                glow+=vec3(.18,.143,.097)*centre*(.68+.32*cos(.164*tr.y));
+            }
+            night+=glow;
+        }
         rgb=grade(day,night,p,vec3(0.,0.,1.),data.b>.8?2u:0u);
     }
     gl_FragDepth=.5+.5*project(p).z;

@@ -35,7 +35,7 @@ Try these views after starting the server. They use fixed UTC minutes so two peo
 
 **[Give your agent one stop](preview/tools/STREET-REVIEW.md#copy-this-prompt)** to pick an available location, render five model views and share observations in [issue #1](https://github.com/EdoiseO/toronto-sprite-stack/issues/1). The same tool works in private practice mode. The map below is for browsing the results and inspecting the city yourself.
 
-The [street review tool](preview/tools/street-review.cjs) reads the same [street lines](clock/data/streets.json) as Places. It builds a standalone HTML file with a local street diagram. Google Maps and the player open only when you follow their links. The tool needs Node.js and the checkout. It uses [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) without a Maps API key.
+The [street review tool](preview/tools/street-review.cjs) reads the same [street lines](clock/data/streets.json) as Places. The standalone page includes a street diagram and a north-up **Sky view** of the model. Google Maps and the player open only when you follow their links. The tool needs Node.js and the checkout. It uses [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) without a Maps API key.
 
 ```sh
 node preview/tools/street-review.cjs --html ../Toronto-street-review.html
@@ -46,7 +46,14 @@ Open the new file in your browser. Pick **Local build** if you are testing chang
 1. Choose a street and stop. Try **Front Street West, stop 15, side B** for the block behind Rogers Centre. The dots are review positions along surveyed roads. Nearby street names help orient you.
 2. Compare **Satellite** and **Model roof** for setbacks, roof colour and rooftop structures. Check each side in Street View, then use **Day** and **Night** to compare the same model camera. Look along the street for a corner angle.
 3. Verify the panorama location, level and image date. If a link opens an empty view, use **Open the map pin** and [drag Pegman to a nearby blue line](https://support.google.com/maps/answer/3093484?co=GENIE.Platform%3DDesktop&hl=en) on desktop. Use **Check imagery** or **No panorama** if the view is inconclusive. Cross-check geometry with the City survey and current owner or architect references.
-4. Record the side, address, image date, discrepancy and confidence. **Copy this review** includes the links. **Export notes** saves the annotated stops as Markdown. Export before closing or reloading the tab.
+4. [Study every building twice](AGENTS.md#study-every-building-twice). Find an independent **after-dark** view of each building on both sides. Look for signatures such as the thin green bands high on TD Terrace. Check what stays dark, including gaps between suites and unlit roof areas. Record the source, date, angle and any uncertain details under **Real night evidence by building**. Label events and test colours separately. Switch on **Upper floors** to inspect the signs, then return to street level.
+5. Record the side, address, image date, discrepancy and confidence. **Copy this review** includes the links. **Export notes** saves the annotated stops as Markdown. Export before closing or reloading the tab.
+
+For a [sky map of reviewed stops and suggested landmarks](preview/tools/STREET-REVIEW.md#follow-progress), run the following command and choose **Sky view**. Omit `--reports` to build offline. **Night check open** highlights existing reports that still need real lighting evidence.
+
+```sh
+node preview/tools/street-review.cjs --html ../Toronto-sky.html --reports --followups preview/tools/landmark-followups.json
+```
 
 Choose **Refresh reports** to read the shared issue and **Jump to an update** to move to a location. Refreshing leaves your notes in this tab. Only the agent tool with `--share` can publish a review. Include coordinates in reports because stop numbers can change after a map update. Keep the survey attribution with shared guides. Link to map references and use your own artwork for the model.
 
@@ -118,6 +125,15 @@ For geometry changes use the environment above.
 ```
 
 For a visual change, hold the scene link, window size and rendering mode constant. Capture before and after. Check a full turn in clear weather and a downpour, then inspect a close view. If you measure motion, include the browser, hardware, output resolution, Smooth or Standard setting and any missed frames. A rendered movie has its own playback rate. Measure the running player to check interactive speed.
+
+### Render a building
+
+Everyone who changes a building should [render that building](AGENTS.md#render-every-building-you-change) and save the comparisons with their review. Keep a separate entry for each address even when several buildings share one survey block.
+
+1. Before editing, build the current player with `python3 clock/build.py --web ../before`. After exporting the revised city, run `python3 clock/build.py --web ../after`. Serve the two folders on different local ports or use the [render tools](preview/tools/README.md). Existing servers keep the build they started with.
+2. Save a close scene link. Use the [building capture command](preview/tools/README.md#render-one-building) for matched day, dusk and night views. For manual checks, use the same link in both players and repeat with the [manifesto’s harbour views](AGENTS.md#limit-the-work). Keep the weather and quality fixed and hide the boards. Check the roof, entrance and opposite side wherever the first angle hides a change.
+3. Inspect the captures at desktop and phone size. Turn a full circle in clear weather and heavy rain. Check that signs stay attached, room lights stay in place and reflections follow the building through dusk. Watch the running player for stutters as well.
+4. Record the address, the two builds, camera links, matching images, viewport, pixel ratio, quality, browser, hardware, frame times and any visible or untested problem. State whether the phone was simulated. Keep local captures outside Git and link the real day and night references separately.
 
 ## Open a pull request
 

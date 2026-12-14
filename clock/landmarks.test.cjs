@@ -32,15 +32,16 @@ test('solid landmarks precede the additive halos and all geometry stays at its s
   assert.equal(solid%6,0);
   assert.equal(halo%6,0);
   assert.ok(vertices.every(Number.isFinite));
-  const sites=Landmarks.sites.map(([,point])=>point);
+  const entry=Landmarks.signs().find(([name])=>name==='CN Tower · Entrance');
+  const sites=[...Landmarks.sites,entry].map(([,point])=>point);
   const illuminated=new Set();
   for(let i=0;i<vertices.length;i+=9){
     const [x,y,z]=vertices.subarray(i,i+3);
     const kind=vertices[i+6];
     assert.equal(kind>=20,i>=solid*9);
-    const index=sites.findIndex(([cx,cy])=>Math.hypot(x-cx,y-cy)<54);
+    const index=sites.findIndex(([cx,cy,top])=>Math.hypot(x-cx,y-cy)<54&&z<=top);
     assert.notEqual(index,-1);
-    assert.ok(z<=sites[index][2]&&z>=-1);
+    assert.ok(z>=-1);
     if(kind>=20)illuminated.add(index);
   }
   assert.equal(illuminated.size,sites.length);
@@ -130,14 +131,31 @@ test('the two City Halls and the Flatiron have distinct camera targets',()=>{
 });
 
 test('every landmark and public artwork has one usable camera on phones and desktops',()=>{
-  const pins=Places.entries(meta.anchors,{});
-  assert.equal(pins.length,48);
-  assert.equal(new Set(pins.map(p=>p.name)).size,pins.length);
-  for(const {name,pose,point} of pins){
-    assert.ok(Camera.valid(pose),name);
-    for(const aspect of [.46,1,16/9,2.35]){
-      const {x,y}=Camera.project(Camera.basis(pose,aspect),point);
-      assert.ok(x>.08&&x<.92&&y>.04&&y<.92,name);
+  for(const study of [false,true]){
+    const pins=Places.entries(meta.anchors,{},study);
+    assert.equal(pins.length,study?64:51);
+    assert.equal(new Set(pins.map(p=>p.name)).size,pins.length);
+    for(const {name,pose,point} of pins){
+      assert.ok(Camera.valid(pose),name);
+      for(const aspect of [.46,1,16/9,2.35]){
+        const {x,y}=Camera.project(Camera.basis(pose,aspect),point);
+        assert.ok(x>.08&&x<.92&&y>.04&&y<.92,name);
+      }
     }
+  }
+});
+
+test('extra marquee panels are confined to the matching district study mesh',()=>{
+  for(const study of [false,true]){
+    const {vertices,solid,halo}=Landmarks.geometry(study);
+    assert.ok(vertices.every(Number.isFinite));
+    assert.equal(vertices.length,9*(solid+halo));
+    let panels=0;
+    for(let i=0;i<vertices.length;i+=9){
+      const kind=vertices[i+6];
+      assert.equal(kind>=20&&kind<32,i>=9*solid);
+      if(kind>=32)panels++;
+    }
+    assert.equal(panels>0,study);
   }
 });

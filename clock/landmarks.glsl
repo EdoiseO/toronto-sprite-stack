@@ -14,7 +14,7 @@ void main(){
     tint=pigment;
     vec3 p=position;
     if(landmarkPass==1)p.z=2.*waterLevel-p.z;
-    if(surface>=20.){
+    if(surface>=20.&&surface<32.){
         // The colour magnitude carries a radius in survey metres.
         float radius=max(pigment.r,max(pigment.g,pigment.b));
         tint=pigment/radius;
@@ -39,13 +39,58 @@ void main(){
     float t=seconds*beacon.z;
     int kind=int(surface+.5);
     vec3 rgb=tint;
-    if(kind>=20){
+    if(kind>=20&&kind<32){
         vec2 delta=uv*2.-1.;
         float glow=exp(-dot(delta,delta)*4.5)*night;
         if(kind==21)rgb=forecast(t);
         color=vec4(rgb,glow*(kind==21?.44:.21)*(1.-sky.y*.83));
         return;
     }
+    #ifdef DISTRICT_STUDY
+    if(kind>=32){
+        int id=kind-32;
+        vec2 xy=vec2(uv.x,1.-uv.y);
+        if(id>=9&&id<=12){
+            // Ten-second creative slots. Freeze on pause and reduced motion.
+            int slot=int(floor(t*.1))%4;
+            id=9+(id-9+slot)%4;
+        }
+        vec4 print=artwork(id,xy);
+        if(print.a<.15)discard;
+        rgb=print.rgb;
+        if(id==36){
+            // The two vinyl discs are stationary. A chase along successive
+            // groups of neon tubes suggests rotation. Keep labels steady.
+            vec2 p=(xy-vec2(.5,111./192.))*vec2(2.04,2.94);
+            float r=length(p);
+            if(r<.966){
+                if(r<.347){
+                    if(rgb.r<.45)rgb=vec3(.91,.055,.075)*(.72+.25*night);
+                }else{
+                    float f=(r-.347)*13.;
+                    float band=floor(f);
+                    float phase=atan(p.y,p.x)*3.+band*.76-t*3.3;
+                    float chase=mix(.19,1.,smoothstep(-.31,.57,cos(phase)));
+                    float beam=1.-smoothstep(.06,.22+min(.31,fwidth(f)),abs(fract(f)-.5));
+                    rgb+=vec3(1.,.86,.74)*(.13+.87*night)*chase*(.18+beam);
+                }
+            }
+        }
+        if(id==32){
+            float ray=sin(xy.x*21.+xy.y*2.8+.57*t+sin(xy.y*5.-.35*t));
+            rgb+=vec3(.16,.5,.53)*smoothstep(.66,1.,ray)*(1.-xy.y)*rgb.g;
+        }
+        if(id==3||id==5||id==21||(id>=9&&id<=13)||(id>=22&&id<=26)||
+           id==30||id==31||id==32||id==34){
+            vec2 px=fract(xy*vec2(166.,94.));
+            float mesh=1.-smoothstep(.002,.009,fwidth(uv.x));
+            float dots=.85+.15*smoothstep(.02,.2,min(px.x,px.y));
+            rgb*=mix(1.,dots,mesh);
+            rgb+=.06*night*pow(max(0.,sin(xy.x*4.+xy.y-.41*t)),6.);
+        }
+        rgb*=mix(.87,1.17,night);
+    }else
+    #endif
     if(kind==0){
         rgb*=mix(.86-.2*sky.x,.195,night);
         if(season.w>.05)rgb=mix(rgb,vec3(.8,.86,.94)*(1.-.66*night),.31*season.w);

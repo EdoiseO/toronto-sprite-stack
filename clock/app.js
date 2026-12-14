@@ -66,7 +66,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   const water=()=>({level:$('level').value,ice:$('ice').value});
   const places=placeControls(worldData.meta.anchors,worldData.streets,place=>{
     view('city',place.pose,place,true);
-  });
+  },!!worldData.meta.facades);
   angle.disabled=!orbit;
   angle.onchange=()=>{view(angle.value);$('guide').close()};
   function view(name,pose,place,fly=false){
@@ -169,7 +169,15 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     }));
     $('lakePanel').showModal();
   };
-  const lightView=$('lightView');
+  const lightView=$('lightView'),sharkLights=$('sharkLights');
+  sharkLights.onchange=refresh;
+  sharkLights.disabled=$('sharkView').disabled=!orbit;
+  $('sharkView').onclick=()=>{
+    $('lightPanel').close();
+    if(model.alt>=-6)choose(Toronto.atTime(Toronto.day(model.date),22));
+    const [name,point,pose]=Marquees.aquarium;
+    view('city',pose,{name,point,pose},true);
+  };
   $('lights').onclick=()=>{
     const {name,program,show}=model.lights;
     const preview=program==='rose'&&show!==2?' · illustrated':'';
@@ -274,7 +282,12 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     const local=Toronto.civil(time);
     return local.date+' · '+local.time+' '+local.zone+' · '+view+[level,ice].filter(x=>x!=='auto').map(x=>' · '+x).join('');
   };
-  function recall(item){
+  function recall(item,fragment=''){
+    // Keep both Bay Street towers visible when opening a map study.
+    // Use the normal switch so choosing a game can still show its board.
+    if(fragment&&new URLSearchParams(fragment.split('?')[1]).get('boards')==='off'){
+      $('showBoard').checked=false;
+    }
     manualWeather(item.kind);
     choose(item.time);
     $('level').value=item.level||'auto';$('ice').value=item.ice||'auto';
@@ -292,7 +305,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
       return;
     }
     if($('fixtures').open)$('fixtures').close();
-    if(item&&!first)recall(item);
+    if(item&&!first)recall(item,fragment);
     else if(!first&&(name==='classic'||Object.hasOwn(Camera.presets,name)||!name)){
       if(mode==='weather')choose(chosen);
       view(name||firstView);
@@ -523,7 +536,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
   window.addEventListener('focus',wake);
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
-  if(linked)recall(linked);
+  if(linked)recall(linked,location.hash);
   controls();
   let wasMoving=false,trainTime=chosen;
   function tick(t){
@@ -655,6 +668,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     if(classic)paint(model,false,spriteFrame,weatherTime,moving);
     else{
       model.roadTime=roadTime;
+      model.sharks=sharkLights.selectedIndex;
       model.framing=nav.framing;
       b=orbit(model,pose,weatherTime,moving,water(),model.celebrate);
       if(!orbit.smooth&&quality.value==='smooth')quality.value='native';

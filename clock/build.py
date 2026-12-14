@@ -69,7 +69,7 @@ def build(destination, web=False, crests=True, worker=False):
         page = page.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="score-api" content="/api/scores">')
     for tour in ('cycle','weather','dusk','game','replay'):
         page = page.replace('/*TOUR_'+tour.upper()+'*/',encode('tour-'+tour+'.jpg'))
-    for name in ('solar','feed','weather','render','bookmarks','camera','landmarks','places','lake','rail','orbit','crests','scores','events','fixtures','app'):
+    for name in ('solar','feed','weather','render','bookmarks','camera','marquees','landmarks','places','lake','rail','orbit','crests','scores','events','fixtures','app'):
         source = '' if name=='crests' and not crests else (ROOT/(name+'.js')).read_text()
         page = page.replace('/*'+name.upper()+'*/',source)
     readings = json.loads((DATA/'lake.json').read_text())

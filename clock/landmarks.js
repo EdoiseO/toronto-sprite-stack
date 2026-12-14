@@ -1,10 +1,11 @@
 // Architectural details in the same east/south/up metre grid as orbit.gz.
 // No billboard is anchored to the screen. Each visible face has its own winding.
 const Landmarks=(()=>{
+  const marquees=typeof module!=='undefined'?require('./marquees.js'):Marquees;
   const sites=[
     ['TD Canada Trust Tower · 161 Bay',[676,-438,269],[676,-438,235,-24,33,226]],
     ['BMO · First Canadian Place',[438,-688,311],[438,-688,269,46,31,251]],
-    ['Blue Jays · Gardiner pylon',[-51,215,42],[-51,215,26,66,29,144]],
+    ['Blue Jays · Gardiner pylon',[-51,215,42],[-51,215,26,124,24,83]],
     ['Toronto sign · Nathan Phillips Square',[285.38,-1092.16,12],[288,-1083,2,16,56,96]],
     ['Canada Life weather beacon',[-37,-1020,103],[-37,-1020,81,42,30,153]]
   ];
@@ -12,8 +13,16 @@ const Landmarks=(()=>{
   // The survey includes the spires in the extrusion heights. Give their
   // silhouettes room without raising the two landmarks above the skyline.
   // Change only the decoded mesh. Shared endpoints use the same integer map.
-  function shape(buffer,count){
+  function shape(buffer,count,facades=[]){
     const q=new Int16Array(buffer,0,count*14);
+    // Re-label only ordinary walls belonging to each authored model. The
+    // packed survey remains compatible with the overhead and rail tools.
+    const materials={office:17,hotel:18,home:19,public:20,gold:21,ritz:22,terminal:23,malt:24};
+    for(const [start,end,use] of facades){
+      const role=materials[use];
+      if(!role||start<0||end>count)continue;
+      for(let i=start*14+11;i<end*14;i+=14)if(q[i]===1)q[i]=role;
+    }
     for(let i=0;i<q.length;i+=14){
       const role=q[i+11],x=q[i]/8,y=q[i+1]/8;
       // Shift the three groups of procedural scenery off the reflecting
@@ -40,6 +49,7 @@ const Landmarks=(()=>{
   }
 
   const letters={
+    C:[14,17,16,16,16,17,14],W:[17,17,17,21,21,27,17],
     A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],
     D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
     G:[14,17,16,23,17,17,14],J:[7,2,2,2,2,18,12],L:[16,16,16,16,16,16,31],
@@ -51,15 +61,15 @@ const Landmarks=(()=>{
   const white=0xfff9ea,steel=0x657589,edge=0x2a3547;
   // Form interleaved triangles with colour, material and local coordinates.
   // The few soft lamp halos are last so their depth writes can stay off.
-  function geometry(){
+  function geometry(study=false){
     const faces=[],glows=[];
     function frame(x,y,a=16){
       const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
       const local=(u,v,z)=>[x+c*u+s*v,y-s*u+c*v,z];
-      function quad(a,b,c,d,rgb,kind=0,shade=1,stream=faces){
+      function quad(a,b,c,d,rgb,kind=0,shade=1,stream=faces,u0=0,u1=1){
         const red=(rgb>>16)*shade/255,green=((rgb>>8)&255)*shade/255,blue=(rgb&255)*shade/255;
         const add=(p,u,v)=>stream.push(...p,red,green,blue,kind,u,v);
-        add(a,0,0);add(b,1,0);add(c,1,1);add(a,0,0);add(c,1,1);add(d,0,1);
+        add(a,u0,0);add(b,u1,0);add(c,u1,1);add(a,u0,0);add(c,u1,1);add(d,u0,1);
       }
       function rect(u,v,z,w,h,rgb,kind=0,shade=1){
         quad(local(u-w/2,v,z),local(u+w/2,v,z),local(u+w/2,v,z+h),local(u-w/2,v,z+h),rgb,kind,shade);
@@ -74,7 +84,7 @@ const Landmarks=(()=>{
         for(const side of [p,q])quad(local(side,b,z),local(side,f,z),local(side,f,z+h),local(side,b,z+h),
           rgb,kind,side===p?.69:.84);
       }
-      function text(word,u,v,z,k,ink,kind=1,depth=0){
+      function text(word,u,v,z,k,ink,kind=1,depth=0,dy=k){
         const start=u-(word.length*6-1)*k/2;
         [...word].forEach((letter,i)=>{
           const rgb=Array.isArray(ink)?ink[i]:ink;
@@ -83,9 +93,9 @@ const Landmarks=(()=>{
             while(t<5){
               if(!(bits&(16>>t))){t++;continue}
               const j=t;while(t<5&&(bits&(16>>t)))t++;
-              const mid=start+(6*i+(j+t)/2)*k,bottom=z+(6-row)*k;
-              if(depth)box(mid,v,bottom,(t-j)*k,depth,k,rgb,kind);
-              else rect(mid,v,bottom,(t-j)*k,k,rgb,kind);
+              const mid=start+(6*i+(j+t)/2)*k,bottom=z+(6-row)*dy;
+              if(depth)box(mid,v,bottom,(t-j)*k,depth,dy,rgb,kind);
+              else rect(mid,v,bottom,(t-j)*k,dy,rgb,kind);
             }
           });
         });
@@ -94,7 +104,11 @@ const Landmarks=(()=>{
         const p=local(u,v,z);
         quad(p,p,p,p,rgb,kind,size,glows);
       }
-      return {rect,box,text,floor,glow};
+      function panel(u,v,z,w,h,kind,u0=0,u1=1){
+        quad(local(u-w/2,v,z),local(u+w/2,v,z),local(u+w/2,v,z+h),local(u-w/2,v,z+h),
+          white,kind,1,faces,u0,u1);
+      }
+      return {rect,box,text,floor,glow,panel,point:local};
     }
 
     // Green, four-sided shield above Brookfield Place, with a stepped cap.
@@ -109,52 +123,95 @@ const Landmarks=(()=>{
     td.box(0,0,259,.72,.72,3.6,white,7);
     td.box(0,0,262.5,1,1,.7,0xff4435,1);
     td.glow(0,0,263,4,0xff3523);
-    const shield=['1111111111100','1111111111110','0001100110011','0001100110011',
-      '0001100110011','0001100110011','0001100110011','0001100000011','0001100111110','0001100111100'];
-    for(let i=0;i<4;i++){
-      const s=frame(676,-438,16+90*i);
-      s.rect(0,7.04,243.7,13.7,13.1,0x009b48,1);
-      shield.forEach((row,j)=>[...row].forEach((p,k)=>{
-        if(p==='1')s.rect((k-6)*.86,7.08,253.91-j*.9,.86,.9,white,1);
-      }));
-      s.glow(0,7.3,250,21,0x1ada64);
-    }
-
-    // Four BMO signs sit on the four faces of the same limestone parapet.
-    for(let i=0;i<4;i++){
-      const s=frame(438,-688,16+90*i),v=i%2?31.4:30.6;
-      s.box(0,v-2.2,281.9,33,4.4,10.2,0xc1cbd1,8);
-      s.rect(0,v+.02,282.45,32,9.1,0xdde8f6,7);
-      s.text('BMO',-4.85,v+.08,283.38,1.02,0x004695);
-      for(let j=-6;j<=6;j++){
-        const width=1.22*Math.round(Math.sqrt(43-j*j));
-        s.rect(10.1,v+.09,286.74+j*.61,width,.61,0xed1738,1);
+    // The detailed district signs depend on their own walls and rooflines.
+    if(study){
+      for(let i=0;i<4;i++){
+        const s=frame(676,-438,16+90*i);
+        s.panel(0,7.17,243.7,13.7,13.1,32+marquees.tile.td);
+        s.glow(0,7.3,250,21,0x1ada64);
       }
-      for(let j=-4;j<=4;j++)s.rect(10.1+j*.635,v+.16,286.5+(.67*(2-Math.abs(Math.abs(j)-2))),.64,.85,white,1);
-      s.glow(0,v+.26,287,23,0x68adff);
-    }
-    // Rees and Bremner. The two long faces read from opposite directions
-    // along the Gardiner. The end strips and column complete the wrap.
-    const post=frame(-51,215,106);
-    post.box(0,0,.03,8,5.6,.8,steel);
-    post.box(0,0,.8,3.6,3.6,27.5,0x465783);
-    for(const x of [-1.86,1.86]){
-      post.box(x,0,1.2,.19,3.7,26,0x4ba8ff,1);
-    }
-    post.box(0,0,27.9,16.9,4.1,.6,edge);
-    post.box(0,0,28.3,17.1,4.3,9.5,0x1847b2,7);
-    for(const side of [106,286]){
-      const s=frame(-51,215,side);
-      s.rect(0,2.19,28.45,16.9,9.14,0x0049af,4);
-      s.text('BLUE',0,2.23,33.32,.546,white);
-      s.text('JAYS',0,2.23,29.05,.546,white);
-      for(const x of [-7.32,7.32])s.rect(x,2.25,29,.47,8.05,0xff453d,1);
-      s.glow(0,2.46,33,14,0x2391ff);
-    }
-    for(const side of [16,196]){
-      const s=frame(-51,215,side);
-      s.rect(0,8.59,28.42,4.1,9.2,0x1369d4,4);
-      for(let i=0;i<3;i++)s.rect(0,8.63,29+i*2.7,3.9,.38,0xdcf6ff,1);
+
+      // Four BMO signs sit on the four faces of the same limestone parapet.
+      for(let i=0;i<4;i++){
+        const s=frame(438,-688,16+90*i),v=i%2?31.4:30.6;
+        s.box(0,v-2.2,281.9,33,4.4,10.2,0xc1cbd1,8);
+        s.rect(0,v+.02,282.45,32,9.1,0xdde8f6,7);
+        s.panel(0,v+.11,282.45,32,9.1,32+marquees.tile.bank);
+        s.glow(0,v+.26,287,23,0x68adff);
+      }
+      marquees.geometry(frame);
+    }else{
+      const shield=['1111111111100','1111111111110','0001100110011','0001100110011',
+        '0001100110011','0001100110011','0001100110011','0001100000011','0001100111110','0001100111100'];
+      for(let i=0;i<4;i++){
+        const s=frame(676,-438,16+90*i);
+        s.rect(0,7.04,243.7,13.7,13.1,0x009b48,1);
+        shield.forEach((row,j)=>[...row].forEach((p,k)=>{
+          if(p==='1')s.rect((k-6)*.86,7.08,253.91-j*.9,.86,.9,white,1);
+        }));
+        s.glow(0,7.3,250,21,0x1ada64);
+      }
+
+      // Four BMO signs sit on the four faces of the same limestone parapet.
+      for(let i=0;i<4;i++){
+        const s=frame(438,-688,16+90*i),v=i%2?31.4:30.6;
+        s.box(0,v-2.2,281.9,33,4.4,10.2,0xc1cbd1,8);
+        s.rect(0,v+.02,282.45,32,9.1,0xdde8f6,7);
+        s.text('BMO',-4.85,v+.08,283.38,1.02,0x004695);
+        for(let j=-6;j<=6;j++){
+          const width=1.22*Math.round(Math.sqrt(43-j*j));
+          s.rect(10.1,v+.09,286.74+j*.61,width,.61,0xed1738,1);
+        }
+        for(let j=-4;j<=4;j++)s.rect(10.1+j*.635,v+.16,286.5+(.67*(2-Math.abs(Math.abs(j)-2))),.64,.85,white,1);
+        s.glow(0,v+.26,287,23,0x68adff);
+      }
+      // Rees and Bremner. The two long faces read from opposite directions
+      // along the Gardiner. The end strips and column complete the wrap.
+      const post=frame(-51,215,106);
+      post.box(0,0,.03,8,5.6,.8,steel);
+      post.box(0,0,.8,3.6,3.6,27.5,0x465783);
+      for(const x of [-1.86,1.86]){
+        post.box(x,0,1.2,.19,3.7,26,0x4ba8ff,1);
+      }
+      post.box(0,0,27.9,16.9,4.1,.6,edge);
+      post.box(0,0,28.3,17.1,4.3,9.5,0x1847b2,7);
+      for(const side of [106,286]){
+        const s=frame(-51,215,side);
+        s.rect(0,2.19,28.45,16.9,9.14,0x0049af,4);
+        s.text('BLUE',0,2.23,33.32,.546,white);
+        s.text('JAYS',0,2.23,29.05,.546,white);
+        for(const x of [-7.32,7.32])s.rect(x,2.25,29,.47,8.05,0xff453d,1);
+        s.glow(0,2.46,33,14,0x2391ff);
+      }
+      for(const side of [16,196]){
+        const s=frame(-51,215,side);
+        s.rect(0,8.59,28.42,4.1,9.2,0x1369d4,4);
+        for(let i=0;i<3;i++)s.rect(0,8.63,29+i*2.7,3.9,.38,0xdcf6ff,1);
+      }
+
+      // The entry is part of the tower at ground level. Group the glazing
+      // into broad bays and draw the marquee with the city's 5 × 7 letters.
+      const door=frame(0,0);
+      door.box(-2,13,.04,32,16,9,0x61758c);
+      for(let x=-16;x<14;x+=4){
+        door.rect(x,21.2,1.15,3.25,6.8,x%8?0xb18460:0xe5bd83,1);
+        door.rect(x,21.35,4.5,3.3,.42,0x526478);
+        if(x%8)door.glow(x,22,3,6,0xffb46c);
+      }
+      for(let j=-4;j<=4;j++){
+        const front=27-Math.floor(j*j/6);
+        door.box(4*j-2,front-3,8.1,4,8,1.2,0xb0bcca,8);
+        door.rect(4*j-2,front+1.12,8.2,4,.46,0xeed2a0,1);
+      }
+      door.box(-2,20.8,9.3,28,1.6,4,0x2c3d53,8);
+      door.text('CN',-10.7,21.8,9.86,.42,white);
+      door.text('TOWER',1.8,21.8,9.86,.42,white);
+      for(let j=0;j<4;j++)door.box(-2,26+2*j,.03,24,2,.28*(4-j),0x899bac,8);
+      for(const x of [-15,11])for(const y of [36,45,54,63]){
+        door.box(x,y,0,.64,.64,1.5,edge);
+        door.box(x,y,1.5,.78,.78,.5,0xffd5a0,1);
+        door.glow(x,y,1.55,5,0xffb062);
+      }
     }
 
     // Nathan Phillips Square. The sign faces Queen Street across the pool.
@@ -165,7 +222,7 @@ const Landmarks=(()=>{
     square.floor(1,18,.39,52,35,0x376488,5);
     const sign=frame(285.38,-1092.16);
     sign.box(0,0,.14,30,1.5,.53,0x9a9caa);
-    sign.text('TORONTO',0,0,.67,.539,rainbow,1,.92);
+    sign.text('TORONTO',0,0,.67,.539,rainbow,1,.92,3/7);
     for(let i=-3;i<=3;i++){
       const hue=rainbow[i+3];
       sign.glow(i*3.234,.6,2.25,5,hue);
@@ -243,8 +300,8 @@ const Landmarks=(()=>{
     };
   }
 
-  function bind(gl,program){
-    const {vertices,solid,halo}=geometry(),trend=thermometer();
+  function bind(gl,program,study=false){
+    const {vertices,solid,halo}=geometry(study),trend=thermometer();
     const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -270,6 +327,9 @@ const Landmarks=(()=>{
       gl.bindVertexArray(null);
     };
   }
-  return {sites,geometry,shape,weatherCode,thermometer,bind};
+  function signs(study=false){
+    return study?marquees.sites:[marquees.aquarium,marquees.entrance];
+  }
+  return {sites,signs,geometry,shape,weatherCode,thermometer,bind};
 })();
 if(typeof module!=='undefined')module.exports=Landmarks;

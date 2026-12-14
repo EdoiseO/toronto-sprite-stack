@@ -22,8 +22,13 @@ vec3 fixture(vec3 lamp,float z){
         lamp=mix(lamp,vec3(1.,.95,.92),wave*.46);
     }
     return lamp;
-}
+}`;
 
+const classicTowerGLSL = `
+uniform sampler2D surface,night;
+uniform float altitude,zoom,squash;
+uniform vec2 origin,rotation;
+${towerGLSL}
 vec3 towerLight(vec3 n,vec3 p){
     float z=p.z;
     if(z<4.)return n;
@@ -72,13 +77,7 @@ vec3 towerLight(vec3 n,vec3 p){
     float trim=smoothstep(.006,.115,n.r-n.g);
     float tier=1.-smoothstep(.6,1.75,abs(mod(z-453.,15.)-7.5));
     return .30*n+fixture(mastLamp,z)*(.27+.50*trim+.18*tier);
-}`;
-
-const classicTowerGLSL = `
-uniform sampler2D surface,night;
-uniform float altitude,zoom,squash;
-uniform vec2 origin,rotation;
-${towerGLSL}
+}
 vec3 classicTower(vec3 ink,ivec2 pos){
     if(altitude>=0.)return ink;
     vec3 meta=texelFetch(surface,pos,0).rgb;
@@ -183,6 +182,7 @@ function roofPose(aperture) {
 // Shared across the mesh and the original camera. Metres from the CN Tower,
 // so the lights stay on the building when the camera or its reflection turns.
 const architectureGLSL = `
+uniform vec4 tenancy;
 vec3 windowLight(vec3 n,vec3 p,float occupancy){
     // Retain the baked unlit glass, red beacons, signs and spill. Floors on
     // Bay and York tend cooler than the condos on either side of the tracks.
@@ -200,6 +200,32 @@ vec3 windowLight(vec3 n,vec3 p,float occupancy){
     return mix(n,pane*(1.-off*(office?.69:.48)),lamp);
 }
 
+// Only the optional district study tags individual wall types.
+vec3 windowLight(vec3 n,vec3 p,float occupancy,uint material){
+    if(material==0u)return windowLight(n,p,occupancy);
+    // Illuminate only existing panes. Beacons, low lobbies, dark glass
+    // and coloured sign faces keep their own light.
+    float lamp=smoothstep(.31,.62,n.g);
+    if(lamp==0.||p.z<8.||n.r>1.8*n.g||n.b>1.87*n.g)return n;
+    uint k=material;
+    if(k==22u)k=p.z>90.?19u:18u;  // Ritz residences over the hotel
+    if(k==23u)k=p.z>30.?19u:17u;  // Queens Quay Terminal
+    bool office=k==17u||k==21u,hotel=k==18u,home=k==19u;
+    if(k==20u&&p.z<14.)return n;
+    float level=office?tenancy.x:hotel?tenancy.y:home?tenancy.z:k==20u?tenancy.w:occupancy;
+    vec2 street=mat2(.961,.276,-.276,.961)*p.xy;
+    vec2 block=floor(street/(office?49.:hotel?17.:28.));
+    float floorIndex=floor(p.z/(office?4.1:3.25));
+    float unit=fract(dot(block,vec2(.7549,.5698))+.3819*floorIndex);
+    float cool=office?.66:hotel?.12:home?.24:.29;
+    vec3 tint=unit<cool?vec3(.59,.83,1.):hotel?vec3(1.,.78,.54):vec3(1.,.85,.67);
+    if(unit>.89)tint=office?vec3(.89,.93,1.):vec3(.91,.83,1.);
+    if(k==21u)tint=vec3(1.,.72,.37);
+    float off=smoothstep(level-.10,level+.10,fract(unit*7.31));
+    vec3 pane=mix(n,max(n.r,n.g)*tint,k==21u?.38:k==20u?.36:.67);
+    return mix(n,pane*(1.-off*(office?.66:hotel?.39:.45)),lamp);
+}
+
 // Lit mechanical penthouses have a narrow bright reveal under the parapet
 // and a softer falloff down the glass. Keep rooftop plant and masts visible.
 float parapet(float below,float up){
@@ -211,11 +237,21 @@ vec3 crownLight(vec3 p,float up){
     if(p.z<97.)return vec3(0.);
     vec2 q=p.xy;
     if(q.x< -200.&&q.y>75.){
-        // CityPlace's Warm by Night scheme, and the two taller Spadina crowns.
+        // Classic still uses the original survey. The paired towers in
+        // the 3D scene carry their own violet and blue trim.
+#ifndef SPRITE_CITY
         if(distance(q,vec2(-451.,168.))<28.)return vec3(.42,.22,.59)*parapet(232.-p.z,up);
         if(distance(q,vec2(-409.,133.))<28.)return vec3(.18,.36,.65)*parapet(204.-p.z,up);
+#endif
         if(distance(q,vec2(-401.,321.))<27.)return vec3(.57,.29,.085)*parapet(152.-p.z,up);
+#ifdef DISTRICT_STUDY
+        if(distance(q,vec2(-485.,349.))<27.)return vec3(.57,.29,.085)*parapet(150.-p.z,up);
+        if(distance(q,vec2(-586.,173.))<24.)return vec3(.53,.24,.075)*parapet(142.-p.z,up);
+        if(distance(q,vec2(-651.,213.))<24.)return vec3(.54,.24,.075)*parapet(120.-p.z,up);
+        if(distance(q,vec2(-807.,243.))<23.)return vec3(.45,.215,.065)*parapet(128.-p.z,up);
+#else
         if(distance(q,vec2(-477.,342.))<27.)return vec3(.57,.29,.085)*parapet(150.-p.z,up);
+#endif
         if(distance(q,vec2(-262.,310.))<28.)return vec3(.17,.32,.61)*parapet(112.-p.z,up);
     }else if(q.y>20.){
         // The two perforated ICE canopies pick up light on top as well.
@@ -225,6 +261,7 @@ vec3 crownLight(vec3 p,float up){
         }
         if(distance(q,vec2(652.,79.))<24.)return vec3(.36,.18,.52)*parapet(240.-p.z,up);
         if(distance(q,vec2(601.,76.))<24.)return vec3(.36,.18,.52)*parapet(232.-p.z,up);
+#ifndef SPRITE_CITY
     }else if(q.x>685.&&q.x<807.&&q.y> -375.&&q.y< -119.){
         // CIBC Square, 81 and 141 Bay. The grazing lights meet in 12-storey
         // diamonds. Measure along each elevation, including the short ends.
@@ -241,10 +278,25 @@ vec3 crownLight(vec3 p,float up){
         fin*=smoothstep(.54,.83,edge)*(1.-smoothstep(.65,1.,min(side.x,side.y)));
         fin*=smoothstep(102.,134.,p.z)*(1.-max(up,0.));
         return vec3(.35,.53,.70)*(.53*fin+.67*parapet((north?244.:242.)-p.z,up));
+#endif
     }else if(distance(q,vec2(203.,-288.))<39.){
+#ifdef DISTRICT_STUDY
+        // TD Terrace's folded crown and curved ribs at 160 Front West.
+        vec2 local=abs(mat2(.961,.276,-.276,.961)*(q-vec2(204.,-289.)));
+        float edge=max(local.x/31.5,local.y/22.);
+        float rim=smoothstep(.63,.89,edge);
+        float band=1.-smoothstep(.16,.61,abs(mod(p.z+.8,4.1)-2.05));
+        float cut=smoothstep(209.,227.,p.z);
+        float brow=parapet(240.-p.z,up)+.37*parapet(234.-p.z,up);
+        float green=(.86*brow+.17*cut)*(.39+.61*rim);
+        return vec3(.035,.84,.44)*green+vec3(.12,.215,.25)*band*rim*(1.-max(up,0.));
+    }else if(distance(q,vec2(8.,-288.))<30.){
+        return vec3(.39,.23,.49)*parapet(210.-p.z,up);
+#else
         return vec3(.095,.37,.31)*parapet(240.-p.z,up);
     }else if(distance(q,vec2(0.,-316.))<39.){
         return vec3(.39,.23,.49)*parapet(210.-p.z,up);
+#endif
     }else if(distance(q,vec2(611.,-771.))<46.){
         return vec3(.57,.105,.064)*parapet(280.-p.z,up);
     }
@@ -367,6 +419,7 @@ async function renderer(canvas, images, camera, source,weatherShaders) {
       gl.uniform4f(u.season,m.winter,m.autumn,m.spring,cover);
       gl.uniform1f(u.cloudiness,weather?.cloud||0);
       gl.uniform1f(u.occupied,m.occupied);
+      gl.uniform4fv(u.tenancy,m.tenancy);
       gl.uniform4fv(u.roofMotion,roofPose(m.aperture));
       gl.uniform1f(u.eventGlow,m.event);
       gl.drawArrays(gl.TRIANGLES,0,3);

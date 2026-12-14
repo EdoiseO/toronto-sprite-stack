@@ -435,6 +435,7 @@ function eventControls(data,select,refresh,anchors){
       return {row,state};
     });
     m.arena=Events.arenaProgram(choices);
+    m.marquees=Marquees.fixtures(choices);
     $('eventDot').hidden=choices.length===0;
     $('eventDot').classList.toggle('live',choices.some(({state})=>state.active&&state.at));
     // Keep later fixtures in Events without covering the midnight light show.

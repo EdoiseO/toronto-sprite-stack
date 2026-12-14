@@ -142,12 +142,13 @@ class Mesh:
         for xyz, w, h, first in pieces:
             self.append(xyz @ matrix + centre, w, h, first, role)
 
-    def save(self, output, poses, metadata):
+    def save(self, output, poses, metadata, night_palette=None):
         geometry = np.concatenate(self.chunks)
         # Prefixes let a reflection omit the very small scenery, and a
         # rotating camera omit the distant trees on slower devices.
         role = geometry['role']
-        city = np.isin(role, [1, 3, 4, 8, 9, 10, 11, 12, 13, 14, 16])
+        from orbit_landmarks import RESIDENTIAL, OFFICE
+        city = np.isin(role, [1, 3, 4, 8, 9, 10, 11, 12, 13, 14, 16, RESIDENTIAL, OFFICE])
         afloat = (role == 5) | ((role >= ACTOR+metadata['marineFirst']) & (role < RAIL_LIGHT))
         lamps = (role & RAIL_LIGHT) != 0
         layer = np.select([city, afloat, role == 2, lamps], [0, 1, 3, 4], 2)
@@ -162,7 +163,8 @@ class Mesh:
             sheet = np.zeros((math.ceil(self.offset/WIDTH)*WIDTH, 3), np.uint8)
             sheet[:self.offset] = np.concatenate(patches)
             assert len(sheet) <= WIDTH**2, "The face atlas exceeds the texture size budget."
-            save_colour(sheet.reshape(-1, WIDTH, 3), output/f'orbit-{name}.png')
+            save_colour(sheet.reshape(-1, WIDTH, 3), output/f'orbit-{name}.png',
+                        night_palette if name == 'night' else None)
         with (output/'orbit.gz').open('wb') as stream:
             with gzip.GzipFile(filename='', fileobj=stream, mode='wb', mtime=0, compresslevel=7) as gz:
                 gz.write(geometry.tobytes())
@@ -172,9 +174,16 @@ class Mesh:
         (output/'orbit.json').write_text(json.dumps(metadata, separators=(',', ':'), allow_nan=False)+'\n')
 
 
-def save_colour(rgb, path):
+def save_colour(rgb, path, palette_path=None):
     image = Image.fromarray(rgb)
-    if path.name != 'orbit-day.png':
+    if palette_path is not None:
+        # Keep every other district's colours stable during a local revision.
+        # Load before writing so a packaged atlas can itself be the reference.
+        with Image.open(palette_path) as source:
+            if source.mode != 'P' or len(source.getpalette()) != 768:
+                raise ValueError('Expected an indexed night atlas with 256 colours')
+            image = image.quantize(palette=source, dither=Image.Dither.NONE)
+    elif path.name != 'orbit-day.png':
         # A reserved bright ramp keeps beacons and small illuminated panes
         # intact even though they cover very little of the whole texture.
         pixels = rgb.reshape(-1, 3)
@@ -186,23 +195,6 @@ def save_colour(rgb, path):
         palette = Image.fromarray(base[:len(base)//256*256].reshape(-1, 256, 3)).quantize(256)
         image = image.quantize(palette=palette, dither=Image.Dither.NONE)
     image.save(path, compress_level=7)
-
-
-def tower_colours(day, detail):
-    """Use the refined six-lane elevator shaft and double-height observation pod."""
-    from tower_detail import _expand
-    night = detail.at(0).copy()
-    for y, x, track, *_ in detail.guides:
-        night[:len(track), y, x] = track
-    sunlight = _expand(day)
-    # The daylight tower uses a coarser grid. Map surviving original faces
-    # unchanged and tint new glass, ribs, railing and sill geometry separately.
-    added = (night[..., 3] != 0) & (sunlight[..., 3] == 0)
-    added[(detail.level >= 318) & (detail.level <= 370)] = True
-    ink = night[added, :3].astype(float)
-    sunlight[added, :3] = np.clip(ink * .83 + (63, 78, 88), 0, 255)
-    sunlight[..., 3] = night[..., 3]
-    return sunlight, night
 
 
 def concourse_lights(day, night):
@@ -268,8 +260,8 @@ def buildings(mesh, day, night):
             from orbit_roofs import prepare_block
             d, n = prepare_block(mesh,name,d,n,x,y,unit)
         if name == 'tower':
-            d, n = tower_colours(d, night.tower_detail)
-            unit /= 2
+            from orbit_tower import tower_colours
+            d, n = tower_colours(d)
             role = 3
         elif name == 'stadium':
             # Regrade the uncovered seats instead of projecting the old roof.
@@ -665,9 +657,10 @@ def prepare(root):
         prepare_bake(tmp, root/'night')
 
 
-def build(root, output):
+def build(root, output, night_palette=None):
     from orbit_map import repair_map
     from orbit_union import add_union
+    from orbit_harbour_square import add_square
     from orbit_rail import rail_motion
     from orbit_roofs import add_roofs
     from orbit_streets import save_streets
@@ -687,20 +680,29 @@ def build(root, output):
     traffic, rail = rail_motion(mesh, traffic, day, night, placement, PITCH, ACTOR)
     poses = harbour_motion(mesh, traffic, placement, PITCH, ACTOR)
     train_lights(mesh, night, rail)
+    # Append the residential stacks after the pier furniture, keeping the
+    # existing draw order at the water's edge when the city is sorted.
+    add_square(mesh, placement, night)
     lights = [[round(k, 4) for k in row] for row in night.reflectors.tolist()]
     mesh.save(output, poses, dict(anchors=anchors, boats=vessels, lights=lights, rail=rail,
-                                  marineFirst=traffic.shape[1], marinePeriod=PERIOD))
+                                  marineFirst=traffic.shape[1], marinePeriod=PERIOD), night_palette)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=OUT)
     parser.add_argument('--ready', type=Path, help='Use matching day/ and night/ scene bakes')
+    palette = parser.add_mutually_exclusive_group()
+    original = OUT/'orbit-night.png'
+    palette.add_argument('--night-palette', type=Path, default=original if original.is_file() else None,
+                         help='Reuse an indexed palette (defaults to the packaged orbit-night.png)')
+    palette.add_argument('--fresh-night-palette', dest='night_palette', action='store_const', const=None,
+                         help='Recalculate colours across the whole city instead of matching the existing scene')
     args = parser.parse_args()
     if args.ready:
-        build(args.ready, args.output)
+        build(args.ready, args.output, args.night_palette)
     else:
         with TemporaryDirectory(prefix='toronto-orbit-') as directory:
             root = Path(directory)
             prepare(root)
-            build(root, args.output)
+            build(root, args.output, args.night_palette)

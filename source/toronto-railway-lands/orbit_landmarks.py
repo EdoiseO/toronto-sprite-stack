@@ -1,7 +1,7 @@
 """Signature architecture for the moving Toronto camera.
 
 The 2 m City survey fixes each site. Retain mapped podiums wherever possible
-and replace only the upper plates, then emit finer stepped volumes directly
+and replace only the upper plates, then emit stepped volumes directly
 into the same day/night atlas as the rest of the city. See LANDMARKS.md.
 """
 import math
@@ -18,6 +18,9 @@ SOUTH_BAY = 'CIBC Square · 81 Bay'
 NORTH_BAY = 'CIBC Square · 141 Bay'
 CANADA = 'Concord Canada House'
 SKY = 'SkyTower at Pinnacle One Yonge'
+# The two room types use authored light groups and trim. They bypass the
+# legacy per-pane colour pass and its extra luminous outlines in orbit.glsl.
+RESIDENTIAL, OFFICE = 25, 26
 PODIUM = {CANADA: 32, SKY: 22, SOUTH_BAY: 24, 'Survey block 461283': 24,
           NORTH_BAY: 30}
 
@@ -31,10 +34,11 @@ def on_podium(x, y):
 
 def reserve(mesh, name, heights, x, y):
     """Keep towers out of the generic wall and rooftop equipment passes."""
+    from orbit_harbour_square import PARCELS
     if name in PODIUM:
         replace = heights > 100
         base = PODIUM[name]
-    elif name in (NEW_HALL, OLD_HALL):
+    elif name in (NEW_HALL, OLD_HALL) or name in PARCELS:
         replace = heights > 0
         base = 0
     elif name.startswith('City block ') and 1011 < x.max() and x.min() < 1054:
@@ -57,6 +61,7 @@ class Model:
     def __init__(self, width, depth, height, unit=1):
         self.unit = unit
         self.ink = [(0, 0)]
+        self.rooms = ()
         self.cells = np.zeros((height, depth, width), np.uint8)
         j, i = np.indices((depth, width))
         self.x = (i + .5 - width/2)*unit
@@ -66,13 +71,28 @@ class Model:
         self.ink.append((day, night))
         return len(self.ink)-1
 
-    def emit(self, mesh, placement, x, y, z=0, yaw=-16, underside=False):
+    def emit(self, mesh, placement, x, y, z=0, yaw=-16, underside=False, *, role=1, fixtures=None):
         rgba = np.zeros((2, len(self.ink), 4), np.uint8)
         for i, pair in enumerate(self.ink[1:], 1):
             for j, colour in enumerate(pair):
                 rgba[j, i] = (colour >> 16, (colour >> 8) & 255, colour & 255, 255)
-        mesh.voxel(rgba[0][self.cells], rgba[1][self.cells],
-                   placement(x, y, z, yaw, self.unit), 1, underside=underside)
+        night = rgba[1][self.cells]
+        if self.rooms:
+            # Use the same short spill as Harbour Square. It can only reach
+            # cells on the same outward-facing wall as a lit room.
+            from fourth_night import _fixture_spill
+            lit = np.isin(self.cells, self.rooms)
+            night[lit, 3] = 254
+            spill = night.copy()
+            _fixture_spill(spill, self.unit)
+            night[..., :3] += np.rint(.65*(spill[..., :3]-night[..., :3])).astype(np.uint8)
+        if fixtures is not None:
+            # Fixed exterior lights keep their own ink, independent of the
+            # rooms and their spill. Both atlases use the same surface.
+            mask, rgb = fixtures
+            night[mask, :3] = rgb
+        mesh.voxel(rgba[0][self.cells], night,
+                   placement(x, y, z, yaw, self.unit), role, underside=underside)
 
 
 def city_hall(mesh, placement):
@@ -297,57 +317,97 @@ def flatiron(mesh, placement):
     model.emit(mesh, placement, 1034, -645.5, yaw=-27, underside=True)
 
 
-def cibc_square(mesh, placement, north):
-    """Fold the blue-grey glass on the two perpendicular Bay Street towers.
+def suites(model, face, along, seed, *, office=False):
+    """One choice per suite, on the same fixed floors as the survey blocks.
 
-    Measure the relief along each face in the same 48 m bays as crownLight
-    in clock/render.js. In sun, the folds reflect alternate bands of sky.
-    At dusk the shader's grazing lights follow those same diagonal seams.
+    Each gap is the jamb between groups of two to four 2 m cells. The
+    deterministic floor draw makes some floors busy and others fully dark.
     """
+    from midnight_lighting import _hash
+
+    if not model.rooms:
+        warm = model.colour(0x698597, 0xe3bd8d)
+        ivory = model.colour(0x8199a7, 0xf3dca9)
+        cool = model.colour(0x7592a6, 0xa7cbdc)
+        pale = model.colour(0x839ba9, 0xdde1da)
+        model.rooms = (cool, pale, warm, ivory) if office else (warm, ivory, cool, pale)
+    width = 10 if office else 8
+    bay = np.floor_divide(along+64, width).astype(int) + 41*face
+    jamb = ((along+64) % width) < 2
+    floors = np.arange((len(model.cells)+1)//2)
+    active = _hash(np.full_like(floors, seed), floors, 399421)
+    chance = np.select([active < .14, active < .32, active < .69],
+                       [0., .46, .29], .09)
+    if not office:
+        chance *= .87
+
+    def light(row, mask, k):
+        floor = k//2
+        if not chance[floor]:
+            return
+        lit = mask & ~jamb & (_hash(bay, floor, seed) < chance[floor])
+        tone = _hash(bay[lit], floor, seed+84011)
+        row[lit] = np.take(model.rooms, np.searchsorted([.41, .68, .88], tone))
+
+    return light
+
+
+def cibc_square(mesh, placement, north):
+    """Two offset roofs, folded glass and a single stepped diamond frame."""
     half_x, half_y, base, top = (43, 19, 30, 244) if north else (22, 38, 24, 242)
-    model = Model(2*half_x, 2*half_y, top-base)
-    x, y, a, c = model.x, model.y, model.cells, model.colour
+    model = Model(half_x, half_y, (top-base)//2, unit=2)
+    x, y, c = model.x, model.y, model.colour
     lower = 224 if north else 220
-    cobalt, sea = c(0x315976, 0x102333), c(0x447590, 0x142d42)
-    ice, silver = c(0x90b5c2, 0x2e465e), c(0x7094a9, 0x263f57)
-    white, rail = c(0xb1cdd4, 0x53748a), c(0x406279, 0x112334)
-    lit, cool = c(0x8caaba, 0xebb98a), c(0x6992ab, 0x96c9e8)
-    alloy, fan = c(0x98aab4, 0x3d5066), c(0x4c6371, 0x1d3546)
+    blue, sea = c(0x426076, 0x101e31), c(0x628198, 0x17273d)
+    rail, joint = c(0x41596b, 0x10192b), c(0x91a9b5, 0x39516b)
+    trim, alloy = c(0xb4c6cb, 0x455974), c(0x8d9ba6, 0x32415c)
+    fan = c(0x566a79, 0x1d2d46)
     u, v = abs(x)/half_x, abs(y)/half_y
-    tile = np.where(u > v, v*(1 if north else 2), u*(2 if north else 1))
-    along = np.where(u > v, y, x)
-    across = np.where(u > v, x, y)
+    end = u > v
+    repeat_x, repeat_y = (2, 1) if north else (1, 2)
+    fold_x, fold_y = abs((u*repeat_x) % 1-.5), abs((v*repeat_y) % 1-.5)
+    across = np.where(end, x, y)
+    face = 2*end + (across > 0)
+    light = suites(model, face, np.where(end, y, x), 8101+int(north), office=True)
+    side = np.where(end, half_x-abs(x), half_y-abs(y))
     short = x > 2 if north else y > -1
-    side = np.where(u > v, half_x-abs(x), half_y-abs(y))
-    # Clipped corners and the recessed joint leave two clearly legible
-    # crowns, one slightly shorter than the other at each address.
     notch = abs(x-2 if north else y+1) < 3
-    ridge = abs(tile % 1-.5)
-    for k, row in enumerate(a):
-        z = base+k
-        cycle = (z+.5-30)/48 % 1
+    ridge = np.where(end, fold_y, fold_x)
+    # Trace the same fold around clipped corners. Cover the outer cell
+    # and its one-step setback, never the deep wall between the two roofs.
+    stroke = .047
+    depth = 3+2*notch
+    faces = ((fold_x, max(stroke, repeat_x/half_x), half_y-abs(y) <= depth),
+             (fold_y, max(stroke, repeat_y/half_y), half_x-abs(x) <= depth))
+    braces = np.zeros_like(model.cells, dtype=bool)
+    for k, row in enumerate(model.cells):
+        z = base+2*k
+        cycle = (z+1-30)/48 % 1
         distance = ridge-abs(cycle-.5)
-        inset = (distance < .12).astype(int)+notch*2
+        inset = 2*(distance < 0) + notch*2
         valid = (side >= inset) & (u+v < 1.88) & (~short | (z < lower))
         bright = (distance > 0) ^ (cycle > .5) ^ (across < 0)
-        row[valid] = sea if z % 4 else cobalt
-        row[valid & bright] = ice if z % 4 else silver
-        row[valid & ((along % 6 < 1) | notch)] = rail
-        row[valid & (abs(distance) < .038)] = white
-        if z % 4 in (1, 2):
-            group = (along//4*17 + z//4*7 + (across > 0)*13 + z//16*11) % 31
-            lamp = valid & (group < 6) & (along % 6 > 1) & (abs(distance) > .055)
-            row[lamp & bright] = cool
-            row[lamp & ~bright] = lit if z//4 % 3 else cool
-        if z in (lower-1, top-1):
-            lid = valid & (short if z < top-1 else ~short)
-            row[lid] = white
+        row[valid] = blue
+        row[valid & bright] = sea
+        row[valid & notch] = rail
+        frame = abs(distance) < stroke
+        row[valid & frame & ~notch] = joint
+        if k % 2:
+            light(row, valid & ~frame & ~notch, k)
+        if z in (lower-2, top-2):
+            lid = valid & (short if z == lower-2 else ~short)
+            row[lid] = trim
             row[lid & (side > 3)] = alloy
             vent = lid & (side > 5) & (x % 12 < 7) & (y % 10 < 6)
             row[vent] = fan
-            row[vent & (x % 12 > 2) & (y % 10 > 2)] = silver
+        # Carry the line through the recessed seam. Skip roof hardware
+        # and occupied rooms, including the ones right beside the fold.
+        metal = (row == joint) | (row == rail) | (row == blue) | (row == sea)
+        for fold, width, skin in faces:
+            braces[k] |= metal & skin & (abs(fold-abs(cycle-.5)) <= width)
     origin = (732, -331) if north else (762, -171)
-    model.emit(mesh, placement, *origin, z=base)
+    model.emit(mesh, placement, *origin, z=base, role=OFFICE,
+               fixtures=(braces, (150, 201, 231)))
 
 
 def half_leaf(x, h):
@@ -364,47 +424,47 @@ def half_leaf(x, h):
 
 
 def canada_house(mesh, placement, west):
-    """The white/grey motif wraps the two towers and lines up from the SW."""
+    """Paired residential stacks with a shared leaf and two coloured caps."""
     centre = (-451, 171) if west else (-409, 133)
     width, depth, height = (24, 44, 232) if west else (42, 22, 204)
-    model = Model(width+4, depth+4, height-32)
-    x, y, a, c = model.x, model.y, model.cells, model.colour
-    glass, reflected = c(0x3a5770, 0x142136), c(0x64849b, 0x1e334e)
-    grey, white = c(0x778897, 0x283651), c(0xf2f0e9, 0x647795)
-    shadow, trim = c(0x344555, 0x141f30), c(0xb4c6d4, 0x4b6482)
-    lamp, cool = c(0x83a2ad, 0xf1bc82), c(0x6e8fa3, 0x9cc8ea)
-    vent, grille = c(0x516676, 0x26364c), c(0x8496a0, 0x37475e)
+    model = Model(width//2+2, depth//2+2, (height-32)//2, unit=2)
+    x, y, c = model.x, model.y, model.colour
+    glass, shade = c(0x587387, 0x152238), c(0x455e71, 0x101c2f)
+    grey, white = c(0x798b99, 0x1a2a40), c(0xc9cecf, 0x293c54)
+    trim = c(0xa6b5bd, 0x394d69)
+    cap = c(0x998bac, 0x495477) if west else c(0x6895c2, 0x466892)
+    vent, grille = c(0x556875, 0x223146), c(0x8896a0, 0x34455b)
+    end = abs(x)-width/2 > abs(y)-depth/2
     edge = np.maximum(abs(x)-width/2, abs(y)-depth/2)
-    tangent = np.where(abs(x)-width/2 > abs(y)-depth/2, y, x)
+    tangent = np.where(end, y, x)
+    face = 2*end + (np.where(end, x, y) > 0)
+    light = suites(model, face, tangent, 461096+int(west))
     balcony = (abs(y) if west else abs(x)) < 14
     # Express each guard on a single facade spanning both buildings.
-    # The steel balcony edges and the repeating leaf change together.
-    projected = x*.94+y*.34 + (-15 if west else 20)
-    half = abs(projected)*.49
-    for k, row in enumerate(a):
-        z = k+32
+    half = abs(x*.94+y*.34 + (-15 if west else 20))*.49
+    for k, row in enumerate(model.cells):
+        z = 32+2*k
         penthouse = z >= height-16
-        profile = edge < (-1.5 if penthouse else 0)
+        profile = edge < (-2 if penthouse else 0)
         if not penthouse:
             profile |= balcony & (edge < 2)
         row[profile] = glass
-        row[profile & (tangent % 5 < 3)] = reflected
+        row[profile & (end ^ (tangent % 12 < 4))] = shade
         if penthouse:
-            row[profile & (tangent % 3 < 1)] = trim
-            row[profile & (z % 5 == 1)] = shadow
-        elif z % 3 == 0:
+            row[profile & (tangent % 8 < 2)] = trim
+            if z in (height-6, height-4):
+                row[profile] = cap
+        elif k % 2 == 0:
             leaf = half_leaf(half, ((195-z) % 84)/2.4)
             row[profile] = grey
             row[profile & leaf] = white
         else:
-            bay = (tangent//3*19 + z//3*11 + z//18*7) % 37
-            row[profile & (bay < 9)] = lamp if z//3 % 4 else cool
-            row[profile & (tangent % 4 < 1)] = shadow
-        if z in (height-17, height-1):
+            light(row, profile, k)
+        if z in (height-18, height-2):
             row[profile] = trim
             row[profile & (edge < -3)] = grille
             row[profile & (edge < -5) & (x % 8 < 6) & (y % 10 < 7)] = vent
-    model.emit(mesh, placement, *centre, z=32)
+    model.emit(mesh, placement, *centre, z=32, role=RESIDENTIAL)
 
 
 def cap_quads(vertices):
@@ -425,61 +485,53 @@ def cap_quads(vertices):
 
 
 def sky_tower(mesh, placement):
-    """Twelve glazed faces, four setbacks and a translucent-looking crown."""
-    azimuth = np.radians(np.arange(15, 360, 30))
-    rotate = np.radians(-20)
-    basis = np.array([[math.cos(rotate), math.sin(rotate)],
-                      [-math.sin(rotate), math.cos(rotate)]])
-    ring = np.column_stack((np.cos(azimuth), np.sin(azimuth)))
-    centre = np.array([982, -85])
-    roof_texel = mesh.atlas([np.array([[172, 191, 203]], np.uint8),
-                             np.array([[57, 78, 104]], np.uint8)])
-    base = 22
-    for top, major, minor in [(66, 20, 25), (190, 19, 24), (284, 18, 22), (352, 17, 21)]:
-        xy = np.rint(((ring*[major, minor]) @ basis+centre)*8)/8
-        bottom = np.column_stack((xy, np.full(12, base)))
-        lid = np.column_stack((xy, np.full(12, top)))
-        for k, p in enumerate(bottom):
-            end = bottom[(k+1) % 12]
-            width = round(np.linalg.norm(end-p))
-            z, t = np.mgrid[base:top, :width]
-            day = np.empty((*z.shape, 3), np.uint8)
-            night = np.empty_like(day)
-            face = [0, 2, 1, 3, 0, 1][k % 6]
-            day[:] = [68+face*15, 97+face*16, 123+face*14]
-            night[:] = [17+face*4, 28+face*5, 45+face*6]
-            glass = (z % 3 != 0) & (z < 337)
-            bay = (k*2 + z//3*17 + t//3*7 + z//15*3) % 29
-            day[glass & (bay < 10)] += np.array([14, 19, 22], np.uint8)
-            day[glass & (bay > 25)] -= np.array([11, 13, 18], np.uint8)
-            night[glass & (bay < 6)] = (218, 170, 127)
-            night[glass & (bay == 6)] = (120, 173, 214)
-            day[~glass] = (158, 180, 194)
-            fin = (t == 0) | ((t == width-1) & (k % 3 == 0))
-            day[fin] = (217, 224, 224)
-            night[fin] = (62, 84, 108)
-            crown = (z > 337) & ((t % 3 == 0) | fin | (z > 349))
-            day[crown] = (225, 231, 227)
-            night[crown] = (120, 173, 221)
-            first = mesh.atlas([a.reshape(-1, 3) for a in (day, night)])
-            mesh.append(np.array([[p, end, lid[k]]]), width, top-base, first, 1)
-        if top == 352:
-            lid[:, 2] -= 6  # The upper fins screen a recessed rooftop.
-        mesh.append(np.asarray(list(cap_quads(lid))), 1, 1, roof_texel, 1)
-        base = top
-
-    roof = Model(22, 30, 5)
-    grille = roof.colour(0x586774, 0x1d2d40)
-    shell = roof.colour(0x8c9ca5, 0x334456)
-    silver = roof.colour(0xc6ccd0, 0x495368)
-    a, x, y = roof.cells, roof.x, roof.y
-    a[:2, abs(y) < 12] = shell
-    a[:5, abs(x) < 3] = silver
-    a[4, (abs(x) < 2) & (y % 4 < 3)] = grille
-    fans = np.hypot(abs(x)-7, abs(y % 8-4))
-    a[2:4, (fans < 3) & (abs(y) < 12)] = silver
-    a[3, (fans < 2) & (abs(y) < 12)] = grille
-    roof.emit(mesh, placement, 982, -85, 346, yaw=-20)
+    """A stepped twelve-sided tower with four setbacks and a recessed top."""
+    base, top = 22, 352
+    model = Model(20, 25, (top-base)//2, unit=2)
+    x, y, c = model.x, model.y, model.colour
+    glazed = np.array([c(0x476073, 0x121e32), c(0x637f92, 0x1b2941),
+                       c(0x516e82, 0x15243b), c(0x758d9d, 0x21314a)])
+    fascia = c(0x8798a6, 0x19273c)
+    silver, fin = c(0xbdc9ce, 0x374861), c(0xb2c8d2, 0x4a6785)
+    grille, shell = c(0x576573, 0x192738), c(0x86959e, 0x2a3951)
+    normals = np.radians(np.arange(0, 360, 30))[:, None, None]
+    # Intersect the twelve half-planes at each setback. The sides, roof
+    # and inside face of the parapet now share the very same stair steps.
+    for limit, major, minor in [(66, 20, 25), (190, 19, 24), (284, 18, 22), (352, 17, 21)]:
+        proj = (x/major)*np.cos(normals) + (y/minor)*np.sin(normals)
+        face = np.argmax(proj, axis=0)
+        u = np.radians(30*face)
+        along = -x*np.sin(u)+y*np.cos(u)
+        edge = (math.cos(math.pi/12)-np.max(proj, axis=0))*major
+        mask = edge >= 0
+        light = suites(model, face, along, 461331)
+        colours = glazed[np.take([0, 2, 1, 3, 0, 1], face % 6)]
+        for z in range(base, limit, 2):
+            k = (z-22)//2
+            row = model.cells[k]
+            if z >= 346:
+                row[mask & (edge < 2.)] = fin if z == 350 else silver
+                plant = (abs(x) < 11) & (abs(y) < 13)
+                if z == 346:
+                    row[plant] = shell
+                row[plant & (abs(x) < 3)] = silver if z < 350 else grille
+                fans = np.hypot(abs(x)-7, abs(y % 8-4))
+                if z == 348:
+                    row[plant & (fans < 3)] = silver
+                    row[plant & (fans < 2)] = grille
+            elif z == 344:
+                row[mask] = shell
+            elif z >= 338:
+                row[mask] = fascia
+                row[mask & (abs(along) < 1.5)] = silver
+            elif k % 2:
+                row[mask] = colours[mask]
+                light(row, mask, k)
+            else:
+                row[mask] = fascia
+                row[mask & (face % 3 == 2)] = glazed[3]
+        base = limit
+    model.emit(mesh, placement, 982, -85, z=22, yaw=-20, role=RESIDENTIAL)
 
 
 def build_landmarks(mesh, placement):

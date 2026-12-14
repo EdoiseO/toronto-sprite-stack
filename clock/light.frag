@@ -294,7 +294,7 @@ void main(){
         float on=1.-smoothstep(threshold-2.,threshold+2.,alt);
         float glow=(m==182?1.:smoothstep(.26,.59,N.r));
         vec3 quiet=min(N,vec3(.087,.124,.19));
-        vec3 windows=mix(quiet,windowLight(N,world,occupied),on);
+        vec3 windows=mix(quiet,windowLight(N,world,occupied,0u),on);
         city=mix(city,mix(windows,D,lit),glow*(1.-smoothstep(0.,7.,alt)));
         city+=(1.-lit)*crownLight(world,roof?1.:0.);
     }

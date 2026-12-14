@@ -103,6 +103,17 @@ const Toronto = (() => {
       ? .43*wave(4.5,8,18,23.95) + .42*wave(6,7.8,8.6,10.4) + .435*wave(14.5,16.8,18.3,20.3)
       : .53*wave(6,12.5,16,23.95) + .075*wave(16,19,20,22.8));
     const occupied = .52 + .48*wave(5,8.5,20,23.95);
+    // Evening occupancy is a visual estimate. Offices quiet earlier than
+    // hotel rooms and apartments. Retain lobby lamps through the night.
+    const tenancy = [
+      .33 + (weekday?.67:.28)*wave(5.5,8.25,17.75,22.75),     // offices
+      .47 + .47*wave(5,8,21.75,24),                          // hotels
+      .37 + .37*wave(5.5,7.5,8.5,10) + .62*wave(15,18,21,24),// homes
+      .49 + .45*wave(6,10,20,23.75)                          // public
+    ];
+    // An illustrative Bathurst Quay wash with a short fade to the
+    // 23:00 cutoff described in the local lighting demonstration.
+    const siloLight = wave(12,14,22.94,23);
     // Solar declination is continuous at New Year. Account for seasonal lag.
     const year = date.getUTCFullYear();
     const phase = ((ms-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1)))*Math.PI*2;
@@ -111,7 +122,7 @@ const Toronto = (() => {
     const spring = smooth(.89,.998,Math.cos(phase-2.13));
     const name = s.alt < -8 ? 'Night' : s.alt < -1 ? 'Blue hour' :
       s.alt < 4 ? (s.rising?'Dawn':'Dusk') : s.alt < 12 ? 'Golden hour' : (s.rising?'Morning':'Afternoon');
-    return {...p, ...s, traffic, occupied, winter, autumn, spring, name,
+    return {...p, ...s, traffic, occupied, tenancy, siloLight, winter, autumn, spring, name,
       lights:illumination(p.date,h,s.alt)};
   }
   // The live player can evaluate just the mechanical motion on every

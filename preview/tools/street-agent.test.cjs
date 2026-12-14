@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {all,modelId,page}=require('./street-review.cjs');
 const q=require('./street-queue.cjs')();
-const {start,finish,pick,body,sync,links,main}=require('./street-agent.cjs');
+const {start,finish,pick,body,sync,links,main,template}=require('./street-agent.cjs');
 const p=all.find(p=>p.street==='Front Street West'&&p.stop===15);
 const model=modelId(),now=Date.now(),ticket={model,key:p.key,token:'0'.repeat(32)};
 const source='https://example.org/study',date='2025-08';
@@ -11,9 +11,11 @@ const review={
   result:'fix',confidence:'medium',next:'Inspect the setback behind the entrance.',
   roof:{model:'Flat roof with raised vents.',reference:'A terrace breaks up the roof.',source,date},
   A:{day:'Two brick wings face the street.',night:'The corner windows are warm.',
-    reference:'The corner appears recessed.',source,date},
+    reference:'The corner appears recessed.',source,date,
+    afterDark:[{building:'Corner office',condition:'ordinary',reference:'From the west only the first two floors light up.',source,date}]},
   B:{day:'A low arcade faces the tracks.',night:'The dome is purple behind it.',
-    reference:'An arcade is visible above the wall.',source,date}
+    reference:'An arcade is visible above the wall.',source,date,
+    afterDark:[{building:'Arcade',condition:'ordinary',reference:'The covered walkway is softly lit from below.',source,date}]}
 };
 
 function row(id,user,markdown,ms=now){
@@ -91,6 +93,49 @@ test('rejects fabricated status strings, corrupt payloads and incomplete reports
   const missing={...review,roof:{...review.roof,reference:'Roof not visible.',source:'',date:''}};
   assert.throws(()=>q.validate(missing),/HTTPS/);
   assert.equal(q.validate({...missing,result:'unclear'}).result,'unclear');
+});
+
+test('new reports distinguish model captures, daytime references and real light on each building',()=>{
+  const blank=template();
+  assert.notEqual(blank.A.afterDark[0],blank.B.afterDark[0]);
+  assert.equal(q.nightDue(q.validate(review)),false);
+  const testA=afterDark=>q.validate({...review,A:{...review.A,afterDark}});
+  for(const a of [[],undefined,[null]])assert.throws(()=>testA(a),/afterDark/);
+  const [check]=review.A.afterDark;
+  assert.throws(()=>testA([{...check,reference:review.A.night}]),/own real-world/);
+  assert.throws(()=>testA([{...check,reference:review.A.reference}]),/own real-world/);
+  assert.throws(()=>testA([{...check,source:'https:\/\/example.org/?key=private'}]),/HTTPS/);
+  assert.throws(()=>testA([{...check,date:''}]),/YYYY/);
+  assert.throws(()=>testA([{...check,building:''}]),/building/);
+  assert.throws(()=>testA([{...check,source:''}]),/HTTPS/);
+  const markdown=body(p,ticket,'fix',q.validate(review));
+  assert.match(markdown,/Corner office · \[Night source · 2025-08\]/);
+  assert.doesNotMatch(markdown,/Night check open/);
+  assert.equal(q.decode(row(1,10,markdown)).nightDue,false);
+  assert.throws(()=>q.encode({text:'x'.repeat(36000)}),/Shorten/);
+});
+
+test('night gaps are reportable but cannot certify ordinary lighting for the stop',()=>{
+  for(const condition of ['event','partial','missing']){
+    const check={building:'Second tower',condition,reference:'Regular crown lighting is unverified from the south.',
+      ...(condition==='missing'?{}:{source,date})};
+    const report={...review,B:{...review.B,afterDark:[...review.B.afterDark,check]}};
+    const markdown=body(p,ticket,'fix',q.validate(report));
+    assert.match(markdown,/Night check open/);
+    assert.equal(q.decode(row(1,10,markdown)).nightDue,true);
+    assert.throws(()=>q.validate({...report,result:'match'}),/ordinary night/);
+  }
+});
+
+test('historic reports remain readable but their night checks stay open',()=>{
+  const old=structuredClone(review);
+  delete old.A.afterDark;
+  assert.equal(q.decode(row(1,10,q.encode({...ticket,state:'fix',review:old}))),undefined);
+  delete old.B.afterDark;
+  assert.throws(()=>q.validate(old),/afterDark/);
+  const item=q.decode(row(1,10,q.encode({...ticket,state:'fix',review:old})));
+  assert.equal(item.nightDue,true);
+  assert.equal(item.review.A.night,old.A.night);
 });
 
 test('a previous city build keeps its report link without covering the new model',()=>{

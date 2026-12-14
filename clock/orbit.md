@@ -10,7 +10,13 @@ The [landmark models](../source/toronto-railway-lands/LANDMARKS.md) add a workin
 
 Curve length, corner speed and release timing at signals control gaps between cars. Event traffic gets a fixed weight for each trip. A car approaching the ballpark stays visible when it crosses a city block. Through traffic on the Gardiner gets 42% of the local boost. In 3D, the road timer integrates a weather multiplier, while trains, boats and the tower use separate clocks. This is a visual model of traffic. There is no live road feed.
 
+Find **Harbour Square · Towers** in Places to see the [four stepped waterfront towers](../source/toronto-railway-lands/HARBOUR-SQUARE.md). Their terraces, walls and grouped room lights share the same two-metre grid.
+
+The [skyline guide](../source/toronto-railway-lands/LANDMARKS.md#the-six-tower-review) locates the six towers that use the same building art direction. Check them in the clear evening light before trying storms or snow.
+
 ## Night landmarks
+
+[See the Bay Street crossings](http://127.0.0.1:8053/#harbour?at=2026-12-14T00:10Z&pose=747,-256,142,10,32,574&boards=off) on the local player. Add `&boards=off` to a dated scene link to keep the floating scoreboard clear of the model. Choosing an event or enabling **Show scoreboards** brings it back. This option does not change the saved preferences.
 
 In **Places**, search for **TD**, **BMO**, **Gardiner**, **Toronto sign** or **Canada Life**. Each result has its own close view. Turn the camera to see the sign from the street or above the roof. To keep the camera while changing the illumination, choose **Current view** in **Lights**.
 
@@ -43,12 +49,14 @@ Every ferry decelerates at both landings. The hull holds its heading as the prop
 The packaged player already includes the geometry. Regenerating the scene uses Python with NumPy and Pillow, plus a C++17 compiler available as `c++`. Run these commands from the repository root.
 
 ```sh
-python3 source/toronto-railway-lands/orbit_export.py
+python3 source/toronto-railway-lands/orbit_export.py --night-palette clock/data/orbit-night.png
 node --test clock/harbour.test.cjs
 python3 clock/build.py
 ```
 
 The first command uses temporary day and night bakes and writes the `orbit*` assets and `streets.json` in `clock/data`. Use `--output DIRECTORY` for a comparison build. A directory with the matching `day/` and `night/` bakes created by `orbit_export.prepare` can be reused with `--ready DIRECTORY`.
+
+The exporter reuses the packaged night palette by default to keep nearby windows stable. Use `--night-palette PATH` to match a different indexed image. Use `--fresh-night-palette` for a deliberate city-wide change. A checkout without a packaged palette automatically builds one.
 
 ## Asset layout
 
@@ -68,6 +76,8 @@ The two face atlases are 4,096 texels wide. A patch may cross a row boundary. St
 [build.py](build.py) keeps the palette indices of the ground, unlit ground and night faces as single-channel images. The GPU loads each into an R8 texture and resolves RGB through the matching row of a shared 256-column palette. This preserves the exported colours and saves about 117 MiB of texture storage at the current atlas sizes.
 
 Role 8 separates Union Station's train shed from the main building so the train view can reveal the platforms. Role 9 selects the [arena LED signs](lights.md). Starting at `railLightStart`, one light patch per carriage shares the same pose as the train. The red channel encodes the pattern of carriage windows, green the cab beam and blue the reverse beam. After sunset the renderer adds these patches over the ballast. Bridges, structures and vehicles in front of the tracks occlude their light.
+
+Role 3 is the [CN Tower](lights.md#cn-tower). Its 320 layers keep the original artwork’s finer pitch. The shaft glass selects the lift channels. Roles 25 and 26 carry grouped residential and office windows. Their light follows occupancy for the selected hour. The facade already contains the bays and trim, so the shader skips the generic window grid and crown effects for these roles.
 
 The remaining bytes hold `samples × actors` poses in row-major order. Each pose has four signed 16-bit integers covering east, south, heading and flags. Position is in eighths of a metre. Heading maps ±32767 to ±π radians. Roads use a one-minute motion loop, [trains](rail.md) follow distance along the track, and boats use `marinePeriod` seconds beginning at column `marineFirst`. For boats the low eight flag bits control wake length. Bits 8, 10 and 11 indicate reverse, seasonal service and sailboat. Each wake shares its hull's column with the high bit of the quad role set.
 

@@ -1,0 +1,74 @@
+[
+  {
+    "label": "RBC Centre",
+    "x": 102,
+    "y": -335,
+    "note": "155 Wellington W · Side B. The south face needs a small blue and gold RBC shield near its west edge. Keep the raised glass edge along Simcoe. Check the other faces separately.",
+    "url": "https://www.kpf.com/project/rbc-centre",
+    "street": "Wellington Street West",
+    "stop": 17
+  },
+  {
+    "label": "CIBC Square · 81 Bay",
+    "x": 762,
+    "y": -171,
+    "note": "Bay Street · 16 A. The December 2025 clip shows red lettering and a diamond below the higher roof. Check the adjacent face at 0:09. Preserve the stepped diamonds and dark seam.",
+    "url": "https://maps.app.goo.gl/qabH3NzTjwsSGVQU8",
+    "street": "Bay Street",
+    "stop": 16
+  },
+  {
+    "label": "CIBC Square · 141 Bay",
+    "x": 732,
+    "y": -331,
+    "note": "Bay Street · 13 A. Check this tower north of the tracks against a recent elevated view. The 2025 clip predates occupation of this building. Verify signs on each face independently.",
+    "url": "https://wilkinsoneyre.com/projects/cibc-square-toronto-1",
+    "street": "Bay Street",
+    "stop": 13
+  },
+  {
+    "label": "Hilton Toronto",
+    "x": 137,
+    "y": -823,
+    "note": "145 Richmond W · Side B. The Hilton wordmark appears blue in the aerial. Compare with dusk lettering in the City reference. Check the angle and date before choosing the lit colour.",
+    "url": "https://www.toronto.ca/legdocs/mmis/2026/sb/bgrd/backgroundfile-287864.pdf#page=52",
+    "street": "Richmond Street West",
+    "stop": 25
+  },
+  {
+    "label": "Sheraton Centre Toronto",
+    "x": 242,
+    "y": -945,
+    "note": "123 Queen W · Viewed from Richmond, side A. Match the pale Sheraton letters on the upper wall. Check for a separate round emblem from Queen West 29 B.",
+    "url": "https://www.toronto.ca/legdocs/mmis/2026/sb/bgrd/backgroundfile-287864.pdf#page=46",
+    "street": "Richmond Street West",
+    "stop": 27
+  },
+  {
+    "label": "Exchange Tower",
+    "x": 313,
+    "y": -650,
+    "note": "130 King W · Side A. Check the white ribs, raised mechanical roof and two red marks from York 6 A. National Bank is a possible match. Find a dated roof view to confirm.",
+    "url": "https://fcpex.ca/building-info",
+    "street": "King Street West",
+    "stop": 29
+  },
+  {
+    "label": "EY Tower",
+    "x": 365,
+    "y": -825,
+    "note": "100 Adelaide W · Side A. Keep the triangular fold above the Concourse entrance. Check the small white EY letters and yellow slash high on the south face from Sheppard 2 B.",
+    "url": "https://www.kpf.com/project/ernst-young-tower",
+    "street": "Adelaide Street West",
+    "stop": 30
+  },
+  {
+    "label": "315–325 Front West",
+    "x": -223,
+    "y": -75,
+    "note": "Front Street West · 15 B. An earlier private review found two offices sharing one tall roof. Check the split in the current build, including the lower connection and the two street entrances.",
+    "url": "https://www.toronto.ca/legdocs/mmis/2025/te/bgrd/backgroundfile-254256.pdf#page=12",
+    "street": "Front Street West",
+    "stop": 15
+  }
+]

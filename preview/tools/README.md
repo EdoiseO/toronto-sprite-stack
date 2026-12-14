@@ -22,6 +22,21 @@ node preview/tools/proof-crests.cjs ../Toronto-scoreboard.html
 - The roof check holds all other movement still at 13:00 and 23:00. It compares the stadium pixels on the way out and back and counts repeated steps for each renderer.
 - The [club sheet inspector](../../clock/board.md) runs in a local HTML file. Its generator needs only Node.js and the checked-in artwork. It makes no requests to the leagues.
 
+## Render one building
+
+Follow the [per-building checklist](../../AGENTS.md#render-every-building-you-change). Build the player before editing and again after exporting the revised city. Use separate folders and your own local builds. Copy the six numbers after `pose=` in the building’s scene link. The first camera should show the whole building. The example uses RBC Centre.
+
+```sh
+node preview/tools/render-building.cjs ../before ../after ../wellington-check \
+  "155 Wellington Street West" 102,-335,105,159,29,296 \
+  roof=90,-333,148,20,75,171 entrance=101,-367,7,192,30,76 \
+  opposite=102,-335,155,324,30,206
+```
+
+Open `../wellington-check/index.html` locally. Each address needs a fresh output folder. The tool saves pairs for the close camera and the wide harbour at desktop and simulated phone sizes. It also saves desktop pairs for each optional camera. Use the roof and entrance cameras when those features change. Every pair uses clear skies, Smooth quality, hidden boards and the same animation time. The times are 13:00, 16:46 and 19:10 in Toronto on 13 December 2026.
+
+The offline capture saves settings, scene fragments and the SHA-256 of each web build’s index in `renders.json`. The index includes the hashed asset names. Keep the images local. Record independent real-world day and night references, watch both full orbits, check the dusk transition and measure frame timing in the running player. Still images cannot verify motion or performance.
+
 ## Render films and stills
 
 ```sh

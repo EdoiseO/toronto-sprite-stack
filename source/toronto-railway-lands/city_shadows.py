@@ -75,6 +75,11 @@ def enhance(scene):
     _shade_pavement(scene,cover)
     import city_parks
     city_parks.enhance(scene,top,PITCH)
+    shade_buildings(scene,top,cover)
+
+
+def shade_buildings(scene,top,cover):
+    """Shade the requested buildings against a precomputed neighbourhood."""
     west,north,_=scene.meta['ground']
     # Build the wall lighting at the original art pitch. Sky and shadows
     # are stepped in four levels. Keep the tower and stadium's own circuits.

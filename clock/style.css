@@ -176,6 +176,9 @@ dialog li a{font-size:12px;color:var(--ash);padding:6px}
 @media(max-width:440px){#trainStrip{gap:0}#trainNote{max-width:33vw}#trains{padding-inline:5px}#watchTrain{padding-inline:6px;margin:0}}
 
 #lightPanel{width:min(460px,94vw)}
+#aquariumOptions{padding-top:13px;border-top:1px solid #ffffff21}
+#sharkLights{max-width:100%}
+#sharkView{width:100%;justify-content:center;color:#9ee1ff;margin-top:9px}
 #lightGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:14px 0}
 #lightGrid button{justify-content:flex-start;gap:11px;text-align:left;white-space:normal;padding:10px}
 #lightGrid canvas{width:30px;height:46px;image-rendering:pixelated;flex:none}

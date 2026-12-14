@@ -56,8 +56,8 @@ function pick(pool,board,recheck){
 
 function template(){
   const ref={reference:'',source:'',date:''};
-  return {result:'',confidence:'',roof:{model:'',...ref},A:{day:'',night:'',...ref},
-    B:{day:'',night:'',...ref},next:'',image:''};
+  const side=()=>({day:'',night:'',...ref,afterDark:[{building:'',condition:'',...ref}]});
+  return {result:'',confidence:'',roof:{model:'',...ref},A:side(),B:side(),next:'',image:''};
 }
 
 function links(p){
@@ -76,6 +76,7 @@ function body(p,ticket,state,review){
   if(review){
     const plain=s=>s.replace(/([\\\x60*_[\]()~|#!])/g,'\\$1');
     output.push('','**'+review.confidence+' confidence** · '+plain(review.next));
+    if(q.nightDue(review))output.push('','**Night check open.** Some ordinary lighting still needs a real reference.');
     if(review.image)output.push('','![Model views]('+review.image+')');
     for(const name of ['roof','A','B']){
       const row=review[name],side=p.sides[name==='A'?0:1];
@@ -85,6 +86,10 @@ function body(p,ticket,state,review){
       else for(const key of ['day','night'])output.push('- ['+(key==='day'?'Day':'Night')+']('+publicPlayer+side[key]+') · '+plain(row[key]));
       const source=row.source?'[Reference · '+row.date+'](<'+row.source+'>)':'Reference unavailable';
       output.push('- '+source+' · '+plain(row.reference));
+      for(const check of row.afterDark||[]){
+        const link=check.source?'[Night source · '+check.date+'](<'+check.source+'>)':'Night source missing';
+        output.push('- '+plain(check.building)+' · '+link+' · '+check.condition+' · '+plain(check.reference));
+      }
     }
     output.push('','Links open the public player, which can lag the reviewed model. This is a community observation.');
   }
@@ -167,7 +172,8 @@ async function main(argv,api=github){
   const model=modelId();
   if(action==='status'&&!args.length){
     const board=sync(api,model);
-    console.log(JSON.stringify({model,tracker:q.url,...board.counts,earlierModels:board.previous.size},null,2));return;
+    const nightDue=[...board.reports.values()].filter(r=>r.nightDue).length;
+    console.log(JSON.stringify({model,tracker:q.url,...board.counts,nightDue,earlierModels:board.previous.size},null,2));return;
   }
   if(!dir||!['start','capture','finish','release'].includes(action)||
      flags.some(x=>!['--share','--capture','--recheck'].includes(x))||

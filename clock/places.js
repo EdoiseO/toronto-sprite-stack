@@ -2,7 +2,7 @@
 // streets, show the surveyed centreline through bridges and behind buildings.
 const Places=(()=>{
   const landmarks=typeof module!=='undefined'?require('./landmarks.js'):Landmarks;
-  function entries(anchors,streets){
+  function entries(anchors,streets,study=false){
     const {tower,stadium,station,aquarium,hotel,roundhouse,mtcc_north}=anchors;
     const locations=[
       ['CN Tower',tower,553,1140,8,30],
@@ -20,6 +20,7 @@ const Places=(()=>{
       ['Toronto City Hall',[254,-1214],96,278,16,35],
       ['Old City Hall · Clock Tower',[432,-1081],88,238,-26,51],
       ['Gooderham Building · Flatiron',[1034,-645.5],30,94,78,55],
+      ['Harbour Square · Towers',[712,291],122,436,23,42],
       ['Harbour Plaza',[651,79],240,690,7,50],
       ['Maple Leaf Square',[522,6],188,580,32,58],
       ['ICE Condominiums',[426,85],237,602,21,51],
@@ -56,7 +57,7 @@ const Places=(()=>{
       ['Tembo, Mother of Elephants',[649.04,-591.01,10],[649.04,-591.01,2,119,54,41]],
       ['The Pasture',[396.53,-537.56,14],[396.53,-537.56,2,20,49,59]]
     ];
-    for(const [name,point,pose] of [...landmarks.sites,...stationWalk])entries.push({name,point,pose});
+    for(const [name,point,pose] of [...landmarks.sites,...landmarks.signs(study),...stationWalk])entries.push({name,point,pose});
     for(const [name,[[x,y,z],...segments]] of Object.entries(streets)){
       entries.push({name,point:[x,y,z],pose:[x,y,23,0,78,655],segments});
     }
@@ -74,9 +75,9 @@ const Places=(()=>{
 })();
 if(typeof module!=='undefined')module.exports=Places;
 
-function placeControls(anchors,streets,go){
+function placeControls(anchors,streets,go,study=false){
   const $=k=>document.getElementById(k),dialog=$('placePanel'),filter=$('placeFilter');
-  const names=Places.entries(anchors,streets),list=$('placeList'),input=$('placeSearch');
+  const names=Places.entries(anchors,streets,study),list=$('placeList'),input=$('placeSearch');
   const label=$('placeLabel'),mark=$('placeMarker'),lookup=$('verifyPlace');
   const trace=$('streetOverlay'),line=trace.querySelector('path');
   let active;

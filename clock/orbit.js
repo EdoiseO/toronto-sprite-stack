@@ -20,7 +20,7 @@ if(typeof module!=='undefined')module.exports={harbourState,clockHands};
 async function orbitRenderer(canvas,spec,{printSize=false}={}){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true});
   if(!gl)throw Error('WebGL 2 unavailable');
-  const meta=spec.meta;
+  const meta=spec.meta,study=!!meta.facades;
   const firstCar=meta.rail?.map(t=>t.first)||[65535,65535,65535,65535];
   let paths;
   const chunks=spec.shader.split(/^\/\/ @(\w+)\s*$/m);
@@ -31,14 +31,15 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
     const p=gl.createProgram();
     for(const [type,s] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
       const shader=gl.createShader(type);
-      gl.shaderSource(shader,header+s);gl.compileShader(shader);
+      gl.shaderSource(shader,header+(study?'\n#define DISTRICT_STUDY\n':'')+s);
+      gl.compileShader(shader);
       if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
       gl.attachShader(p,shader);gl.deleteShader(shader);
     }
     gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
-    const u={},names=['ground','dark','shoreMap','material','glow',null,'actors','shadowMap','palette'];
+    const u={},names=['ground','dark','shoreMap','material','glow',null,'actors','shadowMap','palette','marquees'];
     for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
       const key=gl.getActiveUniform(p,i).name;
       u[key]=gl.getUniformLocation(p,key);
@@ -50,7 +51,8 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
   const lighting=source.lighting.replace('/*ARCHITECTURE*/',architectureGLSL)
     .replace('/*TOWER*/',towerGLSL);
   const city=create(mesh,lighting+source.faces),shadow=create(mesh,source.shadow);
-  const signs=Landmarks.bind(gl,create(source.signs,lighting+source.signLight));
+  const updateScreens=study?await Marquees.atlas(gl):()=>0;
+  const signs=Landmarks.bind(gl,create(source.signs,lighting+source.signLight),study);
   const solidCount=meta.railLightStart??meta.quads;
   const pools=solidCount<meta.quads?create(mesh,source.pools):null;
   const land=create(screen,lighting+spec.lake+source.terrain),weather=create(source.particles,source.tint);
@@ -83,7 +85,7 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
     const bytes=await new Response(stream).arrayBuffer();
     const size=28*meta.quads;
     if(bytes.byteLength!==size+8*meta.actors*meta.samples)throw Error('Incomplete city geometry');
-    Landmarks.shape(bytes,meta.quads);
+    Landmarks.shape(bytes,meta.quads,meta.facades);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes,0,size),gl.STATIC_DRAW);
     vao=instances(0);
@@ -189,8 +191,11 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
         waterState.direction[1]*waterState.roughness,p.ice,p.hail);
       gl.uniform4f(u.activity,m.traffic,m.crowd,m.event,waterState.ice);
       gl.uniform1f(u.occupied,m.occupied);
+      if(u.tenancy)gl.uniform4fv(u.tenancy,m.tenancy);
+      gl.uniform1f(u.siloLight,m.siloLight);
       if(u.dialHands)gl.uniform4fv(u.dialHands,clockHands(m.hour));
       gl.uniform1i(u.arenaProgram,m.arena||0);
+      gl.uniform1i(u.sharkMode,m.sharks||0);
       gl.uniform1f(u.seconds,time);gl.uniform1f(u.waterLevel,waterState.level);
       gl.uniformMatrix3fv(u.solarBasis,false,solar);
       gl.uniform4fv(u.pose,roof);gl.uniform1f(u.sampleTime,((m.roadTime??time)%60)*meta.hz);
@@ -217,6 +222,7 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,3*90*4);
       gl.depthMask(true);gl.disable(gl.BLEND);
     }
+    const art=updateScreens(m.marquees);
     const key=[e,s,m.alt,m.aperture,m.cutaway].join(',');
     if(stamp!==key&&m.alt>-2){
       gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFBO);gl.viewport(0,0,shadowSize,shadowSize);
@@ -225,7 +231,7 @@ async function orbitRenderer(canvas,spec,{printSize=false}={}){
       signs(use,2,m,moving);
       stamp=key;
     }
-    const reflect=[key,...camera,m.framing,m.lights?.theme,m.lights?.show,m.lights?.fireworks,p.kind,p.cloud,p.cover,waterState.level,waterState.ice,moving,m.event,m.arena,m.occupied,Math.floor(time*(b.extent[0]<650||m.lights?.fireworks?12:4))].join(',');
+    const reflect=[key,art,...camera,m.framing,m.lights?.theme,m.lights?.show,m.lights?.fireworks,p.kind,p.cloud,p.cover,waterState.level,waterState.ice,moving,m.event,m.arena,m.sharks,m.occupied,m.tenancy,m.siloLight,Math.floor(time*(b.extent[0]<650||m.lights?.fireworks?12:4))].join(',');
     if(lastReflection!==reflect&&waterState.ice<1){
       gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorFBO);gl.viewport(0,0,canvas.width>>1,canvas.height>>1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
