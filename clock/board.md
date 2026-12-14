@@ -10,7 +10,21 @@ Scotiabank Arena has both [December 29 orchestra performances](https://www.scoti
 
 Each venue gets one board. When two would overlap, the selected fixture takes priority. When a bubble approaches the CN Tower or a camera control, it slides sideways while its pointer stays over the same venue. Close crops can trigger Compact or hide the board. On a narrow Classic view the stadium badge leaves the CN Tower visible. The train camera and the New Year fireworks keep upcoming boards out of view. Pausing motion freezes the bob and the animation inside the board. Reduced motion starts paused.
 
-**Projected** describes a scheduled game or concert during its estimated time window. Green **Live** and score digits require a recent, explicit MLB status check. The schedule and all artwork work offline. The confetti effect illustrates baseball activity when the roof is open.
+## Scores
+
+[**Scores**](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#scores) shows the last started home matchup for each of the Maple Leafs, Raptors and Blue Jays in the loaded schedule. A click opens its venue. The visitor is always on the left. **Live** uses a recent score report, with period, quarter or inning where available. **Final** keeps the result after the estimated game window, including overnight until 06:00 Toronto time for late starts. Older games are available in the schedule. Selecting an event before its start, using the time slider or running a tour plays a separate illustration. **Projected** describes that estimated time window or a game without a confirmed status.
+
+On the web, the clock checks today’s Toronto home dates on load, including games added since the snapshot. It checks active games roughly every 30 seconds. Browsing **Scores** also loads the most recent home fixture for each league. **Refresh** requests an update. Finished games stop polling. Delays and suspensions back off, hidden tabs stop, and failures retry with increasing delays. After two minutes unconfirmed in-game numbers are labelled **Last score**. A final is never replaced by an older live response. League feeds can lag behind play. Game times use Toronto civil dates, even across UTC midnight. Doubleheaders use separate MLB game IDs.
+
+The sliders button controls **Automatic scores** for this browser. Standalone files start with automatic checks off. With updates off, **Refresh** is still available. The schedule, artwork, roof and sample game continue to work offline. Confetti illustrates an active baseball game under an open roof. It does not identify a scoring play.
+
+### Deploy and verify
+
+Run `python3 clock/build.py --worker dist` to build `dist/client` and `dist/server/index.js`. Serve the client files at the web root and route `GET /api/scores/{NHL|NBA|MLB}/YYYY-MM-DD` to the Worker. Static exports and the local player read that path at the [public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site). A Worker build reads it from its own origin. No player API key or account is required.
+
+The [score service](score-worker.mjs) uses the [NHL scoreboard](https://api-web.nhle.com/v1/score/2026-12-13), [ESPN NBA](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261207), [MLB Stats API](https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=141&hydrate=team,linescore&date=2026-09-27) and [ESPN NHL backup](https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261213). It accepts only the three leagues and an ISO date, discards other clubs’ fixtures and sends no viewer cookies or authorization to the providers. A shared edge cache can retain active answers for 15 seconds and finals for five minutes. Providers may change format or availability. No continuous feed, score history database or push notifications run in the background.
+
+Run `node --test clock/scores.test.cjs clock/scene.test.cjs` to exercise the providers, status transitions, venue filtering, interruptions, retries and late games. With Playwright available, `node preview/tools/score-check.cjs dist/client` uses controlled responses to check the real board and the phone layout, including recovery after a failed refresh.
 
 ## Team artwork and portfolio exports
 

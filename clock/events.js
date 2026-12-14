@@ -1,7 +1,8 @@
-// An offline fixture never asserts a live score. Only an explicit read of MLB's
-// current game state can light the LIVE indicator. Times below are Toronto local.
+// Scheduled phases are illustrative. Verified reports belong to one game
+// and never advance the simulated timeline during a tour or a replay.
 const Events=(()=>{
   const T=typeof module!=='undefined'?require('./solar.js'):Toronto;
+  const scores=typeof module!=='undefined'?require('./scores.js'):Scores;
   const stadium=[-170.3575,102.0361,82], arena=[646,-96,52];
   function fixtures({opponents,nearby}){
     const rows=Object.entries(opponents).map(([utc,[id,code,name]])=>({
@@ -14,14 +15,41 @@ const Events=(()=>{
       rows.push({start:T.atTime(T.day(date),hour+minute/60),league,code,name,park,
         url:park?'https://www.mlb.com/bluejays/tickets/concerts':arenaPage?info+'/detail/'+arenaPage:info});
     }
-    return rows.sort((a,b)=>a.start-b.start).map(row=>{
-      const park=row.park??(row.league==='MLB');
-      const home={MLB:'Blue Jays',NHL:'Maple Leafs',NBA:'Raptors',AHL:'Marlies'}[row.league];
-      const {date,time}=T.civil(row.start);
-      return {...row,park,date,time,home:home?'Toronto '+home:null,venue:park?'Rogers Centre':'Scotiabank Arena',
-        title:home?row.name+' at Toronto '+home:row.name,anchor:park?stadium:arena,
-        end:row.start+(row.league==='NBA'?150:180)*60000};
-    });
+    return rows.sort((a,b)=>a.start-b.start).map(fixture);
+  }
+  function fixture(row){
+    const park=row.park??(row.league==='MLB');
+    const home={MLB:'Blue Jays',NHL:'Maple Leafs',NBA:'Raptors',AHL:'Marlies'}[row.league];
+    const {date,time}=T.civil(row.start);
+    return {...row,park,date,time,home:home?'Toronto '+home:null,venue:park?'Rogers Centre':'Scotiabank Arena',
+      title:home?row.name+' at Toronto '+home:row.name,anchor:park?stadium:arena,
+      end:row.start+(row.league==='NBA'?150:180)*60000};
+  }
+  // Extra home dates, including playoff games, can arrive after the snapshot.
+  // Keep a stable object for the selected card and any open preview.
+  function merge(rows,games){
+    let changed=false;
+    for(const {report,...game} of games){
+      if(!game.name||typeof game.name!=='string')continue;
+      const existing=rows.find(r=>scores.key(r)===report.key);
+      if(existing){
+        // Preserve selection and venue links when the first pitch moves.
+        if(existing.start!==game.start){
+          Object.assign(existing,fixture({...existing,start:game.start}));
+          changed=true;
+        }
+        continue;
+      }
+      const url=game.league==='MLB'?'https://www.mlb.com/gameday/'+game.id:
+        'https://www.scotiabankarena.com/events';
+      rows.push(fixture({...game,url}));changed=true;
+    }
+    if(changed)rows.sort((a,b)=>a.start-b.start);
+    return changed;
+  }
+  function latest(rows,now){
+    return scores.leagues.map(league=>rows.findLast(r=>r.league===league&&r.start<=now))
+      .filter(Boolean).sort((a,b)=>b.start-a.start);
   }
   // Show past matches as a separate group during a search. A date by
   // itself still browses forward. Search phrases can omit accents and dashes.
@@ -41,22 +69,31 @@ const Events=(()=>{
     }
     return {later,earlier};
   }
-  function venues(rows,date,time,preferPark){
-    // On double-booked nights a concert and the game across the tracks
-    // belong to different buildings. Give a selected fixture first place.
+  function venues(rows,date,time,preferPark,lookup,selected){
+    // A late game can outlast its scheduled slot or continue after midnight.
     const today=rows.filter(r=>r.date===date);
+    const early=lookup&&T.civil(time).hour<6;
+    const carry=early?rows.filter(r=>r.date!==date&&r.start<=time&&time-r.start<16*3600000&&
+      (lookup(r)?.active||lookup(r)?.final)):[];
+    const active=r=>lookup?.(r)?.active??(time>=r.start&&time<r.end);
     return [true,false].map(park=>{
       const fixtures=today.filter(r=>r.park===park);
-      return fixtures.find(r=>time>=r.start&&time<r.end)||
+      if(selected?.park===park&&fixtures.includes(selected))return selected;
+      const last=carry.findLast(r=>r.park===park);
+      return fixtures.find(r=>lookup?.(r)?.active)||fixtures.find(active)||last||
         fixtures.find(r=>time<r.start)||fixtures.at(-1);
     }).filter(Boolean).sort((a,b)=>{
-      const priority=r=>Number(r.park===preferPark)*2+Number(time>=r.start&&time<r.end);
+      const priority=r=>Number(r.park===preferPark)*2+Number(active(r));
       return priority(b)-priority(a);
     });
   }
-  function phase(event,ms,report){
+  function phase(event,ms,report,now=ms){
     if(!event)return null;
-    if(report && report.id===event.id && Math.abs(ms-report.at)<120000)return report;
+    if(report&&report.key===scores.key(event)){
+      const verified=scores.current(report,now);
+      if(verified?.label==='Scheduled'&&ms<event.start)return {...verified,label:'Starts '+event.time};
+      if(verified)return verified;
+    }
     const active=ms>=event.start && ms<event.end;
     return {active,label:active?'Projected':ms<event.start?'Starts '+event.time:'Scheduled '+event.time};
   }
@@ -65,23 +102,6 @@ const Events=(()=>{
   function arenaProgram(choices){
     const game=choices.find(({row,state})=>!row.park&&state.active);
     return game?.row.league==='NHL'?1:game?.row.league==='NBA'?2:0;
-  }
-  function parse(data,id,now){
-    const games=data?.dates?.flatMap(d=>d.games)??[];
-    const game=games.find(g=>g.gamePk===id && g.teams?.home?.team?.id===141);
-    if(!game)throw Error('Game unavailable');
-    const state=game.status?.detailedState;
-    if(typeof state!=='string')throw Error('Missing MLB status');
-    const active=state==='In Progress';
-    const away=game.teams.away?.score,home=game.teams.home.score;
-    const score=[away,home].every(n=>Number.isInteger(n)&&n>=0)?away+'–'+home:'';
-    return {id,active,at:now,label:active?'Live':state,score};
-  }
-  async function read(event,signal){
-    const url='https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=141&date='+event.date;
-    const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal,cache:'no-store'});
-    if(!r.ok)throw Error('MLB unavailable');
-    return parse(await r.json(),event.id,Date.now());
   }
   // Team identity includes the league. TOR and several other short codes
   // belong to different clubs across the four schedules.
@@ -98,7 +118,7 @@ const Events=(()=>{
     }
     return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'en-CA'));
   }
-  return {fixtures,venues,search,clubs,phase,arenaProgram,parse,read};
+  return {fixtures,venues,search,clubs,phase,arenaProgram,merge,latest};
 })();
 if(typeof module!=='undefined')module.exports=Events;
 
@@ -114,12 +134,12 @@ function towerBounds(b,width,height){
 // Keep the tail on the roof's far edge and the bubble inside the picture.
 // Slide the bubble sideways before trying a smaller size. Keep the pin
 // fixed, eight pixels inside the bubble with a pixel of space for the rim.
-function boardBounds(x,y,width,height,compact,blocked=[],rightEdge=width-5){
+function boardBounds(x,y,width,height,compact,blocked=[],rightEdge=width-5,wide=false){
   if(!(x>=0&&x<=width&&y>=0&&y<=height))return;
   rightEdge=Math.floor(rightEdge);
   const badge=rightEdge<110,scale=badge?1:width<660||rightEdge<157?1.5:2;
   for(const small of (compact||badge?[true]:[false,true])){
-    const w=badge?Math.max(40,Math.min(48,rightEdge-1)):(small?68:76)*scale;
+    const w=badge?Math.max(40,Math.min(48,rightEdge-1)):((small?68:76)+(wide?12:0))*scale;
     const h=(small?40:56)*scale;
     const top=Math.round(y)-h-4;
     if(top<9)continue;
@@ -219,8 +239,8 @@ function eventBoard(el,atlas){
       for(let i=0;i<line.length;i++)if(line[i]==='#')box(x-5+i,y+j,1,1,colour);
     }
   }
-  function play(league,t){
-    const x=29+Math.round(15*(1-Math.abs(2*t-1)));
+  function play(league,t,w){
+    const x=w/2-9+Math.round(15*(1-Math.abs(2*t-1)));
     const y=38-Math.round(9*Math.abs(Math.sin(2*Math.PI*t)));
     box(x,42,4,1,'#35526b');
     if(league==='NHL'||league==='AHL'){
@@ -245,7 +265,7 @@ function eventBoard(el,atlas){
     // Keep the exact CSS footprint and pixel geometry. Draw both team
     // crests into a denser backing store instead of stretching the 22 px tile.
     density=ready&&atlas.large?.naturalWidth&&!badge&&row.code?scale:1;
-    const key=[row.start,row.league,row.code,row.title,state.label,state.score,ready,scale,w,density].join('/');
+    const key=[row.start,row.league,row.code,row.title,state.label,state.detail,state.score,ready,scale,w,density].join('/');
     const live=!!state.at&&state.active;
     if(key!==stamp){
       stamp=key;previous='';
@@ -260,8 +280,10 @@ function eventBoard(el,atlas){
       el.classList.toggle('mini',scale<2);
       el.classList.toggle('concert',!row.code);
       el.classList.toggle('live',live);
+      el.classList.toggle('final',!!state.final);
+      el.classList.toggle('wideScore',!badge&&w>76);
       el.classList.toggle('active',state.active);
-      const line=row.league+' · '+state.label;
+      const line=[row.league,state.label,state.detail].filter(Boolean).join(' · ');
       caption.textContent=line.length>16?state.label:line;
       if(row.code)away.textContent=row.code;
       else if(badge)away.textContent=row.name.split(/[ -]/).map(w=>w[0]).join('');
@@ -290,7 +312,7 @@ function eventBoard(el,atlas){
         jersey(16,row.league,false);jersey(w-16,row.league,true);
       }
       if(!state.score)versus(w/2,badge?10:small?15:20,accent);
-      if(!small)play(row.league,t);
+      if(!small)play(row.league,t,w);
     }else{
       for(let i=0;i<(badge?9:13);i++){
         const height=Math.round((small?3:10)*(1+.85*Math.sin(i+Math.PI*2*t)));
@@ -305,49 +327,116 @@ function eventControls(data,select,refresh,anchors){
   const dialog=$('fixtures');
   const primary=$('board'),secondary=primary.cloneNode(true);
   secondary.id='otherBoard';primary.after(secondary);
-  const browser=fixtureBrowser(rows,jump,refresh);
+  const auto=$('autoScores'),refreshButton=$('scores');
+  const setting='toronto-auto-scores';
+  // The standalone file remains offline by default. The web player follows
+  // real home games as soon as it opens, independently of motion playback.
+  auto.checked=location.protocol!=='file:';
+  try{
+    const saved=localStorage.getItem(setting);
+    if(saved!==null)auto.checked=saved==='on';
+  }catch{}
+  let stamp,choices=[],preference,selected,mode='live',lastDay='',wake;
+  const feed=Scores.tracker(games=>{
+    const changed=Events.merge(rows,games);
+    browser.updateScores(changed);
+    sync();refresh();
+  });
+  const browser=fixtureBrowser(rows,jump,refresh,feed,()=>sync());
   const boards=[eventBoard(primary,browser.atlas),eventBoard(secondary,browser.atlas)];
-  let live=null,request=null,report=null,stamp,choices=[],preference;
-  function jump(row){
+  function jump(row,demo=false){
     if(!row)return;
     $('showBoard').checked=true;
-    preference=row.park;select(row);
+    preference=row.park;
+    const now=Date.now(),today=Toronto.civil(now).date;
+    const report=feed.lookup(row,now);
+    const follow=!demo&&Scores.supported(row)&&(row.start<=now||report?.active||report?.final);
+    selected=follow?row:null;
+    const later=rows.some(other=>other.league===row.league&&other.date===row.date&&
+      other.start>row.start&&other.start<=now);
+    const action=!follow?'preview':(row.date===today&&!later||report?.active)?'live':'result';
+    select(row,action);
     dialog.close();
   }
-  function open(selected){
-    const today=Toronto.civil(Date.now()).date;
-    live=rows.find(row=>row.id&&row.date===today&&Date.now()<row.end+3*3600000);
-    $('scoreNote').hidden=true;
-    browser.open(selected,stamp||today,!!live);
+  function open(row){
+    browser.open(row,stamp||Toronto.civil(Date.now()).date);
+    sync();
   }
   $('events').onclick=()=>open(choices[0]?.row);
   primary.onclick=()=>open(choices[0]?.row);
   secondary.onclick=()=>open(choices[1]?.row);
-  $('sample').onclick=()=>jump(rows.find(r=>r.id===822803)??rows.find(r=>r.id));
+  $('sample').onclick=()=>jump(rows.find(r=>r.id===822803)??rows.find(r=>r.id),true);
   $('boardStyle').onchange=$('showBoard').onchange=$('showConfetti').onchange=refresh;
-  $('scores').onclick=async()=>{
-    const target=live;
-    if(!target||request)return;
-    request=new AbortController();
-    const note=$('scoreNote'),timer=setTimeout(()=>request?.abort(),8500);
-    $('scores').disabled=true;note.hidden=false;note.textContent='Checking MLB…';
-    try{
-      report=await Events.read(target,request.signal);
-      note.textContent=target.code+' '+(report.score||'at')+' TOR · '+report.label+' · '+Toronto.civil(report.at).time;
-      refresh();
-    }catch{note.textContent='MLB update unavailable. Showing the schedule.'}
-    finally{clearTimeout(timer);request=null;$('scores').disabled=false}
+
+  function sync(force=false){
+    clearTimeout(wake);
+    if(document.hidden)return;
+    if(!navigator.onLine||(!auto.checked&&!force)){
+      browser.updateScores();return;
+    }
+    const now=Date.now(),today=Toronto.civil(now);
+    let next=Infinity;
+    function request(league,date){
+      const expected=rows.some(r=>r.league===league&&r.date===date&&
+        r.start<=now+30*60000&&now<r.end+3*3600000);
+      feed.check(league,date,force,expected);
+      const entry=feed.entry(league,date);
+      if(!entry.request)next=Math.min(next,entry.next);
+    }
+    function check(row){
+      if(Scores.supported(row)&&row.start<=now)request(row.league,row.date);
+    }
+    if(mode==='live'||dialog.open){
+      // Discover changes to today's slate, even on dates missing from the
+      // offline calendar. A league with no home game backs off for an hour.
+      for(const league of Scores.leagues)request(league,today.date);
+      if(today.hour<6){
+        for(const row of rows)if(row.date!==today.date&&now-row.start<16*3600000)check(row);
+      }
+    }
+    if(mode==='result'&&selected)check(selected);
+    if(dialog.open)browser.targets().forEach(check);
+    browser.updateScores();
+    if(auto.checked&&Number.isFinite(next))wake=setTimeout(sync,Math.max(100,next-Date.now()));
+  }
+  auto.onchange=()=>{
+    try{localStorage.setItem(setting,auto.checked?'on':'off')}catch{}
+    if(!auto.checked)feed.cancel();
+    sync();refresh();
   };
-  dialog.addEventListener('close',()=>request?.abort());
-  function update(m,time,isLive,view){
+  refreshButton.onclick=()=>sync(true);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){clearTimeout(wake);feed.cancel()}
+    else{sync();refresh()}
+  });
+  window.addEventListener('offline',()=>{feed.cancel();browser.updateScores();refresh()});
+  window.addEventListener('online',()=>{sync();refresh()});
+  // Use wall time for feed retries and the ten-second city tick for
+  // changes of day. A user can pause the animation without freezing scores.
+  dialog.addEventListener('close',()=>sync());
+  function update(m,time,clockMode,view){
     if(stamp!==m.date&&view!=='stadium'&&view!=='arena')preference=undefined;
-    stamp=m.date;
+    const entered=clockMode!==mode;
+    stamp=m.date;mode=clockMode;
+    const now=Date.now(),live=mode==='live';
+    if(live||mode==='result'&&entered)sync();
+    if(lastDay!==stamp){
+      lastDay=stamp;
+      if(dialog.open)browser.updateScores(true);
+    }
     const venue=view==='stadium'?true:view==='arena'?false:preference;
-    choices=Events.venues(rows,stamp,time,venue).map(row=>({
-      row,state:Events.phase(row,time,isLive?report:null)
-    }));
+    const result=mode==='result'?selected:null;
+    const lookup=live?row=>feed.lookup(row,now):
+      result?row=>row===result?feed.lookup(row,now):null:undefined;
+    choices=Events.venues(rows,stamp,time,venue,lookup,result).map(row=>{
+      const report=lookup?.(row);
+      const state=result===row&&!report?{label:'Score unavailable',active:false}:
+        Events.phase(row,time,report,now);
+      return {row,state};
+    });
     m.arena=Events.arenaProgram(choices);
     $('eventDot').hidden=choices.length===0;
+    $('eventDot').classList.toggle('live',choices.some(({state})=>state.active&&state.at));
     // Keep later fixtures in Events without covering the midnight light show.
     if(m.lights?.fireworks)choices=choices.filter(({state})=>state.active);
     m.celebrate=$('showConfetti').checked&&m.aperture>.01&&
@@ -393,7 +482,7 @@ function eventControls(data,select,refresh,anchors){
           x=width/2+(camera.origin[0]+camera.zoom*(c*east-s*south)-1160)*k;
           y=height/2+(camera.origin[1]+camera.zoom*(camera.squash*(s*east+c*south-reach)-z)-658)*k;
         }
-        bounds=boardBounds(x,y,width,height,$('boardStyle').value==='compact',blocked,rightEdge);
+        bounds=boardBounds(x,y,width,height,$('boardStyle').value==='compact',blocked,rightEdge,state.score?.length>5);
         if(bounds)blocked.push(bounds);
       }
       board(row,state,bounds,moving?Math.floor(seconds*8)%24:6);

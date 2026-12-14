@@ -10,7 +10,7 @@ From the repository root run `python3 clock/build.py`. Open the resulting `clock
 
 Alternatively, run `python3 clock/serve.py` and open [localhost](http://127.0.0.1:8053/). This version loads the 3D scene first and requests Classic artwork only when selected. Use `python3 clock/build.py --web /path/to/empty/directory` to create the same site for a static server. Add `--no-crests` to either build command to replace league artwork with original jersey sprites.
 
-The web build uses relative, content-hashed files. The standalone file embeds them. Both start offline with respect to external services. The only external reads triggered by the player are optional weather, MLB and server-side train checks. Source and location links open separately on request.
+The web build uses relative, content-hashed files. The standalone file embeds them. Web builds check home scores automatically. Turn this off under **Events → Scoreboard settings**. The standalone file waits for an explicit request or opt-in. Weather and local train delay checks remain optional.
 
 ## Cameras and places
 
@@ -30,7 +30,7 @@ Use **Places** to search 48 landmarks and viewpoints and 123 named streets and d
 
 The snapshot includes 161 regular-season home games at Rogers Centre in 2026–27, 42 Maple Leafs and 41 Raptors home games for 2026–27, one Marlies game at the arena and 18 selected concerts across both venues. MLB starts and opponents come from the same schedule import. [nearby.py](nearby.py) reads the [NHL season](https://api-web.nhle.com/v1/club-schedule-season/TOR/20262027) and [Raptors schedule](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/tor/schedule?season=2027&seasontype=2). Concerts are a dated selection from [Scotiabank Arena](https://www.scotiabankarena.com/events/category/concerts), [Rogers Centre](https://www.mlb.com/bluejays/tickets/concerts) and [Ticketmaster](https://www.ticketmaster.ca/artist/781254?venueId=131114). Update `extra_dates` with verified listings before running `python3 clock/nearby.py`. The arena's [Marlies game](https://www.scotiabankarena.com/events/detail/toronto-marlies-vs-belleville-senators-7) uses Marlies and Belleville Senators marks.
 
-A **Projected** board assumes 150 minutes for basketball or three hours for the other events. A fresh, user-initiated MLB status check can replace that estimate for two minutes in Live mode. Only a fresh in-progress reply can show a live score. See [board sizes, crest sources and export options](board.md).
+[**Events → Scores**](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#scores) shows each league’s most recent Toronto home game according to the loaded schedule. On the web, a game in progress refreshes about every 30 seconds while the tab is visible. **Final** keeps both scores after play ends. Selecting a started game today returns to the current clock. An older result opens at its scheduled start. A **Projected** preview uses a 150-minute basketball window or three hours for other events. See [board sizes, crest sources and export options](board.md).
 
 ## Explore the scene
 
@@ -45,7 +45,7 @@ A **Projected** board assumes 150 minutes for basketball or three hours for the 
 
 ## Scene links
 
-Open [the tower-left camera](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) with `#portfolio`. Use `#weather` for the weather cycle from the starting camera. For a specific time and angle, append `&tour=weather` to a dated scene such as [the tower-left view at 20:15](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). Open [the schedule](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#events) with `#events` or [all 94 team marks](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) with `#teams`.
+Open [the tower-left camera](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio) with `#portfolio`. Use `#scores` for home results and `#weather` for the weather cycle from the starting camera. For a specific time and angle, append `&tour=weather` to a dated scene such as [the tower-left view at 20:15](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#portfolio?at=2026-06-13T00:15Z&tour=weather). Open [the schedule](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#events) with `#events` or [all 94 team marks](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#teams) with `#teams`.
 
 Append a scene fragment to the player address. For example, `Toronto.html#stadium?at=2026-06-12T23:47Z` goes to Yankees at Blue Jays at 19:47 in Toronto. Try `#water?at=2026-06-12T18:00Z&sky=downpour&level=high` for the shoreline. The UTC minute keeps the two occurrences of 01:30 distinct when the clocks go back.
 

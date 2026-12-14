@@ -35,6 +35,15 @@ a{color:inherit}
 .scoreboard span{inset:5% 7% auto;font-size:11px;overflow:hidden;text-overflow:ellipsis;color:#c7e4ff}
 .scoreboard.active span{color:#ffcd89}
 .scoreboard.live span{color:#9effc9}
+#eventDot.live{background:#9effc9}
+.scoreboard.final span{color:#d7ebff}
+.scoreboard.final strong i,.scoreboard.live strong i{font-size:15px;white-space:nowrap}
+.scoreboard.live strong i{color:#9effc9}
+.scoreboard.wideScore strong b:first-child{left:18%}
+.scoreboard.wideScore strong b:last-child{left:82%}
+.scoreboard.wideScore strong i{font-size:13px}
+.scoreboard.mini.wideScore strong i{font-size:10px}
+.scoreboard.badge strong i{white-space:nowrap;font-size:8px}
 .scoreboard strong>*{position:absolute;top:73%;left:21%;transform:translate(-50%,-50%);font-style:normal}
 .scoreboard strong b:last-child{left:79%}
 .scoreboard strong i{left:50%;top:40%}

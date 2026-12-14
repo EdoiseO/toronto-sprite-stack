@@ -25,6 +25,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | **Harbour → Orbit** | A one-minute turn. Drag to adjust the angle, Shift-drag to pan and scroll to zoom. |
 | **Tours → Weather cycle** | All 18 conditions in 54 seconds, repeating from clear skies to snow and back. Pause on a frame or change the camera during playback. |
 | **Events → June game preview** | Yankees at Blue Jays, animated pixel board and confetti in the open stadium. Choose **Tours → Roof replay** to inspect the three moving leaves. Search **Events** by team, league or artist. |
+| [**Events → Scores**](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/#scores) | Follow the latest Toronto home matchups. Choose a result to see its board at Scotiabank Arena or Rogers Centre. |
 | **Events → Teams** | Browse 94 team marks. Choose a club to find its Toronto games and preview a matchup. |
 | **Water → View shoreline** | Compare rain impacts, hail, drifting ice and a frozen harbour. Pick December 2012 and June 2019 in **Water** to see how the bank changes. |
 | **Trains → Union Station → Sample day** | Choose the 11:15 arrival from Aldershot to ride along the rail corridor. |
@@ -32,7 +33,7 @@ Open `clock/Toronto.html` in a WebGL 2 browser. It runs offline. For a smaller f
 | **Lights → Observation deck** | Switch between dated CN Tower colours. **Fireworks** takes you to midnight on New Year's Day 2027. |
 | **Bookmarks → Scene link** | Reopen a camera, Toronto minute and weather combination in another tab. |
 
-**Live** follows Toronto's clock. Choose **Toronto now** under weather for a current Open-Meteo estimate. Game windows and train schedules run from snapshots. Current MLB status and operator delay estimates require explicit checks. Train positions, roof decisions, lake levels and vessel movements are illustrated.
+**Live** follows Toronto's clock. Choose **Toronto now** under weather for a current Open-Meteo estimate. Web players check the Maple Leafs, Raptors and Blue Jays at home and refresh active games about every 30 seconds. The standalone file starts with automatic scores off. The offline schedule supplies **Projected** previews. Train delay estimates require an explicit check. Train positions, roof decisions, lake levels and vessel movements are illustrated.
 
 [Player guide](clock/README.md) · [Map audit](source/toronto-railway-lands/ORBIT-MAP.md) · [Landmarks](source/toronto-railway-lands/LANDMARKS.md) · [Union Station and public art](source/toronto-railway-lands/UNION.md) · [Water](clock/lake.md) · [Night lights](clock/lights.md) · [Events](clock/board.md) · [Trains](clock/rail.md) · [Previews](preview/README.md)
 

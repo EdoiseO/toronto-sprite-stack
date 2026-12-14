@@ -108,8 +108,10 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
     refresh();
   }
   for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>view(btn.dataset.view);
-  const events=eventControls(eventData,row=>{
-    manualWeather('clear');choose(row.start+10*60000);
+  const events=eventControls(eventData,(row,action)=>{
+    if(action==='live')choose(Date.now(),'live');
+    else if(action==='result')choose(row.start,'result');
+    else{manualWeather('clear');choose(row.start+10*60000)}
     view(row.park?'stadium':'arena');
   },refresh,worldData.meta.anchors);
   function stopRide(){if(mode==='ride')choose(chosen)}
@@ -283,9 +285,10 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
   function openLink(fragment,first=false){
     const item=marks.fromLink(fragment);
     const name=item?.view||fragment.slice(1);
-    if(name==='events'||name==='teams'){
+    if(name==='events'||name==='teams'||name==='scores'){
       if(!$('fixtures').open)$('events').click();
-      $(name==='teams'?'seeTeams':'seeSchedule').click();
+      const tab=$(name==='teams'?'seeTeams':name==='scores'?'seeScores':'seeSchedule');
+      tab.click();tab.focus({preventScroll:true});
       return;
     }
     if($('fixtures').open)$('fixtures').close();
@@ -615,7 +618,7 @@ async function start(urls,camera,shader,packets,games,weatherShaders,worldData,e
         roof.aperture=replay.initial+((replay.initial>=.5?0:1)-replay.initial)*sweep;
       }
       Object.assign(model,roof,{weather:conditions});
-      events.update(model,chosen,mode==='live'&&!replay,nav.view);
+      events.update(model,chosen,replay?'replay':mode,nav.view);
       trains.update(model.date,chosen,mode,mode==='ride'?tour.row:null);
       if(mode!=='live'||moving||!old||old.time!==model.time)trainTime=chosen;
       const note=starts.length?' · Home game '+starts.map(t=>Toronto.civil(Date.parse(t)).time).join(' / '):'';

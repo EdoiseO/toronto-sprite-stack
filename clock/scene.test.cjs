@@ -55,31 +55,38 @@ test('game day, venue selection and a concert across from a game',()=>{
   assert.equal(Events.phase(june,june.end).active,false);
 });
 
-test('only a fresh MLB response can say Live, and a final or postponement stops confetti',()=>{
-  const game={gamePk:june.id,status:{detailedState:'In Progress'},
-    teams:{home:{team:{id:141},score:6},away:{score:2}}};
+const Scores=require('./scores.js');
+test('only a fresh MLB result can say Live, and finals and delays stop confetti',async()=>{
+  const worker=await import('./score-worker.mjs');
+  const game={gamePk:june.id,gameDate:new Date(june.start).toISOString(),status:{detailedState:'In Progress'},
+    teams:{home:{team:{id:141},score:6},away:{team:{name:june.name,abbreviation:june.code},score:2}}};
   const input={dates:[{games:[game]}]};
-  const report=Events.parse(input,june.id,june.start);
+  function get(){
+    const games=worker.parse('MLB',june.date,input,june.start);
+    return Scores.parse('MLB',june.date,{league:'MLB',date:june.date,games})[0].report;
+  }
+  const report=get();
   assert.equal(Events.phase(june,june.start+1000,report).label,'Live');
   assert.equal(report.score,'2–6');
-  assert.equal(Events.phase(june,june.start+121000,report).label,'Projected');
+  assert.equal(Events.phase(june,june.start+121000,report).label,'Last score');
   for(const state of ['Final','Postponed','Delayed']){
     game.status.detailedState=state;
-    assert.equal(Events.parse(input,june.id,june.start).active,false);
+    assert.equal(get().active,false);
   }
-  assert.throws(()=>Events.parse(input,0,june.start));
-  assert.throws(()=>Events.parse({},june.id,june.start));
+  assert.equal(Events.phase({...june,id:0},june.start,report).label,'Projected');
+  assert.throws(()=>worker.parse('MLB',june.date,{},june.start));
 });
 
-test('status lookup is explicit and sends no credentials',async t=>{
+test('status lookup sends no credentials or referrer',async t=>{
   const control=new AbortController();
   t.mock.method(globalThis,'fetch',async(url,params)=>{
-    assert.match(url,/^https:\/\/statsapi\.mlb\.com\/.*date=2026-06-12$/);
+    assert.ok(url.endsWith('/api/scores/MLB/2026-06-12'));
     assert.equal(params.signal,control.signal);
     assert.equal(params.credentials,'omit');
+    assert.equal(params.referrerPolicy,'no-referrer');
     return new Response(null,{status:503});
   });
-  await assert.rejects(Events.read(june,control.signal),/MLB unavailable/);
+  await assert.rejects(Scores.read('MLB',june.date,control.signal),/MLB unavailable/);
 });
 
 const Places=require('./places.js');

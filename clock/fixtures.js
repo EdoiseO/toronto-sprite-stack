@@ -1,17 +1,18 @@
 // Schedule and club directory. The full sheet is decoded once. Repeated list
 // entries share the same small image instead of keeping a canvas per fixture.
-function fixtureBrowser(rows,jump,refresh){
+function fixtureBrowser(rows,jump,refresh,feed,sync){
   const $=id=>document.getElementById(id);
   const dialog=$('fixtures'),list=$('eventList'),directory=$('clubList');
   const date=$('eventDate'),venue=$('venue'),query=$('eventSearch');
-  const filters=$('leagueFilters'),options=$('boardOptions'),tabs=[$('seeSchedule'),$('seeTeams')];
+  const filters=$('leagueFilters'),options=$('boardOptions'),tabs=[$('seeSchedule'),$('seeScores'),$('seeTeams')];
+  const resultsList=$('scoreList');
   const zone={timeZone:'America/Toronto'};
   const stamp=extra=>new Intl.DateTimeFormat('en-US',{...zone,...extra});
   const fullDate=stamp({day:'numeric',month:'short',year:'numeric'});
   const gameDate=stamp({weekday:'short',month:'short',day:'numeric'});
   const month=stamp({month:'short'}),day=stamp({day:'numeric'});
   const badges=new Map();
-  let teams=false,settings=false,league='',selected=null,findTeam='',findEvent='';
+  let teams=false,results=false,settings=false,league='',selected=null,findTeam='',findEvent='';
   const atlas=eventCrests(()=>{
     badges.clear();
     if(dialog.open)render(true);
@@ -72,7 +73,67 @@ function fixtureBrowser(rows,jump,refresh){
     btn.onclick=()=>jump(row);
     return btn;
   }
-  function feature(row){
+  // Update the text in place. Rebuilding the ticket on every score would
+  // take focus from the user and redraw all the logos in a long list.
+  const tickets=new Map();
+  let featured=null,latest=[],pending;
+  function bind(row,button,time,action){
+    if(!Scores.supported(row))return;
+    const status=el('span','gameState');
+    status.hidden=true;
+    time.querySelector('b').after(status);
+    tickets.set(row,{button,time,status,action,label:button.getAttribute('aria-label')});
+  }
+  function targets(){
+    if(teams||settings)return [];
+    return results?latest:featured?[featured]:[];
+  }
+  function updateScores(changed=false){
+    if(!dialog.open||teams||settings)return;
+    const now=Date.now();
+    if(changed||results&&Events.latest(rows,now).some((row,i)=>row!==latest[i])){
+      render(true);return;
+    }
+    const online=navigator.onLine,automatic=$('autoScores').checked;
+    let checked=0,loading=false,missing=false;
+    for(const [row,{time,status,action,button,label}] of tickets){
+      const report=feed.lookup(row,now);
+      const day=feed.entry(row.league,row.date);
+      const waiting=!!day?.request;
+      const state=report&&report.label!=='Scheduled'?[report.label,report.detail].filter(Boolean).join(' · '):'';
+      const text=state||(results?waiting?'Checking…':report?'Upcoming':online?'No score':'Offline':'');
+      const number=report?.score||(results&&!report?'–':row.time);
+      const value=time.querySelector('b');
+      if(value.textContent!==number)value.textContent=number;
+      if(status.textContent!==text)status.textContent=text;
+      status.hidden=!text;
+      time.classList.toggle('playing',!!report?.active);
+      time.classList.toggle('finished',!!report?.final);
+      time.classList.toggle('longScore',number.length>5);
+      const recent=report?.active||row.start<=now;
+      if(action)action.lastChild.textContent=recent?'View':'Preview';
+      const heading=(recent?label.replace(/^Preview /,'View '):label);
+      const accessible=[heading,text,report?.score].filter(Boolean).join(' · ');
+      if(button.getAttribute('aria-label')!==accessible)button.setAttribute('aria-label',accessible);
+      if(results){
+        loading||=waiting;
+        checked=Math.max(checked,day?.at||0);
+        missing||=!report||report.stale||!!day?.failures;
+      }
+    }
+    if(!results)return;
+    $('scores').disabled=loading||!online;
+    const note=!online?'Offline · Saved scores only':loading?'Checking scores…':
+      !automatic?'Automatic updates off':missing?'Some scores unavailable':
+      checked?'Updated '+Toronto.civil(checked).time+' Toronto time':'Waiting for scores';
+    if($('scoreNote').textContent!==note)$('scoreNote').textContent=note;
+  }
+  function scoreList(){
+    latest=Events.latest(rows,Date.now());
+    resultsList.replaceChildren(...latest.map(row=>feature(row,true)));
+    if(!latest.length)resultsList.append(el('li','noFixtures','No home games yet.'));
+  }
+  function feature(row,scoreOnly=false){
     const li=el('li','featured'),btn=preview(row);
     btn.className=row.code?'matchup':'concertHead';
     const top=el('span','ticketFace');
@@ -94,8 +155,10 @@ function fixtureBrowser(rows,jump,refresh){
     const bottom=el('span','ticketStub'),cta=el('span','previewEvent','Preview');
     cta.prepend(icon('play'));
     bottom.append(icon('pin'),row.venue,cta);
-    btn.append(top,bottom);
-    li.append(btn,link(row));
+    bind(row,btn,start,cta);
+    btn.append(top);
+    li.append(btn);
+    if(!scoreOnly){btn.append(bottom);li.append(link(row))}
     return li;
   }
   function fixture(row){
@@ -113,6 +176,7 @@ function fixtureBrowser(rows,jump,refresh){
     if(!row.code)pair.classList.add('musicLine');
     const info=el('span','fixtureMeta');
     info.append(el('b','',row.time),el('small','',row.league),el('span','venueName',row.venue));
+    bind(row,btn,info);
     btn.append(cal,pair,info);
     li.append(btn,link(row));
     return li;
@@ -140,6 +204,7 @@ function fixtureBrowser(rows,jump,refresh){
     if(focus>0)later.unshift(...later.splice(focus,1));
     const feed=document.createDocumentFragment();
     const results=later.concat(earlier);
+    featured=results[0];
     results.forEach((row,index)=>{
       const before=row===earlier[0];
       if(before)feed.append(el('li','fixtureSection earlier','Before '+$('eventDay').textContent));
@@ -167,7 +232,7 @@ function fixtureBrowser(rows,jump,refresh){
         b.append(crest(row.key),el('span','',row.name));
         b.onclick=()=>{
           findEvent=row.name;venue.value='';selected=null;
-          show(false);tabs[0].focus();
+          show(0);tabs[0].focus();
         };
         grid.append(b);
       }
@@ -178,29 +243,37 @@ function fixtureBrowser(rows,jump,refresh){
     $('eventContext').textContent=result.length+(result.length===1?' team':' teams');
   }
   function render(preserve=false){
-    const scroller=teams?directory:list;
+    clearTimeout(pending);
+    tickets.clear();
+    const scroller=teams?directory:results?resultsList:list;
     const scroll=preserve?scroller.scrollTop:0;
-    if(teams)clubs();else schedule();
+    if(teams)clubs();else if(results)scoreList();else schedule();
     scroller.scrollTop=scroll;
+    updateScores();
+    if(!teams&&dialog.open)pending=setTimeout(sync,results?0:300);
   }
   function configure(show){
     settings=show;
     $('eventOptions').setAttribute('aria-pressed',String(show));
     options.hidden=!show;
-    $('browseEvents').hidden=$('eventFoot').hidden=show;
-    list.hidden=teams||show;directory.hidden=!teams||show;
+    $('eventFoot').hidden=show;
+    $('browseEvents').hidden=show||results;
+    $('scoreCheck').hidden=show||!results;
+    $('scoreSources').hidden=!results;
+    $('sample').hidden=results;
+    list.hidden=teams||results||show;directory.hidden=!teams||show;
+    resultsList.hidden=!results||show;
     dialog.scrollTop=0;
   }
-  function show(showTeams){
-    teams=showTeams;
+  function show(index){
+    teams=index===2;results=index===1;
     configure(false);
-    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(Boolean(i)===teams)));
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));
     query.placeholder=teams?'Search all teams':'Search teams, leagues or artists';
     query.value=teams?findTeam:findEvent;
     $('eventFilters').hidden=teams;
     filters.hidden=!teams;
-    $('scoreCheck').hidden=teams||!canCheck;
-    if(!teams)$('eventContext').replaceChildren(icon('clock'),'Toronto time');
+    if(!teams)$('eventContext').replaceChildren(icon('clock'),results?'Toronto home scores':'Toronto time');
     render();
   }
   for(const value of ['','MLB','NBA','NHL','AHL']){
@@ -209,18 +282,18 @@ function fixtureBrowser(rows,jump,refresh){
     filter.onclick=()=>{league=value;render()};
     filters.append(filter);
   }
-  let canCheck=false,initialDate='';
-  function open(row,today,available){
-    initialDate=today;canCheck=available;
+  let initialDate='';
+  function open(row,today){
+    initialDate=today;
     selected=row;date.value=row?.date||today;
     findTeam=findEvent=league=venue.value='';
-    show(false);
+    show(0);
     dialog.showModal();
     dialog.scrollTop=0;
   }
-  tabs.forEach((tab,i)=>tab.onclick=()=>show(Boolean(i)));
-  $('eventOptions').onclick=()=>configure(!settings);
-  $('settingsDone').onclick=()=>{configure(false);$('eventOptions').focus()};
+  tabs.forEach((tab,i)=>tab.onclick=()=>show(i));
+  $('eventOptions').onclick=()=>{configure(!settings);if(!settings)sync()};
+  $('settingsDone').onclick=()=>{configure(false);sync();$('eventOptions').focus()};
   dialog.addEventListener('cancel',e=>{
     if(settings){e.preventDefault();$('settingsDone').click()}
   });
@@ -235,5 +308,5 @@ function fixtureBrowser(rows,jump,refresh){
       (teams?directory:list).querySelector('button')?.click();
     }
   };
-  return {open,atlas};
+  return {open,atlas,targets,updateScores};
 }

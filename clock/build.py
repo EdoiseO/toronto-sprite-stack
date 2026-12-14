@@ -1,4 +1,4 @@
-"""Build a standalone file or a static player with on-demand motion assets."""
+"""Build a standalone file, static player, or server-backed scoreboard."""
 from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
@@ -41,7 +41,13 @@ def web_asset(directory, name, content=None):
     return asset
 
 
-def build(destination, web=False, crests=True):
+def build(destination, web=False, crests=True, worker=False):
+    if worker:
+        server = destination/'server'
+        server.mkdir(parents=True, exist_ok=True)
+        (server/'index.js').write_bytes((ROOT/'score-worker.mjs').read_bytes())
+        destination = destination/'client'
+        web = True
     if web:
         destination.mkdir(parents=True, exist_ok=True)
     palette = bytearray()
@@ -59,9 +65,11 @@ def build(destination, web=False, crests=True):
     data['day'] = data.pop('ambient')
     styles = '\n'.join((ROOT/name).read_text() for name in ('style.css', 'fixtures.css'))
     page = (ROOT/'player.html').read_text().replace('/*STYLE*/',styles)
+    if worker:
+        page = page.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="score-api" content="/api/scores">')
     for tour in ('cycle','weather','dusk','game','replay'):
         page = page.replace('/*TOUR_'+tour.upper()+'*/',encode('tour-'+tour+'.jpg'))
-    for name in ('solar','feed','weather','render','bookmarks','camera','landmarks','places','lake','rail','orbit','crests','events','fixtures','app'):
+    for name in ('solar','feed','weather','render','bookmarks','camera','landmarks','places','lake','rail','orbit','crests','scores','events','fixtures','app'):
         source = '' if name=='crests' and not crests else (ROOT/(name+'.js')).read_text()
         page = page.replace('/*'+name.upper()+'*/',source)
     readings = json.loads((DATA/'lake.json').read_text())
@@ -104,9 +112,11 @@ def build(destination, web=False, crests=True):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path,nargs='?')
-    parser.add_argument('--web',action='store_true',help='Create a static directory instead of a single file')
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument('--worker',action='store_true',help='Build client assets and the same-origin score service')
+    target.add_argument('--web',action='store_true',help='Create a static directory instead of a single file')
     parser.add_argument('--no-crests', action='store_true', help='Use team codes without league artwork')
     args = parser.parse_args()
-    if args.web and not args.output:
-        parser.error('--web requires an output directory')
-    build(args.output or ROOT/'Toronto.html', args.web, not args.no_crests)
+    if (args.web or args.worker) and not args.output:
+        parser.error('--web and --worker require an output directory')
+    build(args.output or ROOT/'Toronto.html', args.web, not args.no_crests, args.worker)

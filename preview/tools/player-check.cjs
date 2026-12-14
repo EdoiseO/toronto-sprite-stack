@@ -22,6 +22,8 @@ async function check(input,proof){
     page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_CONNECTION_RESET'))errors.push(m.text().slice(0,250))});
     if(proof)fs.mkdirSync(proof,{recursive:true});
     await page.addInitScript(()=>{
+      // Keep this suite offline. score-check.cjs exercises automatic updates.
+      try{localStorage.setItem('toronto-auto-scores','off')}catch{}
       window.checkTime=Date.parse('2026-12-13T16:13:18Z');
       Date.now=()=>window.checkTime;
     });

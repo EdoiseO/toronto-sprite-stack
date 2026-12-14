@@ -188,6 +188,7 @@
     <h2 id="eventsTitle">Events</h2>
     <div class="eventTabs" role="group" aria-label="Browse events">
       <button id="seeSchedule" aria-pressed="true" aria-controls="eventList">Schedule</button>
+      <button id="seeScores" aria-pressed="false" aria-controls="scoreList">Scores</button>
       <button id="seeTeams" aria-pressed="false" aria-controls="clubList">Teams</button>
     </div>
     <button id="eventOptions" class="round" title="Scoreboard settings" aria-label="Scoreboard settings" aria-pressed="false" aria-controls="boardOptions"><svg aria-hidden="true"><use href="#i-tune"/></svg></button>
@@ -206,21 +207,28 @@
       </label>
     </div>
     <div id="leagueFilters" role="group" aria-label="Filter teams by league" hidden></div>
-    <div id="scoreCheck" hidden><button id="scores">Check live MLB status</button><span id="scoreNote" role="status" hidden></span></div>
   </div>
+  <div id="scoreCheck" hidden>
+    <div><strong>Latest home games</strong><span id="scoreNote" role="status"></span></div>
+    <button id="scores">Refresh</button>
+  </div>
+  <ul id="scoreList" aria-label="Latest Toronto home scores" hidden></ul>
   <ul id="eventList" aria-label="Events from selected date"></ul>
   <div id="clubList" aria-label="Teams by league" hidden></div>
   <div id="boardOptions" hidden>
     <h3>Scoreboard settings</h3>
+    <label><span>Automatic scores</span><input type="checkbox" id="autoScores" checked></label>
     <label><span>Show scoreboards</span><input type="checkbox" id="showBoard" checked></label>
     <label><span>Board style</span><select id="boardStyle" aria-label="Scoreboard style"><option value="bubble">Pixel bubble</option><option value="compact">Compact</option></select></label>
     <label><span>Stadium confetti</span><input type="checkbox" id="showConfetti" checked></label>
+    <p>Scores come from the NHL, ESPN and MLB. Active games refresh every 30 seconds while this tab is visible. Turn off automatic scores to use the schedule and refresh by hand.</p>
     <p>Times are local to Toronto. Event durations are estimates and schedules may change. Check <a href="https://www.mlb.com/bluejays/schedule" target="_blank" rel="noopener noreferrer">MLB</a> or <a href="https://www.scotiabankarena.com/events" target="_blank" rel="noopener noreferrer">Scotiabank Arena</a> for updates.</p>
     <p>Team marks belong to their respective owners.</p>
     <button id="settingsDone">Done</button>
   </div>
   <div class="fixtureFoot" id="eventFoot">
     <span id="eventContext"><svg aria-hidden="true"><use href="#i-clock"/></svg>Toronto time</span>
+    <span id="scoreSources" hidden>NHL · ESPN · MLB</span>
     <button id="sample" title="Yankees at Blue Jays · June 12, 2026"><svg aria-hidden="true"><use href="#i-play"/></svg>June game preview</button>
   </div>
 </dialog>
@@ -311,6 +319,7 @@ const LakeReadings=/*LEVELS*/;
 /*RAIL*/
 /*ORBIT*/
 /*CRESTS*/
+/*SCORES*/
 /*EVENTS*/
 /*FIXTURES*/
 /*APP*/

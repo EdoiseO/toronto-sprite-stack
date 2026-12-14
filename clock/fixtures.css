@@ -7,6 +7,8 @@
   color:#f5f8ff;font-variant-numeric:tabular-nums
 }
 #fixtures[open]{display:flex;flex-direction:column}
+#fixtures[open]:has(#scoreList:not([hidden])){height:fit-content;max-height:calc(100dvh - 32px)}
+#fixtures[open] #scoreList{flex:0 1 auto}
 #fixtures::backdrop{backdrop-filter:blur(7px);background:#040b165e}
 #fixtures button{font-size:13px;line-height:1.3;min-width:0;border:none;background:none;color:inherit}
 #fixtures :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -37,9 +39,24 @@
 #eventFilters svg{width:16px;height:16px;color:var(--dim)}
 #eventFilters .more{margin-left:auto;width:14px}
 #eventFilters label:hover{background:#ffffff0a}
-#scoreCheck{display:flex;align-items:center;gap:12px;font-size:12px;line-height:1.4;color:var(--dim)}
-#fixtures #scores{color:var(--accent);border:1px solid #ffd5a350;padding:0 10px;flex-shrink:0;font-size:12px}
-#fixtures :is(#eventList,#clubList,#boardOptions){
+#scoreCheck{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 var(--edge) 15px}
+#scoreCheck strong{display:block;font-size:16px;font-weight:610}
+#scoreNote{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:var(--dim)}
+#fixtures #scores{color:var(--accent);border:1px solid #ffd5a350;padding:0 12px;min-height:36px;flex-shrink:0;font-size:13px;border-radius:11px}
+#fixtures #scores:not(:disabled):hover{background:#ffcf9214}
+#scoreSources{font-size:12px;color:var(--dim)}
+#scoreList li+li{margin-top:13px}
+#scoreList .ticketFace{padding-block:21px}
+#scoreList .featured{background:linear-gradient(118deg,#22324a,#172438 70%);border-color:#344c67}
+#scoreList .featured:has(.playing){background:linear-gradient(118deg,#103633,#132a36 73%);border-color:#3ba98d}
+#scoreList .featured:hover{border-color:#8a9db6}
+.gameState{font-size:12px;line-height:1.25;color:#ffd39a;font-weight:650;letter-spacing:.25px}
+.fixtureTime .gameState{border-radius:6px;padding:3px 8px;background:#ffc57614}
+.finished .gameState{color:#c6e6ff;background-color:#a1d1ff16}
+.playing .gameState{color:#8ff0c5;background-color:#3ada9719}
+.fixtureMeta .gameState{padding:1px 4px;border-radius:4px}
+.fixtureTime.playing b,.fixtureTime.finished b{letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+#fixtures :is(#eventList,#clubList,#scoreList,#boardOptions){
   flex:1;min-height:0;margin:0;padding:0 var(--edge) 12px;overflow:auto;max-height:none;
   overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4f6479 transparent;scroll-padding:8px
 }
@@ -140,7 +157,13 @@
   #fixtures .fixtureHead{padding:14px var(--edge);gap:4px}
   #fixtures h2{font-size:20px}
   #fixtures .eventTabs{padding:3px;margin-right:1px;border-radius:12px}
-  #fixtures .eventTabs button{font-size:12px;padding:0 11px;border-radius:9px}
+  #fixtures .eventTabs button{font-size:12px;padding:0 8px;border-radius:9px}
+  .fixtureTime.longScore b{font-size:clamp(16px,5.2vw,22px)}
+  .fixtureTime .gameState{font-size:10px;padding:3px 5px}
+  #scoreList .ticketFace{padding-block:16px}
+  #scoreCheck strong{font-size:15px}
+  #scoreNote{font-size:12px}
+  #fixtures #scores{padding:0 9px}
   #fixtures .round{height:33px;width:33px}
   #fixtures .round svg{width:18px;height:18px}
   #eventFilters{gap:7px;grid-template-columns:45% minmax(0,1fr)}
@@ -175,7 +198,7 @@
 }
 @media(max-width:384px){
   #fixtures{--edge:11px;width:calc(100vw - 12px)}
-  #fixtures .eventTabs button{padding:0 7px}
+  #fixtures .eventTabs button{padding:0 5px;font-size:11px}
   #fixtures h2{font-size:18px}
   #fixtures .fixtureHead{gap:2px}
   #eventFilters label{font-size:11px;padding-inline:6px}
@@ -192,6 +215,13 @@
   .musicMark{display:none}
   #fixtures #sample{padding:0 2px}
 }
+@media(max-width:355px){
+  #fixtures .fixtureHead{flex-wrap:wrap;gap:3px}
+  #fixtures .eventTabs{order:1;width:100%;margin:5px 0 0}
+  #fixtures .eventTabs button{flex:1;font-size:12px}
+  #scoreCheck{gap:4px}
+  #scoreCheck strong{font-size:14px}
+}
 @media(max-height:560px){
   #fixtures{height:calc(100dvh - 12px);width:min(570px,calc(100vw - 16px));--edge:14px}
   #fixtures .fixtureHead{padding:7px var(--edge)}
@@ -206,7 +236,6 @@
 @media(min-width:530px) and (max-height:560px){
   #fixtures{width:min(710px,calc(100vw - 16px))}
   #browseEvents{grid-template-columns:minmax(0,1fr) minmax(265px,1.04fr)}
-  #scoreCheck{grid-column:1/-1}
   #eventFilters{gap:6px}
   #eventFilters label{padding:0 7px;font-size:11px;gap:4px}
   #eventFilters .more{display:none}
@@ -214,5 +243,5 @@
 }
 @media(max-height:350px){
   #fixtures:has(#scoreCheck:not([hidden])){overflow:auto}
-  #fixtures:has(#scoreCheck:not([hidden])) #eventList{flex:none;overflow:visible}
+  #fixtures:has(#scoreCheck:not([hidden])) #scoreList{flex:none;overflow:visible}
 }
