@@ -1,0 +1,45 @@
+name: Toronto coverage
+
+on:
+  push:
+    branches: [feature/toronto-coverage-map]
+  pull_request:
+    branches: [feature/toronto-coverage-map]
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  register:
+    name: Check Toronto coverage
+    if: >-
+      github.repository == 'EdoiseO/toronto-sprite-stack' &&
+      (github.event_name == 'push' || github.event.pull_request.base.ref == 'feature/toronto-coverage-map')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: coverage
+      - name: Check the branch and run offline workflow tests
+        if: github.event_name == 'push'
+        run: |
+          python3 -BS coverage/grid.py --check
+          python3 -BS -m unittest discover -s coverage -p 'test_work*.py'
+      - name: Check changed files and reviews with the base branch rules
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          trusted="$(mktemp -d)"
+          for file in grid.py rules.py github_read.py check_pr.py
+          do
+            git show "HEAD^1:coverage/$file" > "$trusted/$file"
+          done
+          python3 -BS "$trusted/check_pr.py"

@@ -31,9 +31,47 @@ Try these views after starting the server. They use fixed UTC minutes so two peo
 | [Southcore by day](http://127.0.0.1:8053/#city?at=2026-12-13T18:00Z&pose=344,112,123,6,30,811) · [Same camera at night](http://127.0.0.1:8053/#city?at=2026-12-14T00:10Z&pose=344,112,123,6,30,811) | Compare building outlines, glass, room lights and signs. |
 | [Harbour in heavy rain](http://127.0.0.1:8053/#harbour?at=2026-12-14T00:10Z&sky=downpour) | Turn on Orbit and watch the water, windows and nearby roofs for flicker. |
 
+## Tile review and approval
+
+[Start in the README](README.md#claim-a-toronto-tile). The coverage pilot targets `feature/toronto-coverage-map`. Use one draft for the reservation, any scene work and the proposed result. The [GeoJSON](coverage/tiles.geojson) holds the rows. The live view reads pending edits to those same rows from open PRs. It never posts to the old street thread.
+
+### How to read the grid
+
+The full 4,096 m playable square has 32 rows from north to south and 32 columns from west to east. Each tile is 128 scene metres wide. The CN Tower is in `R16-C16`. X grows east, Y grows south. At a seam use the tile east or south of the line. The ground includes −1,984 m and ends just before +2,112 m on both axes. Use a building’s model centre even if an edge overhangs the ground.
+
+A landmark has its own result and one `home_tile`. The home tile’s PR may also name that landmark. Its `other_tiles` are approximate location hints. Claiming a tile does not automatically mark every nearby landmark inspected. Water tiles stay available for harbour work.
+
+### Claim → PR → review → approved
+
+1. **Claim** with the README helper. The first valid open PR wins, with the lower PR number breaking a tie. Use GitHub’s author, creation time in UTC and PR number. A reservation without a PR expires exactly 14 days after `claimed_at`. The next view or claim treats it as available and preserves notes. A linked draft or review stays active until the PR closes.
+2. **Open the draft** using the helper or copy the [template](.github/pull_request_template.md) by hand. The helper supplies it explicitly because [automatic templates depend on the default branch](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository). Put `Tiles: R16-C16` and `Landmarks: L-TOWER` on separate lines, substituting your IDs. Space or comma separators work. Use `none` for an empty list. Unrelated changes use `Tiles: none`.
+3. **Submit** a survey as `ok` or `needs-work` with a specific finding. A scene fix proposes `approved` as the result **after merge**. The live view shows the PR author and `in-review` until merge, even if the proposed row says `approved`. The read-only check compares the actual merge diff with its base, checks each named row and rejects a scene edit without coverage. It checks both paths of a rename.
+4. **Review** the latest revision. Only Phillip ([@EdoiseO](https://github.com/EdoiseO)) may approve. The author and tile owner are excluded. This leaves Phillip’s own fixes pending unless the approval policy changes. Open the same player pose on both builds. Compare the [manifesto](AGENTS.md#building-art-manifesto), then inspect the 346 × 208 view by day and night. Orbit slowly to check the silhouette, room groupings and stability of the lit suites. Include the following three lines in the **Approve** review, substituting the actual scene fragment. Add observations or screenshots from the player as appropriate.
+
+```text
+Manifesto: checked
+Phone: 346x208 day and night
+Scene: #harbour?at=2026-12-13T18:00Z&pose=100,53,161,13,33,1922
+```
+
+5. **Merge** only after the coverage check for the latest revision passes. Review submissions, edits and dismissals trigger a check. A new commit requires a new approval. A failed check is visible on GitHub. Making it a required merge condition needs a repository rule. Closing without merging frees the tile. To revise a submitted fix, commit and push the corrections to the same topic branch and request a new review.
+
+### Maintenance
+
+The live GeoJSON is outside the packaged checksum manifest to avoid unrelated conflicts between concurrent claims. The standard check requires Python alone. Scene comparisons use the renderer’s NumPy and Pillow environment and read the existing [credited survey](source/Sources%20and%20credits.md).
+
+```sh
+python3 coverage/grid.py --check
+python3 -m unittest discover -s coverage -p 'test_work*.py'
+python3 coverage/grid.py --drift
+python3 -m unittest discover -s coverage
+```
+
+Use `--drift` to compare the saved surfaces, landmark points and nearby tiles with the scene. A difference returns exit code 1. Inspect it before using `--refresh` in a separate maintenance change. Refresh preserves review fields and refuses to change a home tile with active work. For a metadata refresh, Phillip opens a register-only PR, includes `Coverage refresh: yes` on its own line and names the affected tiles, landmarks and both home tiles if a home changed. The creation command `--init` refuses an existing file. Keep one blank line between features.
+
 ## Review a street
 
-**[Give your agent one stop](preview/tools/STREET-REVIEW.md#copy-this-prompt)** to pick an available location, render five model views and share observations in [issue #1](https://github.com/EdoiseO/toronto-sprite-stack/issues/1). The same tool works in private practice mode. The map below is for browsing the results and inspecting the city yourself.
+Reserve the tile using the [coverage instructions](README.md#claim-a-toronto-tile). Use the [street guide](preview/tools/STREET-REVIEW.md) locally without `--share` for five views. The [original thread](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) remains available as evidence.
 
 The [street review tool](preview/tools/street-review.cjs) reads the same [street lines](clock/data/streets.json) as Places. It builds a standalone HTML file with a local street diagram. Google Maps and the player open only when you follow their links. The tool needs Node.js and the checkout. It uses [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) without a Maps API key.
 
@@ -48,7 +86,7 @@ Open the new file in your browser. Pick **Local build** if you are testing chang
 3. Verify the panorama location, level and image date. If a link opens an empty view, use **Open the map pin** and [drag Pegman to a nearby blue line](https://support.google.com/maps/answer/3093484?co=GENIE.Platform%3DDesktop&hl=en) on desktop. Use **Check imagery** or **No panorama** if the view is inconclusive. Cross-check geometry with the City survey and current owner or architect references.
 4. Record the side, address, image date, discrepancy and confidence. **Copy this review** includes the links. **Export notes** saves the annotated stops as Markdown. Export before closing or reloading the tab.
 
-Choose **Refresh reports** to read the shared issue and **Jump to an update** to move to a location. Refreshing leaves your notes in this tab. Only the agent tool with `--share` can publish a review. Include coordinates in reports because stop numbers can change after a map update. Keep the survey attribution with shared guides. Link to map references and use your own artwork for the model.
+Choose **Refresh reports** to read the shared issue and **Jump to an update** to move to a location. Refreshing leaves your notes in this tab. Record the finding in the tile PR. Include coordinates in reports because stop numbers can change after a map update. Keep the survey attribution with shared guides. Link to map references and use your own artwork for the model.
 
 For a text-only review, use `--list` for exact names and stop counts. Omit the final number from `--json` to see every stop on that street. The check validates positions, headings, URLs and model poses. Panorama coverage depends on the provider.
 
@@ -121,7 +159,7 @@ For a visual change, hold the scene link, window size and rendering mode constan
 
 ## Open a pull request
 
-Push your topic branch to a remote where you have access. For the branch in the example, run `git push -u origin feature/roundhouse-view`. On GitHub choose **base → feature/toronto-solar-clock** and your topic branch as the comparison. Check the file list for unrelated exports before submitting.
+For the coverage pilot, use the [tile workflow](#tile-review-and-approval) and target `feature/toronto-coverage-map`. For the original player branch, push your topic branch to a remote where you have access. For the branch in the example, run `git push -u origin feature/roundhouse-view`. On GitHub choose **base → feature/toronto-solar-clock** and your topic branch as the comparison. Check the file list for unrelated exports before submitting.
 
 - Describe the location or behaviour and why you changed it.
 - Include a scene fragment and comparison images for visual work. Link the source for a real-world detail and label estimates.

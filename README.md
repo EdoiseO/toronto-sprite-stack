@@ -2,7 +2,7 @@
 
 Build a pixel-art model of downtown Toronto. The sun follows Toronto time, the stadium roof slides open, and trains pass beneath the skyline. This branch pairs a rotating WebGL 2 city with the original fixed-camera artwork.
 
-**[Give your agent one block](preview/tools/STREET-REVIEW.md#copy-this-prompt)** · [Shared findings](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) · [Contribute a change](CONTRIBUTING.md) · [Coding assistants](AGENTS.md) · [3D renderer](clock/orbit.md) · [Data and artwork](CONTRIBUTING.md#data-and-artwork)
+**[Claim a tile](#claim-a-toronto-tile)** · [Coverage map](coverage/tiles.geojson) · [Contribute a change](CONTRIBUTING.md) · [Coding assistants](AGENTS.md) · [3D renderer](clock/orbit.md) · [Data and artwork](CONTRIBUTING.md#data-and-artwork)
 
 <a href="https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site"><img src="preview/Toronto-orbit.webp" width="100%" alt="Toronto Harbour, the CN Tower and Rogers Centre through rain, snow and sunset"></a>
 
@@ -14,11 +14,67 @@ The [tower-left view](https://toronto-railway-lands-clock.edoisephillip2.chatgpt
 
 The [cinematic](preview/README.md#cinematic) moves from the retracting roof to Union Station, along the lake and back through the illuminated city. The film is exclusive to this branch.
 
+## Claim a Toronto tile
+
+[Open the coverage grid](coverage/tiles.geojson) and choose a place you know. The GitHub preview shows merged work. Check current reservations before starting. The example below uses the CN Tower. Replace `R16-C16` with your choice.
+
+### 1. Check the tile
+
+Use Git, Python 3.12+ and the [GitHub CLI](https://cli.github.com/). If this is your first time using the CLI, run `gh auth login`, choose GitHub.com and HTTPS, and let it authenticate Git. Start from a clean checkout.
+
+```sh
+git clone --filter=blob:none --single-branch --branch feature/toronto-coverage-map https://github.com/EdoiseO/toronto-sprite-stack.git
+cd toronto-sprite-stack
+python3 coverage/work.py status R16-C16 --live
+```
+
+**Unreviewed** and **Needs work** are good places to start. **Claimed** and **In review** already have someone working on them. **OK** means the inspection found no change needed. **Approved** means a fix passed independent review.
+
+### 2. Open one draft
+
+```sh
+python3 coverage/work.py claim R16-C16 --publish
+```
+
+This creates or reuses your fork, pushes a new topic branch and opens a **public draft pull request**. It fills in the IDs, uses your GitHub name and links the tile to the draft. Keep that same PR for your work. Run the status command again to see your name and PR. If two people claim the same tile, the earliest valid open PR wins. Check the result before starting.
+
+To review a landmark too, include it in that first command, for example `python3 coverage/work.py claim R16-C16 --landmark L-TOWER --publish`. Use the landmark’s **home tile**. You can list adjacent tile IDs together for a change that crosses a boundary.
+
+### 3. Inspect and submit
+
+Run `python3 clock/serve.py`, open [the city](http://127.0.0.1:8053/) and use **Places** to find your spot. Compare the roof and both sides by day and night. Check at desktop size and 346 × 208. Look for a readable silhouette, quiet glass, grouped lights and the same lit suites through rotation. Put a scene link from **Bookmarks** and the result of your checks in the draft. Stop the local server with Ctrl+C.
+
+With a clean checkout, choose **one** command and replace the sample note with your observation. The helper appends your note, pushes your committed work and marks the draft ready.
+
+```sh
+python3 coverage/work.py submit ok "The gap stays visible from both sides." --publish
+python3 coverage/work.py submit needs-work "The roof disappears from the south at night." --publish
+python3 coverage/work.py submit fix "Restored the roof edge in both views." --publish
+```
+
+For a fix, stage the intended scene files, run `python3 coverage/work.py hashes`, inspect the diff, then include `SHA256SUMS` in your commit **before** submitting. A scene change needs `fix`. Only Phillip can approve it, after checking the current revision against the building manifesto and running the phone test himself. He cannot approve his own work.
+
+### 4. See the change
+
+Repeat `python3 coverage/work.py status R16-C16 --live` or open your draft’s `coverage/tiles.geojson` on GitHub. The live status changes from **Claimed** to **In review**. A proposed result in the PR becomes final on the shared map after merge. A first contribution may wait for GitHub Actions to be allowed to run.
+
+Close an unmerged PR to release it. Claims **without** a PR lapse after 14 days. Linked drafts stay reserved. If linking was interrupted after the draft opened, run `python3 coverage/work.py link 123 --publish` with its real number.
+
+<details>
+<summary>Another tile, an offline trial or a failed check</summary>
+
+- To start again after a merge, switch to `feature/toronto-coverage-map` in a clean checkout and run `git pull --ff-only origin feature/toronto-coverage-map`.
+- For private practice, use a disposable clean checkout and `python3 coverage/work.py claim R16-C16 --owner YOUR-LOGIN`. This only edits your local GeoJSON. Inspect `git diff`. Public commands require `--publish`.
+- If GitHub cannot be reached, your local copy may miss open claims. Retry the live check before reserving work.
+- If the PR check fails, compare the IDs on the `Tiles:` and `Landmarks:` lines against the changed rows. Overlapping claims must be resolved before continuing. See [review rules](CONTRIBUTING.md#tile-review-and-approval).
+
+</details>
+
 ## Run the city locally
 
 The interactive clock lives on `feature/toronto-solar-clock`. Use Git, Python 3.12 or newer and a browser with WebGL 2. The repository includes the city models and schedules. You can explore them without an API key or an npm install.
 
-To explore the city without a checkout, [open the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/). To help check a block, [use a coding assistant](preview/tools/STREET-REVIEW.md) or [open the street review map](CONTRIBUTING.md#review-a-street).
+To explore the city without a checkout, [open the public player](https://toronto-railway-lands-clock.edoisephillip2.chatgpt.site/). To help check a block, [claim a tile](#claim-a-toronto-tile) and [use the local street tools](CONTRIBUTING.md#review-a-street).
 
 ```sh
 git clone --branch feature/toronto-solar-clock --single-branch --depth 1 https://github.com/EdoiseO/toronto-sprite-stack.git
@@ -110,7 +166,7 @@ cd source
 python3 toronto-railway-lands/city_motion.py --daylight --stills-only --output wide
 ```
 
-The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matching day view. Verify the packaged files from the repository root on macOS with `shasum -a 256 -c SHA256SUMS`.
+The `v1.0.0` tag preserves the approved night shadows, detailed skyline and matching day view. Verify the packaged files from the repository root on macOS with `shasum -a 256 -c SHA256SUMS`. The live coverage register is checked separately with `python3 coverage/grid.py --check`.
 
 ## Credits
 

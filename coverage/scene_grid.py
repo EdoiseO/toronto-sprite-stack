@@ -61,6 +61,8 @@ def centre(model, *args):
         model(Probe(), placement, *args)
     except Located as position:
         return position.args
+    except (AttributeError, TypeError, IndexError) as exc:
+        raise ValueError(f'Check the first placement in {model.__name__}: {exc}') from exc
     raise ValueError(f'No model placement for {model.__name__}')
 
 

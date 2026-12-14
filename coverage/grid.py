@@ -2,9 +2,11 @@
 import argparse
 from bisect import bisect_right
 from collections import Counter
+from datetime import datetime
 import json
 import math
 from pathlib import Path
+import re
 from tempfile import NamedTemporaryFile
 
 HERE = Path(__file__).resolve().parent
@@ -95,8 +97,12 @@ def unique_keys(pairs):
     return fields
 
 
+def parse(raw):
+    return json.loads(raw, object_pairs_hook=unique_keys)
+
+
 def read(path=FILE):
-    return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_keys)
+    return parse(path.read_bytes())
 
 
 def check_point(row, tile_ids):
@@ -119,8 +125,37 @@ def check_point(row, tile_ids):
             not all(isinstance(k, str) and k in tile_ids for k in others) or
             others != sorted(set(others) - {p['home_tile']})):
         raise ValueError(f'{key}: invalid landmark metadata')
-    if p['owner'] is not None or p['claimed_at'] is not None or p['status'] == 'claimed':
-        raise ValueError(f'{key}: claim the home tile')
+
+
+def timestamp(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value):
+        raise ValueError('Use a UTC timestamp such as 2026-12-14T16:00:00Z')
+    return datetime.fromisoformat(value)
+
+
+def check_state(p):
+    key = p['id']
+    if p['status'] not in STATUSES or not isinstance(p['notes'], str):
+        raise ValueError(f'{key}: invalid status or notes')
+    if p['pr'] is not None and (type(p['pr']) is not int or p['pr'] < 1):
+        raise ValueError(f'{key}: use a positive pull request number')
+    if p['status'] in ('approved', 'in-review') and not p['pr']:
+        raise ValueError(f'{key}: missing pull request')
+    if p['status'] == 'unreviewed' and p['pr'] is not None:
+        raise ValueError(f'{key}: unreviewed tiles have no pull request')
+    if 'home_tile' in p:
+        if p['owner'] is not None or p['claimed_at'] is not None or p['status'] == 'claimed':
+            raise ValueError(f'{key}: claim the home tile')
+    elif p['status'] in ('claimed', 'in-review'):
+        if (not isinstance(p['owner'], str) or len(p['owner']) > 39 or
+                not re.fullmatch(r'[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*', p['owner'])):
+            raise ValueError(f'{key}: use a GitHub username without @')
+        try:
+            timestamp(p['claimed_at'])
+        except ValueError as exc:
+            raise ValueError(f'{key}: invalid claimed_at UTC timestamp') from exc
+    elif p['owner'] is not None or p['claimed_at'] is not None:
+        raise ValueError(f'{key}: clear the owner and claim date when work ends')
 
 
 def check(data):
@@ -140,12 +175,7 @@ def check(data):
         fields = {'surface'} if key in polygons else {'name', 'home_tile', 'other_tiles'}
         if not isinstance(p, dict) or set(p) != {'id', *INITIAL, *fields} or p['id'] != key:
             raise ValueError(f'{key}: check identity or review fields')
-        if p['status'] not in STATUSES or not isinstance(p['notes'], str):
-            raise ValueError(f'{key}: invalid status or notes')
-        if any(p[k] is not None and not isinstance(p[k], str) for k in ('owner', 'claimed_at')):
-            raise ValueError(f'{key}: invalid owner or claim date')
-        if p['pr'] is not None and (type(p['pr']) is not int or p['pr'] < 1):
-            raise ValueError(f'{key}: use a positive pull request number')
+        check_state(p)
         if key in polygons:
             if row['geometry'] != polygons[key] or p['surface'] not in ('land', 'mixed', 'water'):
                 raise ValueError(f'{key}: check tile geometry and surface')

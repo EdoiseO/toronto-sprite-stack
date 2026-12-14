@@ -29,6 +29,10 @@ Compare before and after at actual desktop and phone sizes. Use the same harbour
 - Work from the repository root. Start the local player with `python3 clock/serve.py` and visit [localhost](http://127.0.0.1:8053/). It builds a temporary site once at startup. Restart after source changes. Use `--port 8054` if another preview is running.
 - To reproduce a visual issue, record the scene fragment, viewport, device pixel ratio and quality setting. [Fixed scenes](CONTRIBUTING.md#report-something-without-writing-code) make useful comparisons. Check the local build to see local changes.
 
+## Coverage map
+
+On `feature/toronto-coverage-map`, [claim a tile](README.md#claim-a-toronto-tile) and use the [review process](CONTRIBUTING.md#tile-review-and-approval). Use street tools locally for evidence. Keep new reservations and findings in the tile PR. Publishing a draft or result with `--publish` requires the contributor’s permission.
+
 ## Review one stop on request
 
 When a contributor asks for a street check, follow [the one-stop guide](preview/tools/STREET-REVIEW.md). Use the current 3D branch, the contributor’s own account and only the number of stops requested. Public claims and updates in [issue #1](https://github.com/EdoiseO/toronto-sprite-stack/issues/1) require permission from that contributor. Otherwise work locally without `--share`. Leave city files untouched for a review-only task.
@@ -68,6 +72,6 @@ git diff --check
 
 The last Python suite needs NumPy and Pillow. [Browser and roof checks](preview/tools/README.md#check-the-player) use Playwright. For graphics, compare the same angle before and after, in sun and after dark. Inspect an orbit for shimmer, missing faces or collisions. For shared UI and lighting, check both cameras and a narrow viewport. Report the settings and observed frame times for performance claims.
 
-Keep credentials server-side. Tests use fixture data and do not need a production key. Preserve [notices and artwork attribution](CONTRIBUTING.md#data-and-artwork). Keep unrelated builds and local paths out of the change. The root `SHA256SUMS` covers packaged files and excludes itself. Update entries for files in your change, leaving unrelated work untouched.
+Keep credentials server-side. Tests use fixture data and do not need a production key. Preserve [notices and artwork attribution](CONTRIBUTING.md#data-and-artwork). Keep unrelated builds and local paths out of the change. The root `SHA256SUMS` covers packaged files and excludes itself. Leave the live `coverage/tiles.geojson` out to avoid conflicts between unrelated claims. Validate it with `python3 coverage/grid.py --check`. Update entries for files in your change, leaving unrelated work untouched.
 
 Summarize what changed, how to reproduce it, tests run and any remaining limits. Include a scene fragment or paired captures for a visual change.
