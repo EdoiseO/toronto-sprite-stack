@@ -102,7 +102,8 @@ def placement(x, y, z, yaw, unit):
 
 
 class Mesh:
-    def __init__(self):
+    def __init__(self, *, district_study=False):
+        self.district_study = district_study
         self.chunks = []
         self.cache = {}
         self.pixels = [[], []]
@@ -149,6 +150,9 @@ class Mesh:
         role = geometry['role']
         from orbit_landmarks import RESIDENTIAL, OFFICE
         city = np.isin(role, [1, 3, 4, 8, 9, 10, 11, 12, 13, 14, 16, RESIDENTIAL, OFFICE])
+        if self.district_study:
+            from orbit_materials import surface_runs
+            metadata['facades'] = surface_runs(self, city)
         afloat = (role == 5) | ((role >= ACTOR+metadata['marineFirst']) & (role < RAIL_LIGHT))
         lamps = (role & RAIL_LIGHT) != 0
         layer = np.select([city, afloat, role == 2, lamps], [0, 1, 3, 4], 2)
@@ -239,6 +243,10 @@ def concourse_lights(day, night):
 def buildings(mesh, day, night):
     from orbit_map import PARK, clear_tracks
     from orbit_landmarks import on_podium
+    if mesh.district_study:
+        from orbit_districts import prepare_neighbour
+        from orbit_outliers import corrections
+        mesh.survey_caps = corrections(night, BOUNDS)
     refs = {o[8]:o for o in day.objects}
     anchors = {}
     for name, x, y, yaw, unit, key, kind, z, ident, radius, _ in night.objects:
@@ -283,6 +291,8 @@ def buildings(mesh, day, night):
             d, n = d[1::2, 1::2, 1::2], n[1::2, 1::2, 1::2]
             unit *= 2
             cache = (key, other[5])
+        if mesh.district_study and (kind == 'landmark' or name.startswith('SkyWalk span ')):
+            d, n = prepare_neighbour(name, d, n, x, y, yaw, unit)
         if kind == 'landmark':
             d, n = clear_tracks(name, d, n, x, y, yaw, unit)
         transform = placement(x, y, z, yaw, unit)
@@ -657,7 +667,7 @@ def prepare(root):
         prepare_bake(tmp, root/'night')
 
 
-def build(root, output, night_palette=None):
+def build(root, output, night_palette=None, district_study=False):
     from orbit_map import repair_map
     from orbit_union import add_union
     from orbit_harbour_square import add_square
@@ -668,10 +678,13 @@ def build(root, output, night_palette=None):
     save_streets(output)
     day, night = Scene(root/'day'), Scene(root/'night')
     ground_maps(day, night, output)
-    mesh = Mesh()
+    mesh = Mesh(district_study=district_study)
     anchors = buildings(mesh, day, night)
     repair_map(mesh, day, night, placement, BOUNDS)
     add_union(mesh, placement)
+    if mesh.district_study:
+        from orbit_districts import add_districts
+        add_districts(mesh, placement)
     roof(mesh, anchors['stadium'])
     add_roofs(mesh, day, night, anchors)
     streetlights(mesh, night.street_lamps)
@@ -682,7 +695,8 @@ def build(root, output, night_palette=None):
     train_lights(mesh, night, rail)
     # Append the residential stacks after the pier furniture, keeping the
     # existing draw order at the water's edge when the city is sorted.
-    add_square(mesh, placement, night)
+    if not mesh.district_study:
+        add_square(mesh, placement, night)
     lights = [[round(k, 4) for k in row] for row in night.reflectors.tolist()]
     mesh.save(output, poses, dict(anchors=anchors, boats=vessels, lights=lights, rail=rail,
                                   marineFirst=traffic.shape[1], marinePeriod=PERIOD), night_palette)
@@ -698,11 +712,13 @@ if __name__ == '__main__':
                          help='Reuse an indexed palette (defaults to the packaged orbit-night.png)')
     palette.add_argument('--fresh-night-palette', dest='night_palette', action='store_const', const=None,
                          help='Recalculate colours across the whole city instead of matching the existing scene')
+    parser.add_argument('--district-study', action='store_true',
+                        help='Preview the separate detailed districts in place of the sprite skyline')
     args = parser.parse_args()
     if args.ready:
-        build(args.ready, args.output, args.night_palette)
+        build(args.ready, args.output, args.night_palette, args.district_study)
     else:
         with TemporaryDirectory(prefix='toronto-orbit-') as directory:
             root = Path(directory)
             prepare(root)
-            build(root, args.output, args.night_palette)
+            build(root, args.output, args.night_palette, args.district_study)

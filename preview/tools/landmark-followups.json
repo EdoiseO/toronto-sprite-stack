@@ -70,5 +70,23 @@
     "url": "https://www.toronto.ca/legdocs/mmis/2025/te/bgrd/backgroundfile-254256.pdf#page=12",
     "street": "Front Street West",
     "stop": 15
+  },
+  {
+    "label": "Scotiabank Arena · Restore the sign",
+    "x": 673,
+    "y": -46,
+    "note": "Gardiner Expressway · 39 A. Restore the Scotiabank Arena lettering on the south LED band. The two red roof logos are intact. Verify the west face separately. Check the pixel letters by day, after dark and in Leafs and Raptors colours.",
+    "url": "https://www.scotiabankarena.com/venue-information/about/exterior-signage",
+    "street": "Gardiner Expressway",
+    "stop": 39
+  },
+  {
+    "label": "Rogers Centre · Check the missing lettering",
+    "x": -133,
+    "y": 220,
+    "note": "Bremner Boulevard · 8 A. The dome view shows a bare curved wall above the Blue Jays pylon. Verify the red ROGERS CENTRE letters on the fixed façade by day and night. Check alignment through a full roof cycle and keep the pylon separate.",
+    "url": "https://na.traxon-ecue.com/wp-content/uploads/sites/8/2025/11/Traxon_Showcase_Toronto-Blue-Jays.pdf#page=1",
+    "street": "Bremner Boulevard",
+    "stop": 8
   }
 ]

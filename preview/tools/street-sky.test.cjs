@@ -31,7 +31,13 @@ test('curated roof flags point to the intended street side and stay selectable o
   const flags=require('./landmark-followups.json');
   const roofs=flags.map(p=>({...p,position:[p.x,p.y]}));
   const targets=roofs.map(p=>kit.target(all,p));
-  assert.deepEqual(targets.map(t=>'AB'[t.side]),[...'BAABAAAB']);
+  assert.deepEqual(targets.slice(0,8).map(t=>'AB'[t.side]),[...'BAABAAAB']);
+  // The dome and the arena have separate south signs. Preserve the earlier flag links.
+  assert.deepEqual(targets.slice(8,10).map(({stop,side},i)=>
+    [flags[i+8].label.split(' · ')[0],stop.street,stop.stop,'AB'[side]]),[
+    ['Scotiabank Arena','Gardiner Expressway',39,'A'],
+    ['Rogers Centre','Bremner Boulevard',8,'A']
+  ]);
   assert.equal(new Set(targets.map(t=>t.stop.key)).size,flags.length);
   for(const [w,h] of [[270,192],[346,246],[850,605]]){
     const fit=kit.viewport(box,w,h,[0,0],1);

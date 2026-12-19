@@ -75,7 +75,8 @@ def prepare_block(mesh,name,day,night,x,y,unit):
     xx,yy=ix*2+west+1,iy*2+north+1
     from orbit_map import survey_heights
     from orbit_landmarks import reserve
-    new=resolve_heights(name,h,xx,yy)
+    cap=getattr(mesh,'survey_caps',{}).get(name,h)
+    new=resolve_heights(name,cap,xx,yy)
     surveyed=survey_heights(name,new,xx,yy)
     new=reserve(mesh,name,surveyed,xx,yy)
     if not new.any():
@@ -135,17 +136,19 @@ def add_roofs(mesh,day,night,anchors):
     for x,y,h in [(421,-696,44),(440,-677,59),(453,-705,40),(612,-623,23)]:
         z=at(x,y)
         if z>=230:mast(x,y,z,h)
-    # The ICE towers have perforated white crowns, not solid rooftop boxes.
-    for x,y,w,d in [(444,64,31,35),(409,104,29,40)]:
-        z=at(x,y)
-        v=np.zeros((5,d,w,4),np.uint8)
-        j,i=np.indices((d,w));u=i-w//2;t=j-d//2
-        shell=(abs(u)/(w*.51))**3+(abs(t)/(d*.51))**3<1
-        for dx,dy,r in [(-6,-10,3),(4,-9,4),(-4,0,5),(7,1,3),(-6,10,3),(3,10,4)]:
-            shell&=(u-dx)**2+(t-dy)**2>r*r
-        v[3:,shell]=[229,232,227,255]
-        v[:3,(abs(u)==9)&(abs(t)==6)]=[105,112,124,255]
-        insert(v,x,y,z,lambda n:n.__setitem__((4,shell,slice(None,3)),[81,102,128]))
+    # The separate district study includes both canopies in orbit_southcore.
+    if not mesh.district_study:
+        # The ICE towers have perforated white crowns, not solid rooftop boxes.
+        for x,y,w,d in [(444,64,31,35),(409,104,29,40)]:
+            z=at(x,y)
+            v=np.zeros((5,d,w,4),np.uint8)
+            j,i=np.indices((d,w));u=i-w//2;t=j-d//2
+            shell=(abs(u)/(w*.51))**3+(abs(t)/(d*.51))**3<1
+            for dx,dy,r in [(-6,-10,3),(4,-9,4),(-4,0,5),(7,1,3),(-6,10,3),(3,10,4)]:
+                shell&=(u-dx)**2+(t-dy)**2>r*r
+            v[3:,shell]=[229,232,227,255]
+            v[:3,(abs(u)==9)&(abs(t)==6)]=[105,112,124,255]
+            insert(v,x,y,z,lambda n:n.__setitem__((4,shell,slice(None,3)),[81,102,128]))
     # Small rooftop structures on flat terraces, filtered by a full support
     # test so no vent, fan, bulkhead or lamp straddles a setback or street.
     j,i=np.nonzero((g>=28)&(g<300))

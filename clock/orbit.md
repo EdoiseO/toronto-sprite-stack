@@ -56,7 +56,7 @@ python3 clock/build.py
 
 The first command uses temporary day and night bakes and writes the `orbit*` assets and `streets.json` in `clock/data`. Use `--output DIRECTORY` for a comparison build. A directory with the matching `day/` and `night/` bakes created by `orbit_export.prepare` can be reused with `--ready DIRECTORY`.
 
-The exporter reuses the packaged night palette by default to keep nearby windows stable. Use `--night-palette PATH` to match a different indexed image. Use `--fresh-night-palette` for a deliberate city-wide change. A checkout without a packaged palette automatically builds one.
+The exporter reuses the packaged night palette by default to keep nearby windows stable. Use `--night-palette PATH` to match a different indexed image. Use `--fresh-night-palette` for a deliberate city-wide change. A checkout without a packaged palette automatically builds one. The optional `--district-study` export uses the separate, more detailed districts in place of the Harbour Square pass. Give it its own `--output` directory. Only a study export includes the extra facade data and enables the accompanying sign collection.
 
 ## Asset layout
 

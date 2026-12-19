@@ -38,10 +38,14 @@ def on_podium(x, y):
 def reserve(mesh, name, heights, x, y):
     """Keep towers out of the generic wall and rooftop equipment passes."""
     from orbit_harbour_square import PARCELS
+    study = getattr(mesh, 'district_study', False)
+    if study:
+        from orbit_districts import reserve_parcels
+        heights = reserve_parcels(mesh, name, heights, x, y)
     if name in PODIUM:
         replace = heights > 100
         base = PODIUM[name]
-    elif name == WELLINGTON:
+    elif name == WELLINGTON and not study:
         # The City groups 155 Wellington and 200 Front. The south edge
         # of the 52 m plate is 29.1 m south of the tower centre. Preserve
         # the shared low deck and every tier of Simcoe Place beyond it.
@@ -50,7 +54,7 @@ def reserve(mesh, name, heights, x, y):
         replace = ((heights > 0) & (u >= -76) & (u < 32) &
                    (v >= -36) & ((v < 28) | ((v < 30) & (heights > 18))))
         base = 0
-    elif name in (NEW_HALL, OLD_HALL, TERRACE) or name in PARCELS:
+    elif name in (NEW_HALL, OLD_HALL) or (not study and (name in PARCELS or name == TERRACE)):
         replace = heights > 0
         base = 0
     elif name.startswith('City block ') and 1011 < x.max() and x.min() < 1054:
@@ -883,8 +887,9 @@ def build_landmarks(mesh, placement):
     city_hall(mesh, placement)
     old_city_hall(mesh, placement)
     flatiron(mesh, placement)
-    td_terrace(mesh, placement)
-    rbc_centre(mesh, placement)
+    if not getattr(mesh, 'district_study', False):
+        td_terrace(mesh, placement)
+        rbc_centre(mesh, placement)
     for first in (True, False):
         cibc_square(mesh, placement, first)
         canada_house(mesh, placement, first)
